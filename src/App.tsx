@@ -53,6 +53,7 @@ const App: React.FC = () => {
   
   // Form States
   const [loginForm, setLoginForm] = useState({ email: '', password: '' });
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
   const [signupForm, setSignupForm] = useState({
     email: '',
     password: '',
@@ -65,7 +66,7 @@ const App: React.FC = () => {
   const [searchError, setSearchError] = useState(false);
   const [signupStatus, setSignupStatus] = useState<{ type: 'idle' | 'loading' | 'error' | 'success', message?: string }>({ type: 'idle' });
 
-  const [userRequestForm, setUserRequestForm] = useState({ employeeId: '', name: '',email: '', type: RequestType.PERMANENT, reason: '', returnDate: '' });
+  const [userRequestForm, setUserRequestForm] = useState({ employeeId: '', name: '',email: '', type: RequestType.PERMANENT, reason: '', returnDate: '', replacementServiceId: '' });
   const [trackingId, setTrackingId] = useState('');
   const [trackedRequest, setTrackedRequest] = useState<LaptopRequest | null>(null);
   const [isAddingLaptop, setIsAddingLaptop] = useState(false);
@@ -107,6 +108,8 @@ const App: React.FC = () => {
   const [filterStorage, setFilterStorage] = useState("ALL");
   const [filterCpu, setFilterCpu] = useState("ALL");
   const [filterScreenSize, setFilterScreenSize] = useState("ALL");
+  const [filterPurchaseFrom, setFilterPurchaseFrom] = useState("");
+  const [filterPurchaseTo, setFilterPurchaseTo] = useState("");
 
   const normalize = (str: string) => str ? str.toLowerCase().replace(/\s+/g, '') : "";
 
@@ -148,9 +151,25 @@ const App: React.FC = () => {
       const matchesCpu = filterCpu === "ALL" || specItems.some(item => item.includes(filterCpu.toLowerCase().replace(/\s+/g, '')));
       const matchesScreenSize = filterScreenSize === "ALL" || specItems.some(item => item.includes(filterScreenSize.toLowerCase().replace(/\s+/g, '')));
 
-      return matchesSearch && matchesCategory && matchesBrand && matchesStatus && matchesRam && matchesStorage && matchesCpu && matchesScreenSize;
+      // Purchase date range
+      let matchesPurchaseDate = true;
+      if (filterPurchaseFrom || filterPurchaseTo) {
+        if (!laptop.purchase_date) {
+          matchesPurchaseDate = false;
+        } else {
+          const pd = new Date(laptop.purchase_date).getTime();
+          if (filterPurchaseFrom) {
+            matchesPurchaseDate = matchesPurchaseDate && pd >= new Date(filterPurchaseFrom).getTime();
+          }
+          if (filterPurchaseTo) {
+            matchesPurchaseDate = matchesPurchaseDate && pd <= new Date(filterPurchaseTo).getTime();
+          }
+        }
+      }
+
+      return matchesSearch && matchesCategory && matchesBrand && matchesStatus && matchesRam && matchesStorage && matchesCpu && matchesScreenSize && matchesPurchaseDate;
     });
-  }, [laptops, searchQuery, filterCategory, filterBrand, filterStatus, filterRam, filterStorage, filterCpu, filterScreenSize]);
+  }, [laptops, searchQuery, filterCategory, filterBrand, filterStatus, filterRam, filterStorage, filterCpu, filterScreenSize, filterPurchaseFrom, filterPurchaseTo]);
 
   // --- HISTORY ENGINE ---
   const historyLog = useMemo(() => {
@@ -249,7 +268,7 @@ const App: React.FC = () => {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, filterCategory, filterBrand, filterStatus, filterRam, filterStorage, filterCpu, filterScreenSize]);
+  }, [searchQuery, filterCategory, filterBrand, filterStatus, filterRam, filterStorage, filterCpu, filterScreenSize, filterPurchaseFrom, filterPurchaseTo]);
 
   const closeAddLaptopModal = () => {
     setIsAddingLaptop(false);
@@ -398,7 +417,53 @@ const App: React.FC = () => {
       setIsLoading(false);
     }
   };
+  // --- UTILITY: CSV EXPORT ENGINE ---
+const exportToCSV = (data: any[], filename: string) => {
+  if (!data || data.length === 0) {
+    alert("No data available to export.");
+    return;
+  }
 
+  // 1. Extract headers dynamically from the first object
+  const headers = Object.keys(data[0]);
+
+  // 2. Build the CSV rows
+  const csvRows = [];
+  
+  // Add the header row first
+  csvRows.push(headers.join(','));
+
+  // 3. Loop through data and format each row safely
+  for (const row of data) {
+    const values = headers.map(header => {
+      // Handle null/undefined values safely
+      const rawValue = row[header] !== null && row[header] !== undefined ? row[header] : '';
+      
+      // Convert to string and escape existing double quotes by doubling them ("")
+      const stringValue = String(rawValue).replace(/"/g, '""');
+      
+      // Wrap every value in quotes to protect against rogue commas or line breaks in user inputs
+      return `"${stringValue}"`;
+    });
+    csvRows.push(values.join(','));
+  }
+
+  // 4. Combine rows with newline characters
+  const csvString = csvRows.join('\n');
+
+  // 5. Create a Blob (Binary Large Object) for the browser to download
+  const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
+  
+  // 6. Create an invisible link, click it automatically, and destroy it
+  const link = document.createElement('a');
+  const url = URL.createObjectURL(blob);
+  link.setAttribute('href', url);
+  link.setAttribute('download', filename);
+  link.style.visibility = 'hidden';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+};
   const fetchData = async () => {
     try {
       const [laptopsRes, requestsRes, profilesRes, revisionsRes] = await Promise.all([
@@ -839,10 +904,10 @@ const App: React.FC = () => {
     e.preventDefault();
     const id = `REQ-${Math.floor(1000 + Math.random() * 9000)}`;
     await supabase.from('laptop_requests').insert({
-      id, employee_id: userRequestForm.employeeId, employee_name: userRequestForm.name, employee_email: userRequestForm.email, type: userRequestForm.type, reason: userRequestForm.reason, status: RequestStatus.PENDING, return_date: userRequestForm.returnDate || null
+      id, employee_id: userRequestForm.employeeId, employee_name: userRequestForm.name, employee_email: userRequestForm.email, type: userRequestForm.type, reason: userRequestForm.reason, status: RequestStatus.PENDING, return_date: userRequestForm.returnDate || null, replacement_service_id: userRequestForm.type === RequestType.REPLACEMENT ? userRequestForm.replacementServiceId : null
     });
     alert(`Request Transmitted: ${id}`);
-    setUserRequestForm({ employeeId: '', name: '',email: '', type: RequestType.PERMANENT, reason: '', returnDate: '' });
+    setUserRequestForm({ employeeId: '', name: '',email: '', type: RequestType.PERMANENT, reason: '', returnDate: '', replacementServiceId: '' });
     fetchData();
   };
 
@@ -934,6 +999,64 @@ const App: React.FC = () => {
         alert("Asset successfully returned to inventory.");
         fetchData();
       } catch (err) { alert("Error returning asset. Please try again."); }
+    }
+  };
+  // --- HISTORY CSV EXPORT HANDLER ---
+  const handleExportHistory = () => {
+    try {
+      // 1. Use 'historyLog' (this contains your active and past deployments)
+      const formattedData = historyLog.map(record => ({
+        "Transaction ID": record.id || "N/A",
+        "Custodian Name": record.employee_name || "N/A",
+        "Employee ID": record.employee_id || "N/A",
+        "Request Type": record.type || "N/A",
+        "Asset Category": record.laptopDetails?.category || "N/A",
+        "Brand & Model": record.laptopDetails ? `${record.laptopDetails.brand} ${record.laptopDetails.model}` : "N/A",
+        "Service Tag": record.laptopDetails?.service_id || "N/A",
+        "Current Status": record.status || "N/A",
+        "Deployment Date": record.assigned_at ? new Date(record.assigned_at).toLocaleString() : "N/A",
+        "Returned Date": record.actual_return_date ? new Date(record.actual_return_date).toLocaleString() : "Active Deployment",
+        "Authorized By": record.approved_by || "System",
+        "Justification": record.reason || "N/A"
+      }));
+
+      // 2. Generate filename
+      const dateString = new Date().toISOString().split('T')[0];
+      const filename = `Audit_Log_${dateString}.csv`;
+
+      // 3. Send it to the engine!
+      exportToCSV(formattedData, filename);
+      
+    } catch (error) {
+      console.error("Export Failed:", error);
+      alert("Failed to generate CSV. Please check the console for details.");
+    }
+  };
+  // --- INVENTORY CSV EXPORT HANDLER ---
+  const handleExportInventory = () => {
+    try {
+      // 1. Use 'filteredLaptops' (your actual state variable)
+      const formattedData = filteredLaptops.map(asset => ({
+        "Asset Category": asset.category || "N/A",
+        "Brand": asset.brand || "N/A",
+        "Model Name": asset.model || "N/A",
+        "Serial Number": asset.serial_number || "N/A",
+        "Service Tag": asset.service_id || "N/A",
+        "Technical Specs": asset.specs || "N/A",
+        "Current Status": asset.status || "N/A",
+        "Purchase Date": asset.purchase_date ? new Date(asset.purchase_date).toLocaleDateString() : 'N/A'
+      }));
+
+      // 2. Generate a dynamic filename with today's date
+      const dateString = new Date().toISOString().split('T')[0];
+      const filename = `Inventory_Report_${dateString}.csv`;
+
+      // 3. Send it to the engine!
+      exportToCSV(formattedData, filename);
+      
+    } catch (error) {
+      console.error("Export Failed:", error);
+      alert("Failed to generate CSV. Please check the console for details.");
     }
   };
 
@@ -1028,7 +1151,19 @@ const App: React.FC = () => {
                       <button key={t} type="button" onClick={() => setUserRequestForm({ ...userRequestForm, type: t })} className={`py-4 rounded-3xl text-[10px] font-black tracking-widest border transition-all ${userRequestForm.type === t ? 'bg-[#2C2C2C] text-white border-transparent' : 'bg-[#F9F6F0] text-slate-400 border-[#EAE3D5]'}`}>{t}</button>
                     ))}
                   </div>
-
+                  {/* 👇 NEW: Old Service Tag for Replacements */}
+                  {userRequestForm.type === RequestType.REPLACEMENT && (
+                    <div>
+                      <label className={labelClass}>Current Service Tag / Serial Number to Replace</label>
+                      <input 
+                        required 
+                        placeholder="e.g., SV-9942" 
+                        className={inputClass} 
+                        value={userRequestForm.replacementServiceId} 
+                        onChange={e => setUserRequestForm({ ...userRequestForm, replacementServiceId: e.target.value })} 
+                      />
+                    </div>
+                  )}
                   {/* Optional: Return Date for Temporary */}
                   {userRequestForm.type === RequestType.TEMPORARY && (
                     <div>
@@ -1084,7 +1219,7 @@ const App: React.FC = () => {
         </div>
       );
     }
-
+    
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#FDFBF7] px-4">
         <div className="relative w-full max-w-[440px] bg-white p-8 sm:p-10 rounded-[32px] border border-[#EAE3D5] shadow-2xl">
@@ -1098,7 +1233,32 @@ const App: React.FC = () => {
           {authMode === 'signin' ? (
             <form onSubmit={handleSignIn} className="space-y-8">
               <div><label className={labelClass}>User Email</label><input name="email" type="email" required className={inputClass} value={loginForm.email} onChange={e => setLoginForm({ ...loginForm, email: e.target.value })} /></div>
-              <div><label className={labelClass}>Credential Key</label><input name="password" type="password" required className={inputClass} value={loginForm.password} onChange={e => setLoginForm({ ...loginForm, password: e.target.value })} /></div>
+              <div>
+                <label className={labelClass}>Credential Key</label>
+                <div className="relative">
+                  <input name="password" type={showLoginPassword ? "text" : "password"} required className={`${inputClass} pr-16`} value={loginForm.password} onChange={e => setLoginForm({ ...loginForm, password: e.target.value })} />
+                  <button
+                    type="button"
+                    onClick={() => setShowLoginPassword(prev => !prev)}
+                    aria-label={showLoginPassword ? "Hide password" : "Show password"}
+                    className="absolute right-4 top-1/2 -translate-y-1/2 p-2 text-slate-400 hover:text-slate-700 transition-colors"
+                  >
+                    {showLoginPassword ? (
+                      <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20C7 20 2.73 16.89 1 12c.92-2.6 2.63-4.81 4.88-6.32" />
+                        <path d="M10.58 10.58a2 2 0 1 0 2.83 2.83" />
+                        <path d="M9.88 5.09A10.94 10.94 0 0 1 12 4c5 0 9.27 3.11 11 8a10.93 10.93 0 0 1-1.67 2.68" />
+                        <path d="M1 1l22 22" />
+                      </svg>
+                    ) : (
+                      <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M2.06 12C3.83 7.89 7.9 5 12 5s8.17 2.89 9.94 7c-1.77 4.11-5.84 7-9.94 7s-8.17-2.89-9.94-7z" />
+                        <circle cx="12" cy="12" r="3" />
+                      </svg>
+                    )}
+                  </button>
+                </div>
+              </div>
               <button className="w-full py-6 bg-[#2C2C2C] text-white font-black rounded-[32px] shadow-2xl hover:bg-black transition-all uppercase text-sm tracking-widest">Authorize Access</button>
               <p className="text-center text-[10px] text-slate-400 font-bold mt-6">Missing access? <button onClick={() => setAuthMode('signup')} className="text-slate-900 underline">Apply for Admin Role</button></p>
             </form>
@@ -1151,39 +1311,39 @@ const App: React.FC = () => {
     <Layout user={currentUser} onLogout={handleSignOut} activeTab={activeTab} setActiveTab={setActiveTab}>
 
       {activeTab === 'dashboard' && (
-        <div className="space-y-12 animate-fadeIn">
+        <div className="space-y-8 md:space-y-12 animate-fadeIn">
           <header>
-            <h2 className="text-4xl font-black text-slate-900 tracking-tight mb-2">Executive Overview</h2>
+            <h2 className="text-3xl md:text-4xl font-black text-slate-900 tracking-tight mb-2">Executive Overview</h2>
             <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Live Enterprise Telemetry</p>
           </header>
 
           {/* --- ROW 1: 6 METRIC CARDS --- */}
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 md:gap-6">
             <MetricCard title="Total Fleet" value={analytics.cards.totalAssets} icon={Icons.Laptop} />
             <MetricCard title="Active Pool" value={analytics.cards.availableAssets} icon={Icons.Check} trendUp trend="Ready" />
             <MetricCard title="Deployed" value={analytics.cards.assignedAssets} icon={Icons.Users} />
-            <div className="bg-rose-50 p-6 rounded-3xl border border-rose-100">
+            <div className="bg-rose-50 p-4 md:p-6 rounded-[24px] md:rounded-3xl border border-rose-100 min-h-[144px] md:min-h-0">
               <div className="flex justify-between items-start mb-4">
-                <div className="p-3 bg-white rounded-xl shadow-sm text-rose-500"><Icons.Trash className="w-5 h-5" /></div>
+                <div className="p-2.5 md:p-3 bg-white rounded-xl shadow-sm text-rose-500"><Icons.Trash className="w-5 h-5" /></div>
               </div>
               <h3 className="text-[10px] font-black text-rose-400 uppercase tracking-widest mb-1">Scrapped</h3>
-              <p className="text-3xl font-black text-rose-900">{analytics.cards.scrappedAssets}</p>
+              <p className="text-2xl md:text-3xl font-black text-rose-900 leading-none">{analytics.cards.scrappedAssets}</p>
             </div>
             <MetricCard title="Open Reqs" value={analytics.cards.pendingReqs} icon={Icons.Clipboard} />
-            <div className="bg-amber-50 p-6 rounded-3xl border border-amber-100">
+            <div className="bg-amber-50 p-4 md:p-6 rounded-[24px] md:rounded-3xl border border-amber-100 min-h-[144px] md:min-h-0">
               <div className="flex justify-between items-start mb-4">
-                <div className="p-3 bg-white rounded-xl shadow-sm text-amber-500"><Icons.History className="w-5 h-5" /></div>
+                <div className="p-2.5 md:p-3 bg-white rounded-xl shadow-sm text-amber-500"><Icons.History className="w-5 h-5" /></div>
               </div>
               <h3 className="text-[10px] font-black text-amber-600 uppercase tracking-widest mb-1">Revisions</h3>
-              <p className="text-3xl font-black text-amber-900">{analytics.cards.pendingRevs}</p>
+              <p className="text-2xl md:text-3xl font-black text-amber-900 leading-none">{analytics.cards.pendingRevs}</p>
             </div>
           </div>
           {/* --- EXPIRING LOANS ALERT (48 HOURS) --- */}
           {analytics.expiringLoans.length > 0 && (
-            <div className="bg-rose-50 border border-rose-200 rounded-[32px] p-8 shadow-sm">
-              <div className="flex items-center gap-3 mb-6 text-rose-700">
-                <Icons.Alert className="w-6 h-6 animate-pulse" />
-                <h3 className="text-lg font-black uppercase tracking-widest">Action Required: Expiring Loans</h3>
+            <div className="bg-rose-50 border border-rose-200 rounded-[24px] md:rounded-[32px] p-4 md:p-8 shadow-sm">
+              <div className="flex items-start md:items-center gap-3 mb-6 text-rose-700">
+                <Icons.Alert className="w-5 h-5 md:w-6 md:h-6 animate-pulse shrink-0" />
+                <h3 className="text-sm md:text-lg font-black uppercase tracking-[0.18em] md:tracking-widest">Action Required: Expiring Loans</h3>
               </div>
               
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -1192,7 +1352,7 @@ const App: React.FC = () => {
                   const laptop = getAssignedLaptopDetails(loan.assigned_laptop_id);
                   
                   return (
-                    <div key={loan.id} className="bg-white p-5 rounded-2xl border border-rose-100 shadow-sm flex flex-col">
+                    <div key={loan.id} className="bg-white p-4 md:p-5 rounded-2xl border border-rose-100 shadow-sm flex flex-col">
                       <div className="flex justify-between items-start mb-3">
                         <div>
                           <p className="font-black text-slate-900">{loan.employee_name}</p>
@@ -1222,11 +1382,11 @@ const App: React.FC = () => {
             </div>
           )}
           {/* --- ROW 2: CHARTS --- */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-8">
             
             {/* 1. Fleet Distribution (Donut) */}
-            <div className="bg-white p-8 rounded-[40px] border border-[#EAE3D5] shadow-sm lg:col-span-1 h-[400px] flex flex-col">
-              <h3 className="text-sm font-black text-slate-900 uppercase tracking-widest mb-6">Fleet Distribution</h3>
+            <div className="bg-white p-4 md:p-8 rounded-[28px] md:rounded-[40px] border border-[#EAE3D5] shadow-sm lg:col-span-1 h-[320px] md:h-[400px] flex flex-col">
+              <h3 className="text-xs md:text-sm font-black text-slate-900 uppercase tracking-widest mb-4 md:mb-6">Fleet Distribution</h3>
               <div className="flex-1 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
@@ -1250,11 +1410,11 @@ const App: React.FC = () => {
             </div>
 
             {/* 2. Brand Ecosystem (Bar Chart with Dropdown) */}
-            <div className="bg-white p-8 rounded-[40px] border border-[#EAE3D5] shadow-sm lg:col-span-2 h-[400px] flex flex-col">
-              <div className="flex justify-between items-center mb-6">
-                <h3 className="text-sm font-black text-slate-900 uppercase tracking-widest">Brand Ecosystem</h3>
+            <div className="bg-white p-4 md:p-8 rounded-[28px] md:rounded-[40px] border border-[#EAE3D5] shadow-sm lg:col-span-2 h-[320px] md:h-[400px] flex flex-col">
+              <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-3 mb-4 md:mb-6">
+                <h3 className="text-xs md:text-sm font-black text-slate-900 uppercase tracking-widest">Brand Ecosystem</h3>
                 <select 
-                  className="px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-[10px] font-black text-slate-600 uppercase tracking-widest focus:outline-none cursor-pointer"
+                  className="w-full sm:w-auto px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-[10px] font-black text-slate-600 uppercase tracking-widest focus:outline-none cursor-pointer"
                   value={brandChartCategory} 
                   onChange={e => setBrandChartCategory(e.target.value)}
                 >
@@ -1277,11 +1437,11 @@ const App: React.FC = () => {
           </div>
 
           {/* --- ROW 3: DEEP DIVE CHARTS --- */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-8">
             
             {/* 3. Operational Matrix (Stacked Bar) */}
-            <div className="bg-white p-8 rounded-[40px] border border-[#EAE3D5] shadow-sm h-[400px] flex flex-col">
-              <h3 className="text-sm font-black text-slate-900 uppercase tracking-widest mb-6">Operational Matrix</h3>
+            <div className="bg-white p-4 md:p-8 rounded-[28px] md:rounded-[40px] border border-[#EAE3D5] shadow-sm h-[320px] md:h-[400px] flex flex-col">
+              <h3 className="text-xs md:text-sm font-black text-slate-900 uppercase tracking-widest mb-4 md:mb-6">Operational Matrix</h3>
               <div className="flex-1 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={analytics.opMatrixData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
@@ -1299,29 +1459,29 @@ const App: React.FC = () => {
             </div>
 
             {/* 4. Hardware Aging (Area Chart) */}
-            <div className="bg-white p-8 rounded-[40px] border border-[#EAE3D5] shadow-sm h-[400px] flex flex-col">
+            <div className="bg-white p-4 md:p-8 rounded-[28px] md:rounded-[40px] border border-[#EAE3D5] shadow-sm h-[340px] md:h-[400px] flex flex-col">
               
               {/* Filter Header */}
-              <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center mb-6 gap-4">
-                <h3 className="text-sm font-black text-slate-900 uppercase tracking-widest shrink-0">Acquisition Lifecycle</h3>
+              <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center mb-4 md:mb-6 gap-4">
+                <h3 className="text-xs md:text-sm font-black text-slate-900 uppercase tracking-widest shrink-0">Acquisition Lifecycle</h3>
                 
-                <div className="flex flex-wrap gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 w-full xl:w-auto">
                   {/* Timeframe Toggle */}
-                  <select className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-[9px] font-black text-slate-600 uppercase tracking-widest focus:outline-none cursor-pointer" 
+                  <select className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-[9px] font-black text-slate-600 uppercase tracking-widest focus:outline-none cursor-pointer" 
                     value={agingTimeframe} onChange={e => setAgingTimeframe(e.target.value as "YEAR" | "MONTH")}>
                     <option value="YEAR">Yearly</option>
                     <option value="MONTH">Monthly</option>
                   </select>
 
                   {/* Category Filter */}
-                  <select className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-[9px] font-black text-slate-600 uppercase tracking-widest focus:outline-none cursor-pointer" 
+                  <select className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-[9px] font-black text-slate-600 uppercase tracking-widest focus:outline-none cursor-pointer" 
                     value={agingCategory} onChange={e => { setAgingCategory(e.target.value); setAgingBrand("ALL"); }}>
                     <option value="ALL">All Categories</option>
                     {Object.values(AssetCategory).map(cat => <option key={cat} value={cat}>{cat}</option>)}
                   </select>
 
                   {/* Brand Filter (Dynamic based on Category) */}
-                  <select className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-[9px] font-black text-slate-600 uppercase tracking-widest focus:outline-none cursor-pointer" 
+                  <select className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-[9px] font-black text-slate-600 uppercase tracking-widest focus:outline-none cursor-pointer" 
                     value={agingBrand} onChange={e => setAgingBrand(e.target.value)}>
                     <option value="ALL">All Brands</option>
                     {Array.from(new Set(laptops.filter(l => agingCategory === "ALL" || l.category === agingCategory).map(l => l.brand))).map(b => <option key={b} value={b}>{b}</option>)}
@@ -1425,6 +1585,18 @@ const App: React.FC = () => {
                 </div>
                 <div className="p-8 space-y-6">
                   <div className="bg-slate-50 p-6 rounded-2xl border border-slate-100">
+                    
+                    {/* 👇 NEW: Shows the expected return tag at the top of the modal details */}
+                    {viewingRequest.type === RequestType.REPLACEMENT && viewingRequest.replacement_service_id && (
+                      <div className="mb-4 pb-4 border-b border-slate-200">
+                        <div className="flex items-center gap-2 mb-1 text-rose-500">
+                          <Icons.Laptop className="w-4 h-4" />
+                          <h4 className="text-[9px] font-black uppercase tracking-widest">Expected Return (Old Asset)</h4>
+                        </div>
+                        <p className="font-mono text-sm font-bold text-slate-800">Tag: {viewingRequest.replacement_service_id}</p>
+                      </div>
+                    )}
+
                     <h4 className="text-[9px] font-black uppercase text-slate-400 tracking-widest mb-2">Request Justification</h4>
                     <p className="text-sm font-medium text-slate-700 italic">"{viewingRequest.reason || 'No justification provided.'}"</p>
                   </div>
@@ -1463,8 +1635,8 @@ const App: React.FC = () => {
           )}
 
           {/* --- MAIN TABLE --- */}
-          <div className="bg-white rounded-2xl border border-[#EAE3D5] overflow-hidden shadow-sm">
-            <table className="w-full text-left">
+          <div className="bg-white rounded-2xl border border-[#EAE3D5] overflow-hidden shadow-sm mobile-stack-table-wrapper">
+            <table className="w-full text-left mobile-stack-table">
               <thead className="bg-[#F9F6F0] text-[10px] font-black text-slate-400 uppercase tracking-widest">
                 <tr>
                   <th className="px-4 py-3">Applicant</th>
@@ -1480,14 +1652,24 @@ const App: React.FC = () => {
                 ) : filteredQueue.map(req => {
                   return (
                     <tr key={req.id} className="hover:bg-slate-50 transition-colors">
-                      <td className="px-4 py-3">
+                      <td data-label="Applicant" className="px-4 py-3">
                         <p className="font-bold text-xs text-slate-900">{req.employee_name}</p>
                         <p className="text-[9px] text-slate-400 font-mono mt-0.5">{req.id}</p>
                       </td>
-                      <td className="px-4 py-3">
+                      <td data-label="Type" className="px-4 py-3 flex flex-col items-start gap-2">
                         <span className="text-[9px] font-black uppercase px-2 py-1 bg-slate-100 rounded text-slate-500">{req.type}</span>
+                        
+                        {/* 👇 NEW: Returning Tag Badge */}
+                        {req.type === RequestType.REPLACEMENT && req.replacement_service_id && (
+                          <div className="inline-flex items-center gap-1.5 bg-rose-50 border border-rose-100 px-2 py-1 rounded-md" title="Expected Return Tag">
+                            <Icons.Laptop className="w-3 h-3 text-rose-500" />
+                            <span className="text-[8px] font-black text-rose-600 uppercase tracking-widest whitespace-nowrap">
+                              Return: {req.replacement_service_id}
+                            </span>
+                          </div>
+                        )}
                       </td>
-                      <td className="px-4 py-3">
+                      <td data-label="Assigned Unit" className="px-4 py-3">
                         {req.laptopDetails ? (
                           <div className="leading-tight">
                             <span className="bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded text-[8px] font-black uppercase mr-1">{req.laptopDetails.category}</span>
@@ -1500,11 +1682,11 @@ const App: React.FC = () => {
                           <span className="text-[9px] text-slate-300 font-bold uppercase tracking-widest">Pending Match</span>
                         )}
                       </td>
-                      <td className="px-4 py-3"><StatusBadge status={req.status} /></td>
+                      <td data-label="Status" className="px-4 py-3"><StatusBadge status={req.status} /></td>
 
                       {/* CONTROLS COLUMN */}
-                      <td className="px-4 py-3 text-right">
-                        <div className="flex justify-end items-center gap-2">
+                      <td data-label="Control" className="px-4 py-3 text-left md:text-right">
+                        <div className="flex justify-start md:justify-end items-center gap-2">
                           <button onClick={() => setViewingRequest(req)} className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all" title="View Full Details">
                             <Icons.Clipboard className="w-4 h-4" />
                           </button>
@@ -1535,8 +1717,8 @@ const App: React.FC = () => {
       {activeTab === 'loans' && (
         <div className="space-y-12 animate-fadeIn">
           <h2 className="text-4xl font-black text-slate-900">Active Temporary Loans</h2>
-          <div className="bg-white rounded-[48px] border border-[#EAE3D5] overflow-hidden shadow-sm">
-            <table className="w-full text-left">
+          <div className="bg-white rounded-[32px] md:rounded-[48px] border border-[#EAE3D5] overflow-hidden shadow-sm mobile-stack-table-wrapper">
+            <table className="w-full text-left mobile-stack-table">
               <thead className="bg-[#F9F6F0] text-[10px] font-black text-slate-400 uppercase tracking-widest">
                 <tr>
                   <th className="px-12 py-10">Custodian</th>
@@ -1554,12 +1736,12 @@ const App: React.FC = () => {
                   const isExpired = req.return_date ? new Date(req.return_date) < new Date() : false;
                   return (
                     <tr key={req.id} className="hover:bg-slate-50 transition-colors">
-                      <td className="px-12 py-8"><p className="font-black text-slate-900">{req.employee_name}</p><p className="text-[10px] text-slate-400 uppercase tracking-widest">{req.employee_id}</p></td>
-                      <td className="px-6 py-4 max-w-[200px]">
+                      <td data-label="Custodian" className="px-12 py-8"><p className="font-black text-slate-900">{req.employee_name}</p><p className="text-[10px] text-slate-400 uppercase tracking-widest">{req.employee_id}</p></td>
+                      <td data-label="Loan Details" className="px-6 py-4 max-w-[200px]">
                         <p className="text-[10px] text-slate-500 font-medium truncate mb-1" title={req.reason}>"{req.reason}"</p>
                         <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Auth: {req.approved_by || 'N/A'}</p>
                       </td>
-                      <td className="px-12 py-8">
+                      <td data-label="Assigned Unit" className="px-12 py-8">
                         {assignedLaptop ? (
                           <div className="space-y-1">
                             <p className="text-xs font-black text-slate-800"><span className="text-[8px] bg-slate-100 text-slate-500 px-1 py-0.5 rounded mr-1 uppercase">{assignedLaptop.category}</span>{assignedLaptop.brand} {assignedLaptop.model}</p>
@@ -1567,12 +1749,12 @@ const App: React.FC = () => {
                           </div>
                         ) : <span className="text-rose-500 font-bold">Unmapped Asset</span>}
                       </td>
-                      <td className="px-12 py-8">
+                      <td data-label="Expiry Date" className="px-12 py-8">
                         <span className={`text-[10px] font-black uppercase px-3 py-1 rounded-full ${isExpired ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-700'}`}>
                           {req.return_date || 'N/A'} {isExpired && '(EXPIRED)'}
                         </span>
                       </td>
-                      <td className="px-12 py-8 text-right">
+                      <td data-label="Control" className="px-12 py-8 text-left md:text-right">
                         <button onClick={() => returnAsset(req.id)} className="px-4 py-2 bg-[#2C2C2C] text-white text-[10px] font-black rounded-lg uppercase tracking-widest hover:bg-emerald-600 transition-colors">Accept Return</button>
                       </td>
                     </tr>
@@ -1611,6 +1793,19 @@ const App: React.FC = () => {
                 <button onClick={() => document.getElementById('csvInput')?.click()} className="px-6 py-4 bg-white border border-[#EAE3D5] text-slate-900 rounded-2xl font-black text-xs uppercase tracking-widest shadow-sm hover:bg-slate-50 transition-all flex items-center gap-2">
                   <Icons.Clipboard className="w-4 h-4 text-slate-400" /> Import CSV
                 </button>
+                <button 
+                onClick={handleExportInventory}
+                title="Export current view to CSV"
+                className="flex items-center gap-2 px-6 py-4 bg-white border border-[#EAE3D5] text-slate-700 rounded-2xl text-xs font-bold hover:bg-slate-50 transition-all shadow-sm whitespace-nowrap"
+              >
+               
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-slate-700">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                <span className="hidden md:inline">Export CSV</span>
+              </button>
                 <button onClick={() => setIsAddingLaptop(true)} className="px-8 py-4 bg-[#2C2C2C] text-white rounded-2xl font-black text-xs uppercase tracking-widest shadow-xl hover:bg-black transition-all">Add Asset</button>
               </div>
             )}
@@ -1753,7 +1948,48 @@ const App: React.FC = () => {
                   <option value="49">49-inch</option>
                 </select>
               )}
+
+              {/* 📅 PURCHASE DATE RANGE */}
+              <div className="flex items-center gap-2 px-4 py-2 bg-slate-50 border border-slate-200 rounded-2xl hover:bg-slate-100 transition-colors">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-slate-400 shrink-0">
+                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                  <line x1="16" y1="2" x2="16" y2="6"></line>
+                  <line x1="8" y1="2" x2="8" y2="6"></line>
+                  <line x1="3" y1="10" x2="21" y2="10"></line>
+                </svg>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 shrink-0">Purchased</span>
+                <input
+                  type="date"
+                  value={filterPurchaseFrom}
+                  onChange={e => setFilterPurchaseFrom(e.target.value)}
+                  className="bg-transparent border-0 text-xs font-bold text-slate-600 focus:outline-none cursor-pointer w-[120px]"
+                  aria-label="Purchase date from"
+                />
+                <span className="text-slate-300 text-xs">→</span>
+                <input
+                  type="date"
+                  value={filterPurchaseTo}
+                  onChange={e => setFilterPurchaseTo(e.target.value)}
+                  className="bg-transparent border-0 text-xs font-bold text-slate-600 focus:outline-none cursor-pointer w-[120px]"
+                  aria-label="Purchase date to"
+                />
+                {(filterPurchaseFrom || filterPurchaseTo) && (
+                  <button
+                    onClick={() => { setFilterPurchaseFrom(""); setFilterPurchaseTo(""); }}
+                    className="ml-1 text-slate-300 hover:text-rose-500 shrink-0"
+                    aria-label="Clear purchase date filter"
+                    type="button"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                      <line x1="18" y1="6" x2="6" y2="18"></line>
+                      <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                  </button>
+                )}
+              </div>
+
             </div>
+            
           </div>
           {/* --- ASSET DETAILS MODAL (NEW) --- */}
           {viewingAssetDetails && (
@@ -1816,11 +2052,11 @@ const App: React.FC = () => {
 
           {/* --- EDIT MODAL --- */}
           {editingLaptop && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-sm p-8">
-              <div className="bg-white w-full max-w-2xl p-12 rounded-[56px] border border-[#EAE3D5] shadow-2xl relative animate-fadeInDown">
-                <button onClick={() => setEditingLaptop(null)} className="absolute top-10 right-10 text-slate-300 hover:text-slate-900"><Icons.X className="w-8 h-8" /></button>
-                <h3 className="text-3xl font-black mb-8 text-slate-900">Asset Revision</h3>
-                <form onSubmit={handleEditSubmit} className="grid grid-cols-2 gap-6">
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-sm p-4 md:p-8">
+              <div className="bg-white w-full max-w-2xl p-5 md:p-12 rounded-[28px] md:rounded-[56px] border border-[#EAE3D5] shadow-2xl relative animate-fadeInDown max-h-[92vh] overflow-y-auto">
+                <button onClick={() => setEditingLaptop(null)} className="absolute top-5 right-5 md:top-10 md:right-10 text-slate-300 hover:text-slate-900"><Icons.X className="w-6 h-6 md:w-8 md:h-8" /></button>
+                <h3 className="text-2xl md:text-3xl font-black mb-6 md:mb-8 text-slate-900 pr-10">Asset Revision</h3>
+                <form onSubmit={handleEditSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
                   <div className="col-span-2">
                     <label className={labelClass}>Asset Category</label>
                     <select required className={inputClass} value={editingLaptop.category} onChange={e => setEditingLaptop({ ...editingLaptop, category: e.target.value as AssetCategory })}>
@@ -1832,9 +2068,9 @@ const App: React.FC = () => {
                   <div><label className={labelClass}>Serial</label><input required className={inputClass} value={editingLaptop.serial_number} onChange={e => setEditingLaptop({ ...editingLaptop, serial_number: e.target.value })} /></div>
                   <div><label className={labelClass}>Tag ID</label><input required className={inputClass} value={editingLaptop.service_id} onChange={e => setEditingLaptop({ ...editingLaptop, service_id: e.target.value })} /></div>
                   <div className="col-span-2"><label className={labelClass}>Specifications</label><textarea required rows={3} className={inputClass} value={editingLaptop.specs} onChange={e => setEditingLaptop({ ...editingLaptop, specs: e.target.value })} /></div>
-                  <div className="col-span-2 flex gap-4 mt-4">
-                    <button type="button" onClick={() => setEditingLaptop(null)} className="flex-1 font-bold text-slate-400">Abort Changes</button>
-                    <button className="flex-1 py-4 bg-[#2C2C2C] text-white rounded-3xl font-black shadow-xl uppercase tracking-widest text-xs">Commit Revision</button>
+                  <div className="col-span-2 flex flex-col-reverse md:flex-row gap-3 md:gap-4 mt-2 md:mt-4">
+                    <button type="button" onClick={() => setEditingLaptop(null)} className="flex-1 py-3 md:py-4 rounded-2xl bg-slate-50 border border-slate-200 font-bold text-slate-500 hover:bg-slate-100 transition-colors">Abort Changes</button>
+                    <button className="flex-1 py-3 md:py-4 bg-[#2C2C2C] text-white rounded-2xl md:rounded-3xl font-black shadow-xl uppercase tracking-widest text-[10px] md:text-xs">Commit Revision</button>
                   </div>
                 </form>
               </div>
@@ -1902,8 +2138,8 @@ const App: React.FC = () => {
               </div>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+            <div className="overflow-x-auto mobile-stack-table-wrapper asset-mobile-table-wrapper">
+              <table className="w-full text-left border-collapse mobile-stack-table asset-mobile-table">
                 <thead className="bg-[#F9F6F0] text-[10px] font-black text-slate-400 uppercase tracking-widest border-b border-[#EAE3D5]">
                   <tr>
                     <th className="px-6 py-4 border-b border-[#EAE3D5] whitespace-nowrap w-px">Asset Identity</th>
@@ -1924,27 +2160,27 @@ const App: React.FC = () => {
                     <tr key={laptop.id} className={`transition-colors hover:bg-slate-50/80 ${ageInfo.bgClass}`}>
                       
                       {/* 👇 Apply the Left Border Color to the first TD */}
-                      <td className={`px-6 py-4 whitespace-nowrap w-px border-l-[6px] ${ageInfo.borderClass}`}>
+                      <td data-label="Asset Identity" className={`px-6 py-4 whitespace-nowrap w-px border-l-[6px] ${ageInfo.borderClass}`}>
                         <span className="bg-white border border-slate-200 text-slate-500 px-2 py-0.5 rounded text-[8px] font-black uppercase mb-1 inline-block shadow-sm">{laptop.category}</span>
                         <p className="font-black text-slate-700">{laptop.brand} {laptop.model}</p>
                       </td>
                       
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <p className="text-xs font-bold text-slate-500 truncate max-w-[200px]" title={laptop.specs}>{laptop.specs || "N/A"}</p>
+                      <td data-label="Specifications" className="px-6 py-4 whitespace-nowrap">
+                        <p className="text-xs font-bold text-slate-500 truncate md:truncate max-w-[200px]" title={laptop.specs}>{laptop.specs || "N/A"}</p>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap"><StatusBadge status={laptop.status} /></td>
-                      <td className="px-6 py-4 whitespace-nowrap text-right">
+                      <td data-label="Status" className="px-6 py-4 whitespace-nowrap"><StatusBadge status={laptop.status} /></td>
+                      <td data-label="Actions" className="px-6 py-4 whitespace-nowrap text-left md:text-right">
                         {assigningToRequest && currentUser.role === UserRole.ROOT && laptop.status === LaptopStatus.AVAILABLE ? (
-                          <button onClick={() => deployAsset(assigningToRequest, laptop.id)} className="px-4 py-2 bg-emerald-600 text-white rounded-lg text-[10px] font-black uppercase tracking-widest hover:bg-emerald-700 transition-colors shadow-sm">Assign Unit</button>
+                          <button onClick={() => deployAsset(assigningToRequest, laptop.id)} className="px-4 py-2 bg-emerald-600 text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-emerald-700 transition-colors shadow-sm">Assign Unit</button>
                         ) : (
-                          <div className="flex justify-end gap-4">
+                          <div className="flex justify-start md:justify-end gap-2 md:gap-4 flex-wrap">
                             {/* Eye/Info Icon */}
-                            <button onClick={() => setViewingAssetDetails(laptop)} className="text-slate-300 hover:text-indigo-500 transition-colors" title="View Audit Details">
+                            <button onClick={() => setViewingAssetDetails(laptop)} className="p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-500 hover:text-indigo-500 hover:bg-indigo-50 hover:border-indigo-100 transition-colors md:p-0 md:rounded-none md:border-0 md:bg-transparent md:text-slate-300" title="View Audit Details">
                               <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
                             </button>
 
-                            <button onClick={() => setEditingLaptop({ ...laptop })} className="text-slate-300 hover:text-slate-900 transition-colors" title="Revision/Edit"><Icons.Clipboard className="w-5 h-5" /></button>
-                            {currentUser.role === UserRole.ROOT && <button onClick={() => scrapAsset(laptop.id)} className="text-slate-300 hover:text-rose-500 transition-colors" title="Scrap/Retire"><Icons.Trash className="w-5 h-5" /></button>}
+                            <button onClick={() => setEditingLaptop({ ...laptop })} className="p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors md:p-0 md:rounded-none md:border-0 md:bg-transparent md:text-slate-300" title="Revision/Edit"><Icons.Clipboard className="w-5 h-5" /></button>
+                            {currentUser.role === UserRole.ROOT && <button onClick={() => scrapAsset(laptop.id)} className="p-2.5 rounded-xl border border-rose-100 bg-rose-50 text-rose-400 hover:text-rose-500 hover:bg-rose-100 transition-colors md:p-0 md:rounded-none md:border-0 md:bg-transparent md:text-slate-300" title="Scrap/Retire"><Icons.Trash className="w-5 h-5" /></button>}
                           </div>
                         )}
                       </td>
@@ -1955,21 +2191,21 @@ const App: React.FC = () => {
               
               {/* --- PAGINATION CONTROLS --- */}
               {filteredLaptops.length > itemsPerPage && (
-                <div className="px-12 py-8 border-t border-[#EAE3D5] bg-slate-50 flex items-center justify-between">
-                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                <div className="px-4 md:px-12 py-5 md:py-8 border-t border-[#EAE3D5] bg-slate-50 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest leading-relaxed">
                     Page {currentPage} of {totalPages} — Showing {indexOfFirstItem + 1} to {Math.min(indexOfLastItem, filteredLaptops.length)} results
                   </p>
-                  <div className="flex gap-2">
-                    <button onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))} disabled={currentPage === 1} className="px-6 py-3 bg-white border border-[#EAE3D5] rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all">Previous</button>
-                    <div className="flex gap-1">
+                  <div className="w-full md:w-auto flex flex-wrap items-center gap-2">
+                    <button onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))} disabled={currentPage === 1} className="px-4 md:px-6 py-3 bg-white border border-[#EAE3D5] rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all">Previous</button>
+                    <div className="flex flex-wrap gap-1">
                       {getPaginationGroup().map((item, index) => {
-                        if (item === "...") return <span key={`dots-${index}`} className="w-10 h-10 flex items-center justify-center text-slate-400 font-black">...</span>;
+                        if (item === "...") return <span key={`dots-${index}`} className="w-9 h-9 md:w-10 md:h-10 flex items-center justify-center text-slate-400 font-black">...</span>;
                         return (
-                          <button key={item} onClick={() => setCurrentPage(item as number)} className={`w-10 h-10 flex items-center justify-center rounded-xl text-[10px] font-black transition-all ${currentPage === item ? 'bg-[#2C2C2C] text-white shadow-lg scale-110' : 'bg-white border border-[#EAE3D5] text-slate-500 hover:bg-slate-50 hover:border-slate-300'}`}>{item}</button>
+                          <button key={item} onClick={() => setCurrentPage(item as number)} className={`w-9 h-9 md:w-10 md:h-10 flex items-center justify-center rounded-xl text-[10px] font-black transition-all ${currentPage === item ? 'bg-[#2C2C2C] text-white shadow-lg md:scale-110' : 'bg-white border border-[#EAE3D5] text-slate-500 hover:bg-slate-50 hover:border-slate-300'}`}>{item}</button>
                         );
                       })}
                     </div>
-                    <button onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))} disabled={currentPage === totalPages} className="px-6 py-3 bg-white border border-[#EAE3D5] rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all">Next</button>
+                    <button onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))} disabled={currentPage === totalPages} className="px-4 md:px-6 py-3 bg-white border border-[#EAE3D5] rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all">Next</button>
                   </div>
                 </div>
               )}
@@ -2117,6 +2353,7 @@ const App: React.FC = () => {
             
             {/* Search Input (Anti-Squish Fix Applied Here) */}
             <div className="relative w-full xl:w-[320px] shrink-0">
+              
               <div className="absolute left-6 top-1/2 -translate-y-1/2 text-slate-400">
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
               </div>
@@ -2127,6 +2364,7 @@ const App: React.FC = () => {
                 value={historySearch}
                 onChange={(e) => setHistorySearch(e.target.value)}
               />
+              
             </div>
 
             {/* Filters Wrapper (Flex-wrap ensures they stack neatly if out of space) */}
@@ -2162,6 +2400,18 @@ const App: React.FC = () => {
                   <button onClick={() => { setHistoryFromDate(""); setHistoryToDate(""); }} className="ml-2 p-1.5 bg-rose-100 text-rose-600 hover:bg-rose-200 hover:text-rose-700 rounded-full transition-colors" title="Clear Dates"><Icons.X className="w-3 h-3" /></button>
                 )}
               </div>
+              <button 
+                onClick={handleExportHistory}
+                title="Export current audit log to CSV"
+                className="ml-auto flex items-center gap-2 px-6 py-3 bg-white border border-[#EAE3D5] text-slate-700 rounded-2xl text-xs font-bold hover:bg-slate-50 transition-all shadow-sm whitespace-nowrap"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-slate-700">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                <span className="hidden md:inline">Export Audit Log</span>
+              </button>
             </div>
           </div>
 
@@ -2225,8 +2475,8 @@ const App: React.FC = () => {
             </div>
           )}
 
-          <div className="bg-white rounded-2xl border border-[#EAE3D5] overflow-hidden shadow-sm">
-            <table className="w-full text-left">
+          <div className="bg-white rounded-2xl border border-[#EAE3D5] overflow-hidden shadow-sm mobile-stack-table-wrapper">
+            <table className="w-full text-left mobile-stack-table">
               <thead className="bg-[#F9F6F0] text-[10px] font-black text-slate-400 uppercase tracking-widest">
                 <tr>
                   <th className="px-6 py-4 border-b border-[#EAE3D5]">Custodian</th>
@@ -2240,11 +2490,11 @@ const App: React.FC = () => {
                   <tr><td colSpan={4} className="p-12 text-center text-slate-300 font-bold uppercase text-[10px] tracking-[0.4em]">No deployment records found</td></tr>
                 ) : historyLog.map(record => (
                   <tr key={record.id} className="hover:bg-slate-50 transition-colors">
-                    <td className="px-6 py-4">
+                    <td data-label="Custodian" className="px-6 py-4">
                       <p className="font-black text-xs text-slate-900">{record.employee_name}</p>
                       <p className="text-[9px] text-slate-400 font-mono mt-0.5">{record.employee_id}</p>
                     </td>
-                    <td className="px-6 py-4">
+                    <td data-label="Asset Assigned" className="px-6 py-4">
                       {record.laptopDetails ? (
                         <>
                           <p className="font-bold text-[11px] text-slate-800"><span className="text-[8px] bg-slate-100 px-1.5 py-0.5 rounded mr-1 uppercase text-slate-500">{record.laptopDetails.category}</span>{record.laptopDetails.brand} {record.laptopDetails.model}</p>
@@ -2254,8 +2504,8 @@ const App: React.FC = () => {
                         <span className="text-[9px] text-rose-400 font-bold uppercase">Asset Data Lost</span>
                       )}
                     </td>
-                    <td className="px-6 py-4"><StatusBadge status={record.status} /></td>
-                    <td className="px-6 py-4 text-right">
+                    <td data-label="Status" className="px-6 py-4"><StatusBadge status={record.status} /></td>
+                    <td data-label="Audit" className="px-6 py-4 text-left md:text-right">
                       <button onClick={() => setViewingHistoryDetails(record)} className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all inline-flex items-center justify-center" title="View Audit Record">
                         <Icons.Clipboard className="w-4 h-4" />
                       </button>
@@ -2378,8 +2628,8 @@ const App: React.FC = () => {
             </div>
           )}
 
-          <div className="bg-white rounded-[32px] border border-[#EAE3D5] overflow-hidden shadow-sm">
-            <table className="w-full text-left border-collapse">
+          <div className="bg-white rounded-[32px] border border-[#EAE3D5] overflow-hidden shadow-sm mobile-stack-table-wrapper">
+            <table className="w-full text-left border-collapse mobile-stack-table">
               <thead className="bg-rose-50/50 text-[10px] font-black text-rose-400 uppercase tracking-widest">
                 <tr>
                   <th className="px-8 py-6 border-b border-rose-100">Asset Identity</th>
@@ -2393,18 +2643,18 @@ const App: React.FC = () => {
                    <tr><td colSpan={4} className="p-12 text-center text-slate-300 font-bold uppercase text-[10px] tracking-[0.4em]">No matching assets found</td></tr>
                 ) : filteredScrapLaptops.map(laptop => (
                   <tr key={laptop.id} className="hover:bg-rose-50/30 transition-colors">
-                    <td className="px-8 py-5">
+                    <td data-label="Asset Identity" className="px-8 py-5">
                       <span className="bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded text-[8px] font-black uppercase mb-1 inline-block">{laptop.category}</span>
                       <p className="font-black text-slate-900">{laptop.brand} {laptop.model}</p>
                     </td>
-                    <td className="px-8 py-5">
+                    <td data-label="Serial Number & Service Id" className="px-8 py-5">
                       <p className="text-xs font-bold text-slate-700 font-mono mb-0.5">SN: {laptop.serial_number}</p>
                       <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">TAG: {laptop.service_id}</p>
                     </td>
-                    <td className="px-8 py-5">
+                    <td data-label="Disposition" className="px-8 py-5">
                       <span className="px-3 py-1.5 bg-rose-100 text-rose-700 rounded-lg text-[9px] font-black uppercase tracking-widest border border-rose-200">Scrapped</span>
                     </td>
-                    <td className="px-8 py-5 text-right">
+                    <td data-label="Audit" className="px-8 py-5 text-left md:text-right">
                       <button onClick={() => setViewingScrapDetails(laptop)} className="p-2 text-rose-300 hover:text-rose-600 hover:bg-rose-100 rounded-lg transition-all inline-flex items-center justify-center" title="View Audit Record">
                         <Icons.Clipboard className="w-4 h-4" />
                       </button>

@@ -63,3 +63,155 @@
   60% { transform: translateX(-5px); }
   80% { transform: translateX(5px); }
 }
+
+@media (max-width: 767px) {
+  .mobile-stack-table-wrapper {
+    overflow: visible;
+  }
+
+  .mobile-stack-table,
+  .mobile-stack-table thead,
+  .mobile-stack-table tbody,
+  .mobile-stack-table tr,
+  .mobile-stack-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .mobile-stack-table thead {
+    display: none;
+  }
+
+  .mobile-stack-table tbody {
+    padding: 0.75rem;
+  }
+
+  .mobile-stack-table tbody tr {
+    margin-bottom: 0.75rem;
+    border: 1px solid #eae3d5;
+    border-radius: 1.25rem;
+    background: #ffffff;
+    padding: 1rem;
+    box-shadow: 0 14px 32px -24px rgba(15, 23, 42, 0.35);
+  }
+
+  .mobile-stack-table tbody tr:last-child {
+    margin-bottom: 0;
+  }
+
+  .mobile-stack-table tbody td {
+    padding: 0;
+    border: 0;
+    text-align: left !important;
+    white-space: normal;
+  }
+
+  .mobile-stack-table tbody td + td {
+    margin-top: 0.875rem;
+    padding-top: 0.875rem;
+    border-top: 1px dashed #e7ded0;
+  }
+
+  .mobile-stack-table tbody td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 0.35rem;
+    color: #94a3b8;
+    font-size: 0.55rem;
+    font-weight: 900;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+  }
+
+  .mobile-stack-table tbody td[colspan] {
+    padding: 1.5rem 1rem;
+    text-align: center !important;
+  }
+
+  .mobile-stack-table tbody td[colspan]::before {
+    display: none;
+  }
+
+  .asset-mobile-table tbody {
+    padding: 0.5rem;
+  }
+
+  .asset-mobile-table tbody tr {
+    padding: 0;
+    overflow: hidden;
+    border-radius: 1.35rem;
+    box-shadow: 0 20px 40px -28px rgba(15, 23, 42, 0.4);
+  }
+
+  .asset-mobile-table tbody td {
+    padding: 1rem;
+  }
+
+  .asset-mobile-table tbody td + td {
+    margin-top: 0;
+    padding-top: 1rem;
+    border-top: 1px solid #f1ece2;
+  }
+
+  .asset-mobile-table tbody td[data-label="Asset Identity"] {
+    border-left-width: 0 !important;
+    border-top: 4px solid currentColor;
+    padding-top: 1.1rem;
+  }
+
+  .asset-mobile-table tbody td[data-label="Asset Identity"].border-amber-400,
+  .asset-mobile-table tbody td[data-label="Asset Identity"].border-amber-500 {
+    color: #f59e0b;
+  }
+
+  .asset-mobile-table tbody td[data-label="Asset Identity"].border-emerald-400,
+  .asset-mobile-table tbody td[data-label="Asset Identity"].border-emerald-500 {
+    color: #10b981;
+  }
+
+  .asset-mobile-table tbody td[data-label="Asset Identity"].border-blue-400,
+  .asset-mobile-table tbody td[data-label="Asset Identity"].border-blue-500 {
+    color: #60a5fa;
+  }
+
+  .asset-mobile-table tbody td[data-label="Asset Identity"].border-purple-400,
+  .asset-mobile-table tbody td[data-label="Asset Identity"].border-purple-500 {
+    color: #a78bfa;
+  }
+
+  .asset-mobile-table tbody td[data-label="Asset Identity"].border-slate-400,
+  .asset-mobile-table tbody td[data-label="Asset Identity"].border-slate-500 {
+    color: #94a3b8;
+  }
+
+  .asset-mobile-table tbody td[data-label="Asset Identity"]::before {
+    color: rgba(100, 116, 139, 0.8);
+  }
+
+  .asset-mobile-table tbody td[data-label="Asset Identity"] > * {
+    color: initial;
+  }
+
+  .asset-mobile-table tbody td[data-label="Specifications"] p {
+    max-width: none !important;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: unset !important;
+    line-height: 1.5;
+  }
+
+  .asset-mobile-table tbody td[data-label="Status"] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .asset-mobile-table tbody td[data-label="Status"]::before {
+    margin-bottom: 0;
+  }
+
+  .asset-mobile-table tbody td[data-label="Actions"] {
+    background: #fcfaf6;
+  }
+}
