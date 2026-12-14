@@ -28,10 +28,6 @@ export const REQUEST_COLUMNS = [
   'replacement_service_id',
 ] as const;
 
-export async function listRequests(db: Executor): Promise<AssetRequestDto[]> {
-  return db.selectFrom('asset_requests').select(REQUEST_COLUMNS).orderBy('requested_at', 'desc').orderBy('id').execute();
-}
-
 export async function getRequest(db: Executor, id: string): Promise<AssetRequestDto | undefined> {
   return db.selectFrom('asset_requests').select(REQUEST_COLUMNS).where('id', '=', id).executeTakeFirst();
 }

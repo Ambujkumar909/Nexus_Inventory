@@ -35,7 +35,6 @@ export function registerRequestRoutes(app: FastifyInstance, { db, config }: Modu
   });
 
   // ---- Signed-in
-  app.get('/api/requests', { preHandler: guards.requireUser }, async () => ({ requests: await repo.listRequests(db) }));
 
   app.post('/api/requests/:id/approve', { preHandler: guards.requireRoot }, async (request) => {
     const { id } = parse(idParams, request.params);

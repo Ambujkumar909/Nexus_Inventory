@@ -12,10 +12,8 @@ beforeAll(async () => {
 });
 afterAll(() => env.close());
 
-const requestById = async (id: string) =>
-  ((await root('GET', '/api/requests')).json().requests as Record<string, unknown>[]).find((r) => r.id === id)!;
-const assetById = async (id: string) =>
-  ((await root('GET', '/api/assets')).json().assets as Record<string, unknown>[]).find((a) => a.id === id)!;
+const requestById = async (id: string) => (await root('GET', `/api/reports/requests/${id}`)).json().request as Record<string, unknown>;
+const assetById = async (id: string) => (await root('GET', `/api/assets/${id}`)).json().asset as Record<string, unknown>;
 
 async function approvedRequest(body: Record<string, unknown> = {}) {
   const r = await submitRequest(env, body);
@@ -213,7 +211,7 @@ describe('M4: edits', () => {
     expect(stale.statusCode).toBe(409);
     expect(stale.json().error).toBe('STALE_REVISION');
     expect(await assetById(unit.id)).toMatchObject({ specs: 'i5 / 8GB' });
-    const revs = (await root('GET', '/api/revisions')).json().revisions;
+    const revs = (await root('GET', '/api/reports/revisions?view=history')).json().items;
     expect(revs.find((r: { id: string }) => r.id === a.id).status).toBe('STALE');
   });
 
@@ -237,7 +235,7 @@ describe('M4: edits', () => {
 });
 
 describe('H4: lists are complete', () => {
-  it('returns more than 1,000 units', async () => {
+  it('pages through more than 1,000 units with no gaps or repeats', async () => {
     const rows = Array.from({ length: 1_100 }, (_, i) => ({
       brand: 'Bulk',
       model: 'M',
@@ -246,7 +244,16 @@ describe('H4: lists are complete', () => {
       service_id: `BULKTAG-${i}`,
     }));
     await env.db.insertInto('assets').values(rows).execute();
-    const assets = (await admin('GET', '/api/assets')).json().assets;
-    expect(assets.length).toBeGreaterThan(1_100);
+    const first = (await admin('GET', '/api/assets?pageSize=200')).json();
+    expect(first.total).toBeGreaterThan(1_100);
+    const seen = new Set<string>();
+    for (let page = 1; page <= Math.ceil(first.total / 200); page++) {
+      const res = (await admin('GET', `/api/assets?pageSize=200&page=${page}`)).json();
+      for (const a of res.items as { id: string }[]) seen.add(a.id);
+    }
+    expect(seen.size).toBe(first.total);
+    const exported = (await admin('GET', '/api/assets/export')).json();
+    expect(exported.items).toHaveLength(first.total);
+    expect(exported.truncated).toBe(false);
   });
 });

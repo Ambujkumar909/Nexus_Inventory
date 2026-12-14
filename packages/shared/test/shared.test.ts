@@ -77,3 +77,13 @@ describe('publicRequestSchema', () => {
     expect(publicRequestSchema.safeParse({ ...base, type: RequestType.PERMANENT }).success).toBe(true);
   });
 });
+
+describe('todayInZone', () => {
+  it('uses the given zone, not the machine zone', async () => {
+    const { todayInZone } = await import('../src/dates');
+    const t = new Date('2026-12-14T20:00:00Z');
+    expect(todayInZone('UTC', t)).toBe('2026-12-14');
+    expect(todayInZone('Asia/Kolkata', t)).toBe('2026-12-15');
+    expect(todayInZone('America/Los_Angeles', t)).toBe('2026-12-14');
+  });
+});

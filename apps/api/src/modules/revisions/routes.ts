@@ -10,7 +10,6 @@ import * as revisions from './service';
 const uuidParams = z.object({ id: z.string().uuid() });
 
 export function registerRevisionRoutes(app: FastifyInstance, { db }: ModuleDeps, guards: Guards) {
-  app.get('/api/revisions', { preHandler: guards.requireUser }, async () => ({ revisions: await revisions.listRevisions(db) }));
 
   app.post('/api/assets/:id/revisions', { preHandler: guards.requireUser }, async (request, reply) => {
     const { id } = parse(uuidParams, request.params);

@@ -7,7 +7,7 @@ import {
   type AssetRevisionDto,
   type RevisionProposalInput,
 } from '@nexus/shared';
-import type { Db, Executor } from '../../db/database';
+import type { Db } from '../../db/database';
 import type { Actor } from '../../platform/actor';
 import { badRequest, conflict, notFound } from '../../platform/errors';
 import * as assets from '../assets';
@@ -40,11 +40,6 @@ function pickEditable(asset: AssetDto): AssetEditableValues {
 }
 
 const same = (a: unknown, b: unknown) => (a ?? null) === (b ?? null);
-
-export async function listRevisions(db: Executor): Promise<AssetRevisionDto[]> {
-  const rows = await db.selectFrom('asset_revisions').select(COLUMNS).orderBy('requested_at', 'desc').execute();
-  return rows as AssetRevisionDto[];
-}
 
 /**
  * Any admin can propose an edit; a Root admin reviews it. Only changed fields

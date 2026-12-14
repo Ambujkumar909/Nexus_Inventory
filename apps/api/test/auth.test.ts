@@ -12,7 +12,7 @@ beforeAll(async () => {
 afterAll(() => env.close());
 
 describe('C1: nothing is readable without signing in', () => {
-  it.each(['/api/assets', '/api/requests', '/api/users', '/api/revisions', '/api/events', '/api/auth/me'])('%s needs a session', async (url) => {
+  it.each(['/api/assets', '/api/assets/facets', '/api/assets/export', '/api/reports/requests', '/api/reports/revisions', '/api/reports/dashboard', '/api/users', '/api/events', '/api/auth/me'])('%s needs a session', async (url) => {
     const res = await client(env.app)('GET', url);
     expect(res.statusCode).toBe(401);
   });

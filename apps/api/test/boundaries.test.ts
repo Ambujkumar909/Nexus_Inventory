@@ -16,7 +16,10 @@ const OWNED_TABLES: Record<string, string[]> = {
   custody: [],
   imports: [],
   events: [],
+  reporting: [],
 };
+/** Modules that may read (never write) any table: the read side. */
+const READS_ANY = new Set(['reporting']);
 const ALL_TABLES = Object.values(OWNED_TABLES).flat();
 
 function files(dir: string): string[] {
@@ -52,9 +55,13 @@ describe('module boundaries', () => {
       const owned = new Set(OWNED_TABLES[mod]);
       for (const file of files(path.join(MODULES_DIR, mod))) {
         const src = readFileSync(file, 'utf8');
-        for (const [, table] of src.matchAll(/(?:selectFrom|insertInto|updateTable|deleteFrom)\('([a-z_]+)/g)) {
+        for (const [, verb, table] of src.matchAll(/(selectFrom|insertInto|updateTable|deleteFrom)\('([a-z_]+)/g)) {
           expect(ALL_TABLES).toContain(table);
-          expect(owned.has(table), `${path.relative(MODULES_DIR, file)} touches ${table}`).toBe(true);
+          const allowed = owned.has(table) || (verb === 'selectFrom' && READS_ANY.has(mod));
+          expect(allowed, `${path.relative(MODULES_DIR, file)} ${verb} ${table}`).toBe(true);
+        }
+        if (READS_ANY.has(mod)) {
+          expect(src, `${path.relative(MODULES_DIR, file)} must not write`).not.toMatch(/insertInto|updateTable|deleteFrom|sql`\s*(insert|update|delete)/i);
         }
       }
     });

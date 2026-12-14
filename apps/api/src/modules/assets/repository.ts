@@ -1,7 +1,18 @@
-import { sql } from 'kysely';
-import { AssetStatus, type AssetCategory, type AssetDto, type AssetEditableValues } from '@nexus/shared';
+import { sql, type SelectQueryBuilder } from 'kysely';
+import {
+  AssetStatus,
+  MAX_EXPORT_ROWS,
+  type AssetCategory,
+  type AssetDto,
+  type AssetEditableValues,
+  type AssetFacet,
+  type AssetListQuery,
+  type Page,
+} from '@nexus/shared';
 import type { Executor } from '../../db/database';
+import type { Database } from '../../db/schema';
 import type { Actor } from '../../platform/actor';
+import { dayAfter, likeContains, specToken } from '../../platform/search';
 
 /** The columns the browser sees. Internal *_by_id columns stay on the server. */
 export const ASSET_COLUMNS = [
@@ -25,8 +36,73 @@ export const ASSET_COLUMNS = [
   'updated_at',
 ] as const;
 
-export async function listAssets(db: Executor): Promise<AssetDto[]> {
-  return db.selectFrom('assets').select(ASSET_COLUMNS).orderBy('created_at', 'desc').orderBy('id').execute();
+type AssetQuery = SelectQueryBuilder<Database, 'assets', object>;
+
+/** Applies the registry filters. Every filter runs in SQL against indexed columns. */
+function filtered(db: Executor, f: Omit<AssetListQuery, 'page' | 'pageSize' | 'sort'>): AssetQuery {
+  let q = db.selectFrom('assets') as AssetQuery;
+  if (f.q) q = q.where('search_text', 'like', likeContains(f.q));
+  if (f.category) q = q.where('category', '=', f.category);
+  if (f.brand) q = q.where(sql`lower(brand)`, '=', f.brand.toLowerCase());
+  if (f.status === 'IN_SERVICE') q = q.where('status', '<>', AssetStatus.SCRAP);
+  else if (f.status) q = q.where('status', '=', f.status);
+  // RAM and storage match one spec item exactly; CPU and screen match part of one.
+  if (f.ram) q = q.where('spec_tokens', '@>', sql<string[]>`array[${specToken(f.ram)}]::text[]`);
+  if (f.storage) q = q.where('spec_tokens', '@>', sql<string[]>`array[${specToken(f.storage)}]::text[]`);
+  for (const part of [f.cpu, f.screen]) {
+    if (part) q = q.where(sql<boolean>`exists (select 1 from unnest(spec_tokens) t where t like ${likeContains(specToken(part))})`);
+  }
+  if (f.purchasedFrom) q = q.where('purchase_date', '>=', f.purchasedFrom);
+  if (f.purchasedTo) q = q.where('purchase_date', '<=', f.purchasedTo);
+  if (f.scrappedFrom) q = q.where('scrapped_at', '>=', sql<string>`(${f.scrappedFrom}::timestamp at time zone ${f.tz})`);
+  if (f.scrappedTo) q = q.where('scrapped_at', '<', sql<string>`(${dayAfter(f.scrappedTo)}::timestamp at time zone ${f.tz})`);
+  return q;
+}
+
+function sorted(q: AssetQuery, sort: AssetListQuery['sort']) {
+  const s = q.select(ASSET_COLUMNS);
+  switch (sort) {
+    case 'oldest':
+      return s.orderBy('created_at', 'asc').orderBy('id', 'asc');
+    case 'purchase_desc':
+      return s.orderBy(sql`purchase_date desc nulls last`).orderBy('id', 'desc');
+    case 'purchase_asc':
+      return s.orderBy(sql`purchase_date asc nulls last`).orderBy('id', 'asc');
+    case 'scrapped_desc':
+      return s.orderBy(sql`scrapped_at desc nulls last`).orderBy('id', 'desc');
+    default:
+      return s.orderBy('created_at', 'desc').orderBy('id', 'desc');
+  }
+}
+
+/** One page of the registry and the number of units that match. */
+export async function listAssets(db: Executor, query: AssetListQuery): Promise<Page<AssetDto>> {
+  const { page, pageSize, sort, ...filters } = query;
+  const [items, count] = await Promise.all([
+    sorted(filtered(db, filters), sort)
+      .limit(pageSize)
+      .offset((page - 1) * pageSize)
+      .execute(),
+    filtered(db, filters)
+      .select((eb) => eb.fn.countAll<string>().as('n'))
+      .executeTakeFirstOrThrow(),
+  ]);
+  return { items, total: Number(count.n), page, pageSize };
+}
+
+/** Every unit that matches, for a CSV export. Capped so one export can't take the server down. */
+export async function exportAssets(db: Executor, query: AssetListQuery): Promise<{ items: AssetDto[]; truncated: boolean }> {
+  const { page: _p, pageSize: _s, sort, ...filters } = query;
+  const rows = await sorted(filtered(db, filters), sort).limit(MAX_EXPORT_ROWS + 1).execute();
+  return { items: rows.slice(0, MAX_EXPORT_ROWS), truncated: rows.length > MAX_EXPORT_ROWS };
+}
+
+/** Unit counts per category and brand, for filter menus. */
+export async function assetFacets(db: Executor, inServiceOnly = false): Promise<AssetFacet[]> {
+  let q = db.selectFrom('assets').select(['category', 'brand', (eb) => eb.fn.countAll<string>().as('n')]);
+  if (inServiceOnly) q = q.where('status', '<>', AssetStatus.SCRAP);
+  const rows = await q.groupBy(['category', 'brand']).orderBy('category').orderBy('brand').execute();
+  return rows.map((r) => ({ category: r.category, brand: r.brand, count: Number(r.n) }));
 }
 
 export async function getAsset(db: Executor, id: string): Promise<AssetDto | undefined> {

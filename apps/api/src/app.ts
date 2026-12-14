@@ -13,6 +13,7 @@ import { custodyModule } from './modules/custody';
 import { eventsModule } from './modules/events';
 import { identityModule } from './modules/identity';
 import { importsModule } from './modules/imports';
+import { reportingModule } from './modules/reporting';
 import { requestsModule } from './modules/requests';
 import { revisionsModule } from './modules/revisions';
 
@@ -56,6 +57,7 @@ export async function buildApp({ config, db, logger = true }: BuildOptions): Pro
   custodyModule(app, deps, guards);
   revisionsModule(app, deps, guards);
   importsModule(app, deps, guards);
+  reportingModule(app, deps, guards);
   eventsModule(app, deps, guards);
 
   return app;

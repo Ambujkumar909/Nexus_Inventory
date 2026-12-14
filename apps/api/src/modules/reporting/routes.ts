@@ -1,0 +1,38 @@
+import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
+import { requestListQuerySchema, revisionListQuerySchema } from '@nexus/shared';
+import type { ModuleDeps } from '../../platform/deps';
+import { notFound } from '../../platform/errors';
+import { parse } from '../../platform/validate';
+import type { Guards } from '../identity';
+import * as q from './queries';
+
+const tzQuery = z.object({
+  tz: requestListQuerySchema.innerType().shape.tz,
+});
+
+export function registerReportingRoutes(app: FastifyInstance, { db }: ModuleDeps, guards: Guards) {
+  const auth = { preHandler: guards.requireUser };
+
+  app.get('/api/reports/dashboard', auth, async (request) => q.dashboard(db, parse(tzQuery, request.query).tz));
+
+  app.get('/api/reports/requests', auth, async (request) => q.listRequests(db, parse(requestListQuerySchema, request.query)));
+
+  app.get('/api/reports/requests/export', auth, async (request) => q.exportRequests(db, parse(requestListQuerySchema, request.query)));
+
+  app.get('/api/reports/requests/:id', auth, async (request) => {
+    const { id } = parse(z.object({ id: z.string().min(1).max(40) }), request.params);
+    const row = await q.getRequestRow(db, id);
+    if (!row) throw notFound('That request no longer exists.');
+    return { request: row };
+  });
+
+  app.get('/api/reports/revisions', auth, async (request) => q.listRevisions(db, parse(revisionListQuerySchema, request.query)));
+
+  app.get('/api/reports/assets/:id', auth, async (request) => {
+    const { id } = parse(z.object({ id: z.string().uuid() }), request.params);
+    const profile = await q.assetProfile(db, id);
+    if (!profile) throw notFound('That unit no longer exists.');
+    return profile;
+  });
+}

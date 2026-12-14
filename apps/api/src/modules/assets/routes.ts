@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { AssetStatus, assetInputSchema, noteSchema } from '@nexus/shared';
+import { AssetStatus, assetInputSchema, assetListQuerySchema, noteSchema } from '@nexus/shared';
 import type { ModuleDeps } from '../../platform/deps';
 import { conflict, notFound } from '../../platform/errors';
 import { parse } from '../../platform/validate';
@@ -10,7 +10,23 @@ import * as repo from './repository';
 const idParams = z.object({ id: z.string().uuid() });
 
 export function registerAssetRoutes(app: FastifyInstance, { db }: ModuleDeps, guards: Guards) {
-  app.get('/api/assets', { preHandler: guards.requireUser }, async () => ({ assets: await repo.listAssets(db) }));
+  // Filtered, sorted and paged in the database (issue: lists loaded every row).
+  app.get('/api/assets', { preHandler: guards.requireUser }, async (request) =>
+    repo.listAssets(db, parse(assetListQuerySchema, request.query)),
+  );
+
+  app.get('/api/assets/export', { preHandler: guards.requireUser }, async (request) =>
+    repo.exportAssets(db, parse(assetListQuerySchema, request.query)),
+  );
+
+  app.get('/api/assets/facets', { preHandler: guards.requireUser }, async () => ({ facets: await repo.assetFacets(db) }));
+
+  app.get('/api/assets/:id', { preHandler: guards.requireUser }, async (request) => {
+    const { id } = parse(idParams, request.params);
+    const asset = await repo.getAsset(db, id);
+    if (!asset) throw notFound('That unit no longer exists.');
+    return { asset };
+  });
 
   app.post('/api/assets', { preHandler: guards.requireRoot }, async (request, reply) => {
     const input = parse(assetInputSchema, request.body);
