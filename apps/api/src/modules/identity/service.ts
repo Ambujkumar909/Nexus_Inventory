@@ -1,0 +1,159 @@
+import { UserRole, type SignUpInput, type UserDto } from '@nexus/shared';
+import type { Config } from '../../config';
+import type { Executor } from '../../db/database';
+import type { Actor } from '../../platform/actor';
+import { AppError, badRequest, conflict, forbidden, notFound, unauthorized } from '../../platform/errors';
+import { burnVerifyTime, hashPassword, verifyPassword } from './passwords';
+import { createSession, deleteUserSessions } from './sessions';
+
+const USER_COLUMNS = ['id', 'email', 'name', 'employee_id', 'mobile_number', 'role', 'is_approved', 'created_at'] as const;
+
+export async function listUsers(db: Executor): Promise<UserDto[]> {
+  return db.selectFrom('users').select(USER_COLUMNS).orderBy('created_at', 'desc').execute();
+}
+
+export async function getUser(db: Executor, id: string): Promise<UserDto | undefined> {
+  return db.selectFrom('users').select(USER_COLUMNS).where('id', '=', id).executeTakeFirst();
+}
+
+/**
+ * Anyone can apply for an admin account, but it always starts as an unapproved
+ * Admin. Roles are never taken from the browser (issue C2). The first Root is
+ * made with the seed-root command, not by being the first to sign up.
+ */
+export async function signUp(db: Executor, input: SignUpInput): Promise<void> {
+  const password_hash = await hashPassword(input.password);
+  await db
+    .insertInto('users')
+    .values({
+      email: input.email,
+      name: input.name,
+      employee_id: input.employeeId,
+      mobile_number: input.mobileNumber,
+      role: UserRole.ADMIN,
+      is_approved: false,
+      password_hash,
+    })
+    .execute();
+}
+
+export async function signIn(
+  db: Executor,
+  config: Config,
+  email: string,
+  password: string,
+  meta: { ip?: string; userAgent?: string },
+): Promise<{ token: string; user: UserDto }> {
+  const row = await db.selectFrom('users').selectAll().where('email', '=', email.trim().toLowerCase()).executeTakeFirst();
+  if (!row) {
+    await burnVerifyTime(password);
+    throw unauthorized('Email or password is wrong.');
+  }
+  const check = await verifyPassword(row.password_hash, password);
+  if (!check.ok) throw unauthorized('Email or password is wrong.');
+  // Only after a correct password do we say the account is waiting (issue M8).
+  if (!row.is_approved) {
+    throw new AppError(403, 'PENDING_APPROVAL', 'Your account is waiting for a Root admin to approve it.');
+  }
+  if (check.needsRehash) {
+    await db.updateTable('users').set({ password_hash: await hashPassword(password) }).where('id', '=', row.id).execute();
+  }
+  const token = await createSession(db, config, row.id, meta);
+  const { password_hash: _ignored, updated_at: _u, ...user } = row;
+  return { token, user };
+}
+
+export async function changeOwnPassword(db: Executor, actor: Actor, sessionId: string, current: string, next: string) {
+  const row = await db.selectFrom('users').select(['password_hash']).where('id', '=', actor.id).executeTakeFirstOrThrow();
+  if (!(await verifyPassword(row.password_hash, current)).ok) throw badRequest('Your current password is wrong.');
+  await db.updateTable('users').set({ password_hash: await hashPassword(next) }).where('id', '=', actor.id).execute();
+  // Sign out everywhere else.
+  await deleteUserSessions(db, actor.id, sessionId);
+}
+
+async function loadTarget(db: Executor, actor: Actor, id: string) {
+  if (id === actor.id) throw forbidden('You cannot change your own access. Ask another Root admin.');
+  const target = await db.selectFrom('users').select(['id', 'role', 'is_approved']).where('id', '=', id).forUpdate().executeTakeFirst();
+  if (!target) throw notFound('That user no longer exists.');
+  return target;
+}
+
+export async function setRole(db: Executor, actor: Actor, id: string, role: UserRole): Promise<void> {
+  await db.transaction().execute(async (trx) => {
+    const target = await loadTarget(trx, actor, id);
+    if (target.role === role) return;
+    await trx
+      .updateTable('users')
+      .set(role === UserRole.ROOT ? { role, is_approved: true } : { role })
+      .where('id', '=', id)
+      .execute();
+  });
+}
+
+export async function setApproval(db: Executor, actor: Actor, id: string, approved: boolean): Promise<void> {
+  await db.transaction().execute(async (trx) => {
+    const target = await loadTarget(trx, actor, id);
+    if (!approved && target.role === UserRole.ROOT) {
+      throw conflict('Change this Root admin to Admin before suspending them.');
+    }
+    await trx.updateTable('users').set({ is_approved: approved }).where('id', '=', id).execute();
+    // A suspended admin is signed out at once (issue M7).
+    if (!approved) await deleteUserSessions(trx, id);
+  });
+}
+
+/** Removes the account and its sign-ins. Audit history keeps the person's name. */
+export async function removeUser(db: Executor, actor: Actor, id: string): Promise<void> {
+  await db.transaction().execute(async (trx) => {
+    const target = await loadTarget(trx, actor, id);
+    if (target.role === UserRole.ROOT) throw conflict('Change this Root admin to Admin before removing them.');
+    await trx.deleteFrom('users').where('id', '=', id).execute();
+  });
+}
+
+/** Used by the seed-root command. Creates the Root, or promotes an existing account with that email. */
+export async function upsertRoot(
+  db: Executor,
+  input: { email: string; name: string; employeeId: string; mobileNumber?: string | null; password: string },
+): Promise<'created' | 'promoted'> {
+  const password_hash = await hashPassword(input.password);
+  const existing = await db.selectFrom('users').select('id').where('email', '=', input.email.toLowerCase()).executeTakeFirst();
+  if (existing) {
+    await db
+      .updateTable('users')
+      .set({ role: UserRole.ROOT, is_approved: true, password_hash })
+      .where('id', '=', existing.id)
+      .execute();
+    await deleteUserSessions(db, existing.id);
+    return 'promoted';
+  }
+  await db
+    .insertInto('users')
+    .values({
+      email: input.email.toLowerCase(),
+      name: input.name,
+      employee_id: input.employeeId,
+      mobile_number: input.mobileNumber ?? null,
+      role: UserRole.ROOT,
+      is_approved: true,
+      password_hash,
+    })
+    .execute();
+  return 'created';
+}
+
+export async function setPassword(db: Executor, email: string, password: string): Promise<boolean> {
+  const res = await db
+    .updateTable('users')
+    .set({ password_hash: await hashPassword(password) })
+    .where('email', '=', email.toLowerCase())
+    .returning('id')
+    .executeTakeFirst();
+  if (res) await deleteUserSessions(db, res.id);
+  return !!res;
+}
+
+export async function countRoots(db: Executor): Promise<number> {
+  const r = await db.selectFrom('users').select((eb) => eb.fn.countAll<string>().as('n')).where('role', '=', UserRole.ROOT).executeTakeFirstOrThrow();
+  return Number(r.n);
+}

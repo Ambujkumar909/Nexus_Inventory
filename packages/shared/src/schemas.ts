@@ -1,0 +1,121 @@
+import { z } from 'zod';
+import { ASSET_CATEGORIES, REQUEST_TYPES, RequestType } from './enums';
+import { isIsoDate, localToday } from './dates';
+
+const text = (max: number, label: string) =>
+  z.string({ required_error: `${label} is required` }).trim().min(1, `${label} is required`).max(max, `${label} is too long`);
+
+export const emailSchema = z
+  .string({ required_error: 'Email is required' })
+  .trim()
+  .toLowerCase()
+  .max(254)
+  .email('Enter a valid email address');
+
+export const passwordSchema = z
+  .string({ required_error: 'Password is required' })
+  .min(10, 'Password must be at least 10 characters')
+  .max(200, 'Password is too long');
+
+/** Optional leading +, then 8 to 15 digits. Spaces and dashes are ignored. */
+export const mobileSchema = z
+  .string()
+  .transform((v) => v.replace(/[\s-]/g, ''))
+  .refine((v) => /^\+?\d{8,15}$/.test(v), 'Enter a mobile number with 8 to 15 digits (a leading + is fine)');
+
+const isoDate = (label: string) =>
+  z.string().trim().refine(isIsoDate, `${label} must be a real date (YYYY-MM-DD)`);
+
+export const categorySchema = z.enum(ASSET_CATEGORIES as [string, ...string[]], {
+  errorMap: () => ({ message: 'Choose a valid category' }),
+});
+export const requestTypeSchema = z.enum(REQUEST_TYPES as [string, ...string[]]);
+
+export const signUpSchema = z.object({
+  name: text(120, 'Name'),
+  employeeId: text(40, 'Employee ID'),
+  email: emailSchema,
+  mobileNumber: mobileSchema,
+  password: passwordSchema,
+});
+export type SignUpInput = z.infer<typeof signUpSchema>;
+
+export const signInSchema = z.object({
+  email: emailSchema,
+  password: z.string().min(1, 'Password is required').max(200),
+});
+export type SignInInput = z.infer<typeof signInSchema>;
+
+export const publicRequestSchema = z
+  .object({
+    employeeId: text(40, 'Employee ID'),
+    name: text(120, 'Name'),
+    email: emailSchema,
+    type: requestTypeSchema,
+    category: categorySchema,
+    reason: z.string().trim().min(5, 'Please give a short reason (at least 5 characters)').max(2000),
+    returnDate: z.string().trim().optional().nullable(),
+    replacementServiceId: z.string().trim().max(80).optional().nullable(),
+  })
+  .superRefine((v, ctx) => {
+    if (v.type === RequestType.TEMPORARY) {
+      if (!v.returnDate || !isIsoDate(v.returnDate)) {
+        ctx.addIssue({ code: 'custom', path: ['returnDate'], message: 'A temporary request needs a return date' });
+      } else {
+        const today = localToday();
+        const max = new Date();
+        max.setFullYear(max.getFullYear() + 1);
+        if (v.returnDate < today) {
+          ctx.addIssue({ code: 'custom', path: ['returnDate'], message: 'Return date cannot be in the past' });
+        } else if (v.returnDate > localToday(max)) {
+          ctx.addIssue({ code: 'custom', path: ['returnDate'], message: 'Return date must be within a year' });
+        }
+      }
+    }
+    if (v.type === RequestType.REPLACEMENT && !v.replacementServiceId) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['replacementServiceId'],
+        message: 'Enter the service tag or serial of the device being replaced',
+      });
+    }
+  });
+export type PublicRequestInput = z.infer<typeof publicRequestSchema>;
+
+export const trackSchema = z.object({
+  requestId: text(40, 'Request ID'),
+  employeeId: text(40, 'Employee ID'),
+});
+export type TrackInput = z.infer<typeof trackSchema>;
+
+const notFuture = (label: string) =>
+  isoDate(label).refine((v) => v <= localToday(), `${label} cannot be in the future`);
+
+export const assetInputSchema = z.object({
+  brand: text(80, 'Brand'),
+  model: text(120, 'Model'),
+  category: categorySchema,
+  serialNumber: text(80, 'Serial number'),
+  serviceId: text(80, 'Service ID'),
+  specs: z.string().trim().max(500).default(''),
+  purchaseDate: notFuture('Purchase date'),
+});
+export type AssetInput = z.infer<typeof assetInputSchema>;
+
+export const revisionProposalSchema = z.object({
+  brand: text(80, 'Brand'),
+  model: text(120, 'Model'),
+  category: categorySchema,
+  serial_number: text(80, 'Serial number'),
+  service_id: text(80, 'Service ID'),
+  specs: z.string().trim().max(500).default(''),
+  purchase_date: notFuture('Purchase date').nullable().optional(),
+});
+export type RevisionProposalInput = z.infer<typeof revisionProposalSchema>;
+
+export const reasonSchema = z.object({ reason: text(500, 'Reason') });
+export const noteSchema = z.object({ note: text(500, 'Note') });
+export const optionalNoteSchema = z.object({ note: z.string().trim().max(500).optional() });
+export const assignSchema = z.object({ assetId: z.string().uuid('Choose a unit') });
+export const importSchema = z.object({ csv: z.string().min(1, 'The file is empty').max(10_000_000, 'The file is larger than 10 MB') });
+export const passwordChangeSchema = z.object({ currentPassword: z.string().min(1), newPassword: passwordSchema });

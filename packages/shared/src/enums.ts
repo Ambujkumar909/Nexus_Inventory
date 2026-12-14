@@ -1,0 +1,55 @@
+// Shared vocabulary for the API and the web app.
+// Plain `as const` objects (not TS enums) so they work in every build setup.
+
+export const UserRole = {
+  ADMIN: 'ADMIN',
+  ROOT: 'ROOT',
+} as const;
+export type UserRole = (typeof UserRole)[keyof typeof UserRole];
+
+export const RequestStatus = {
+  PENDING: 'PENDING',
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED',
+  ASSIGNED: 'ASSIGNED',
+  RETURNED: 'RETURNED',
+} as const;
+export type RequestStatus = (typeof RequestStatus)[keyof typeof RequestStatus];
+
+export const RequestType = {
+  PERMANENT: 'PERMANENT',
+  TEMPORARY: 'TEMPORARY',
+  REPLACEMENT: 'REPLACEMENT',
+} as const;
+export type RequestType = (typeof RequestType)[keyof typeof RequestType];
+
+export const AssetStatus = {
+  AVAILABLE: 'AVAILABLE',
+  ASSIGNED: 'ASSIGNED',
+  MAINTENANCE: 'MAINTENANCE',
+  SCRAP: 'SCRAP',
+} as const;
+export type AssetStatus = (typeof AssetStatus)[keyof typeof AssetStatus];
+
+// Values are kept exactly as stored by the old app so existing data imports unchanged.
+export const AssetCategory = {
+  LAPTOP: 'Laptop',
+  MOUSE: 'Mouse',
+  KEYBOARD: 'Keyboard',
+  MONITOR: 'Monitor',
+  IMAC: 'iMac',
+  PC: 'PC',
+  MOBILE_PHONE: 'Mobiles',
+} as const;
+export type AssetCategory = (typeof AssetCategory)[keyof typeof AssetCategory];
+
+export const RevisionStatus = {
+  PENDING: 'PENDING',
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED',
+  STALE: 'STALE',
+} as const;
+export type RevisionStatus = (typeof RevisionStatus)[keyof typeof RevisionStatus];
+
+export const ASSET_CATEGORIES = Object.values(AssetCategory) as AssetCategory[];
+export const REQUEST_TYPES = Object.values(RequestType) as RequestType[];
