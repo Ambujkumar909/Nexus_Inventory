@@ -9,7 +9,8 @@ export interface CsvRow {
 }
 
 export function parseCsv(text: string): CsvRow[] {
-  const input = text.replace(/^﻿/, '');
+  // Drop a byte-order mark (Excel adds one).
+  const input = text.replace(/^\uFEFF/, '');
   const rows: CsvRow[] = [];
   let cells: string[] = [];
   let cell = '';

@@ -21,3 +21,8 @@ npm-debug.log*
 .idea
 .DS_Store
 *.sw?
+
+# Browser tests
+playwright-report
+test-results
+apps/web/e2e/.auth

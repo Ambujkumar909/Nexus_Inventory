@@ -106,7 +106,7 @@ const Layout = ({ user, onLogout, onChangePassword, children, activeTab, setActi
       <div className="hidden md:block w-20 shrink-0" />
 
       {/* ================= SIDEBAR (sliding/hover) — DESKTOP ONLY ================= */}
-      <aside className={`group absolute top-0 bottom-0 left-0 w-20 hover:w-72 ${sidebarBg} border-r hidden md:flex flex-col z-50 overflow-hidden transition-[width] duration-300 ease-in-out hover:shadow-2xl`}>
+      <aside className={`group absolute top-0 bottom-0 left-0 w-20 hover:w-72 focus-within:w-72 ${sidebarBg} border-r hidden md:flex flex-col z-50 overflow-hidden transition-[width] duration-300 ease-in-out hover:shadow-2xl focus-within:shadow-2xl`}>
 
         {/* Header — icon slot 80px (centers identically with nav + footer) */}
         <div className={`flex items-center border-b shrink-0 h-[88px] ${headerBorder}`}>
@@ -115,7 +115,7 @@ const Layout = ({ user, onLogout, onChangePassword, children, activeTab, setActi
               <Icons.Laptop className="w-6 h-6" />
             </div>
           </div>
-          <div className="hidden group-hover:block whitespace-nowrap pr-4">
+          <div className="hidden group-hover:block group-focus-within:block whitespace-nowrap pr-4">
             <h1 className="text-xl font-extrabold tracking-tight">
               Nexus Asset
             </h1>
@@ -159,7 +159,7 @@ const Layout = ({ user, onLogout, onChangePassword, children, activeTab, setActi
                     }`}
                   />
                 </div>
-                <span className="text-sm whitespace-nowrap hidden group-hover:inline">{item.label}</span>
+                <span className="text-sm whitespace-nowrap hidden group-hover:inline group-focus-within:inline">{item.label}</span>
               </button>
             );
           })}
@@ -172,7 +172,7 @@ const Layout = ({ user, onLogout, onChangePassword, children, activeTab, setActi
               {user.name.charAt(0)}
             </div>
           </div>
-          <div className="hidden group-hover:flex flex-1 items-center gap-2 pr-4 min-w-0">
+          <div className="hidden group-hover:flex group-focus-within:flex flex-1 items-center gap-2 pr-4 min-w-0">
             <div className="flex-1 overflow-hidden whitespace-nowrap">
               <p className="text-xs font-bold truncate">{user.name}</p>
               <p className={`text-[10px] font-bold uppercase tracking-wider ${subtleText}`}>
@@ -293,6 +293,9 @@ const Layout = ({ user, onLogout, onChangePassword, children, activeTab, setActi
                 return (
                   <button
                     key={item.id}
+                    type="button"
+                    data-testid={`nav-${item.id}`}
+                    aria-current={isActive ? 'page' : undefined}
                     onClick={() => { setActiveTab(item.id); setMobileMenuOpen(false); }}
                     className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl transition-colors text-left ${isActive ? activeCls : idleCls}`}
                   >

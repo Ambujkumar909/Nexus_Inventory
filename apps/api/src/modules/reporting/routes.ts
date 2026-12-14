@@ -1,20 +1,16 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { requestListQuerySchema, revisionListQuerySchema } from '@nexus/shared';
+import { requestListQuerySchema, revisionListQuerySchema, timeZoneQuerySchema } from '@nexus/shared';
 import type { ModuleDeps } from '../../platform/deps';
 import { notFound } from '../../platform/errors';
 import { parse } from '../../platform/validate';
 import type { Guards } from '../identity';
 import * as q from './queries';
 
-const tzQuery = z.object({
-  tz: requestListQuerySchema.innerType().shape.tz,
-});
-
 export function registerReportingRoutes(app: FastifyInstance, { db }: ModuleDeps, guards: Guards) {
   const auth = { preHandler: guards.requireUser };
 
-  app.get('/api/reports/dashboard', auth, async (request) => q.dashboard(db, parse(tzQuery, request.query).tz));
+  app.get('/api/reports/dashboard', auth, async (request) => q.dashboard(db, parse(timeZoneQuerySchema, request.query).tz));
 
   app.get('/api/reports/requests', auth, async (request) => q.listRequests(db, parse(requestListQuerySchema, request.query)));
 

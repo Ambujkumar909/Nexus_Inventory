@@ -1,7 +1,7 @@
 /* Theme, dark mode and mobile rules. Moved out of index.html so the build bundles them (issue M11). */
 
 body {
-    font-family: 'Geist', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: 'Geist Variable', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
     background-color: #FDFBF7; /* Creamy tone background */
     font-feature-settings: 'ss01', 'ss02', 'cv11', 'cv09';
     -webkit-font-smoothing: antialiased;
@@ -10,13 +10,9 @@ body {
     text-rendering: optimizeLegibility;
 }
 h1, h2, h3, h4, h5, h6 {
-    font-family: 'Space Grotesk', 'Geist', sans-serif;
+    font-family: 'Space Grotesk Variable', 'Geist Variable', system-ui, sans-serif;
     letter-spacing: -0.028em;
     font-feature-settings: 'ss01';
-}
-.font-serif-display, .display-serif {
-    font-family: 'Instrument Serif', serif;
-    letter-spacing: -0.01em;
 }
 .cream-glass {
     background: rgba(255, 255, 255, 0.7);

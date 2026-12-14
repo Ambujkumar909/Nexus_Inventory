@@ -50,6 +50,10 @@ export class ChangeHub {
     try {
       await client.connect();
       await client.query('LISTEN nexus_changes');
+      if (this.stopped) {
+        await client.end().catch(() => {});
+        return;
+      }
       this.client = client;
       // After a reconnect, changes may have been missed: ask everyone to reload.
       for (const l of this.listeners) l('*');
@@ -74,6 +78,7 @@ export class ChangeHub {
   async stop(): Promise<void> {
     this.stopped = true;
     if (this.retryTimer) clearTimeout(this.retryTimer);
+    this.retryTimer = null;
     await this.client?.end().catch(() => {});
     this.client = null;
   }

@@ -4,6 +4,9 @@ import App from './App';
 import { SessionProvider } from './state/session';
 import { ConfirmProvider } from './ui/Confirm';
 import { ToastProvider } from './ui/Toast';
+// Fonts ship with the app, so the self-hosted build needs no outside servers.
+import '@fontsource-variable/geist';
+import '@fontsource-variable/space-grotesk';
 import './styles/base.css';
 import './styles/theme.css';
 

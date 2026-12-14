@@ -2,24 +2,29 @@ import { z } from 'zod';
 import { ASSET_CATEGORIES, REQUEST_TYPES, RequestType, type AssetCategory } from './enums';
 import { isIsoDate, localToday } from './dates';
 
+/** "X is required" when the field is missing, zod's own message for any other wrong type. */
+const required = (label: string) => ({
+  error: (issue: { input?: unknown }) => (issue.input === undefined || issue.input === null ? `${label} is required` : undefined),
+});
+
 const text = (max: number, label: string) =>
-  z.string({ required_error: `${label} is required` }).trim().min(1, `${label} is required`).max(max, `${label} is too long`);
+  z.string(required(label)).trim().min(1, `${label} is required`).max(max, `${label} is too long`);
 
 export const emailSchema = z
-  .string({ required_error: 'Email is required' })
+  .string(required('Email'))
   .trim()
   .toLowerCase()
   .max(254)
-  .email('Enter a valid email address');
+  .pipe(z.email('Enter a valid email address'));
 
 export const passwordSchema = z
-  .string({ required_error: 'Password is required' })
+  .string(required('Password'))
   .min(10, 'Password must be at least 10 characters')
   .max(200, 'Password is too long');
 
 /** Optional leading +, then 8 to 15 digits. Spaces and dashes are ignored. */
 export const mobileSchema = z
-  .string()
+  .string(required('Mobile number'))
   .transform((v) => v.replace(/[\s-]/g, ''))
   .refine((v) => /^\+?\d{8,15}$/.test(v), 'Enter a mobile number with 8 to 15 digits (a leading + is fine)');
 
@@ -27,7 +32,7 @@ const isoDate = (label: string) =>
   z.string().trim().refine(isIsoDate, `${label} must be a real date (YYYY-MM-DD)`);
 
 export const categorySchema = z.enum(ASSET_CATEGORIES as [AssetCategory, ...AssetCategory[]], {
-  errorMap: () => ({ message: 'Choose a valid category' }),
+  error: 'Choose a valid category',
 });
 export const requestTypeSchema = z.enum(REQUEST_TYPES as [RequestType, ...RequestType[]]);
 

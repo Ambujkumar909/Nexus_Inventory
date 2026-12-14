@@ -18,6 +18,9 @@
     "lint": "npm run lint --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "db:migrate": "npm run migrate -w @nexus/api",
-    "db:seed-root": "npm run seed-root -w @nexus/api"
+    "db:seed-root": "npm run seed-root -w @nexus/api",
+    "check": "npm run typecheck && npm run lint && npm test && npm audit --audit-level=low",
+    "test:coverage": "npm run test:coverage --workspaces --if-present",
+    "e2e": "npm run e2e -w @nexus/web"
   }
 }

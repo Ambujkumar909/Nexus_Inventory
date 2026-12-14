@@ -114,6 +114,9 @@ export const requestListQuerySchema = z
   .refine((q) => checkRange(q.from, q.to), 'The "from" date is after the "to" date');
 export type RequestListQuery = z.infer<typeof requestListQuerySchema>;
 
+/** For reports that only need the browser's time zone. */
+export const timeZoneQuerySchema = z.object({ tz: paging.tz });
+
 export const revisionListQuerySchema = z.object({
   ...paging,
   view: z.enum(['pending', 'history']).default('pending'),

@@ -22,7 +22,7 @@ const schema = z.object({
   PUBLIC_MAX_OPEN_PER_EMPLOYEE: z.coerce.number().int().positive().default(3),
   PUBLIC_MAX_PER_EMAIL_PER_DAY: z.coerce.number().int().positive().default(5),
   /** Turn off only in automated tests. */
-  RATE_LIMIT_ENABLED: bool.default('true'),
+  RATE_LIMIT_ENABLED: bool.default(true),
   DB_POOL_MAX: z.coerce.number().int().positive().default(10),
 });
 

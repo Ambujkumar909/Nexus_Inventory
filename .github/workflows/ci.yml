@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Typecheck, lint, unit and integration tests, audit
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: nexus
+          POSTGRES_PASSWORD: nexus
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U nexus" --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgres://nexus:nexus@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run test:coverage
+      - run: npm run build
+
+  e2e:
+    name: Browser tests and load test on the Docker stack
+    runs-on: ubuntu-latest
+    needs: check
+    env:
+      E2E_BASE_URL: http://localhost:8080
+      E2E_ROOT_EMAIL: root@example.test
+      E2E_ROOT_PASSWORD: ci-root-password-123
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Start the stack
+        run: |
+          printf 'POSTGRES_PASSWORD=%s\nCOOKIE_SECURE=false\nRATE_LIMIT_ENABLED=false\nWEB_PORT=8080\n' "$(openssl rand -hex 16)" > .env
+          docker compose up -d --build --wait
+          ROOT_PASSWORD="$E2E_ROOT_PASSWORD" docker compose run --rm -T -e ROOT_PASSWORD api \
+            node dist/cli/seed-root.js --email "$E2E_ROOT_EMAIL" --name "CI Root" --employee-id CI001
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+        working-directory: apps/web
+      - run: npm run e2e
+      - name: Load test
+        run: |
+          docker run --rm --network host -v "$PWD/load:/load" \
+            -e BASE_URL="$E2E_BASE_URL" -e ROOT_EMAIL="$E2E_ROOT_EMAIL" -e ROOT_PASSWORD="$E2E_ROOT_PASSWORD" \
+            grafana/k6 run /load/k6.js
+      - if: failure()
+        run: docker compose logs --no-color > compose.log
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report
+          path: |
+            apps/web/playwright-report
+            compose.log
