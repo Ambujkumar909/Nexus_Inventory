@@ -28,6 +28,9 @@ const CONSTRAINT_MESSAGES: Record<string, string> = {
   users_email_key: 'An account with this email already exists.',
   users_employee_id_key: 'An account with this employee ID already exists.',
   asset_requests_one_open_loan: 'This unit is already out on another request.',
+  employees_employee_id_key: 'Someone in the directory already has this employee ID.',
+  employees_email_key: 'Someone in the directory already has this email.',
+  offboardings_one_open: 'An offboarding is already open for this person.',
 };
 
 export function zodDetails(err: ZodError) {
@@ -44,6 +47,9 @@ export function registerErrorHandler(app: FastifyInstance) {
       return reply.status(400).send({ error: 'VALIDATION', message: details[0]?.message ?? 'Invalid input.', details });
     }
     const code = pgErrorCode(err);
+    if (code === PG.OFFBOARDING_OPEN) {
+      return reply.status(409).send({ error: 'OFFBOARDING', message: 'This person is being offboarded, so nothing new can go out to them.' });
+    }
     if (code === PG.UNIQUE_VIOLATION) {
       const message = CONSTRAINT_MESSAGES[pgConstraint(err) ?? ''] ?? 'That would create a duplicate record.';
       return reply.status(409).send({ error: 'DUPLICATE', message });

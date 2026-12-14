@@ -1,0 +1,193 @@
+import { sql } from 'kysely';
+import type { EmailStatus } from '@nexus/shared';
+import type { Db, Executor } from '../../db/database';
+import type { Mailer } from './mailer';
+
+export interface QueuedEmail {
+  kind: string;
+  to: string;
+  subject: string;
+  body: string;
+  /** The body holds a secret link: it is wiped once sent and never shown in the app. */
+  sensitive?: boolean;
+  /** At most one email is ever queued with the same key. */
+  dedupeKey?: string;
+  /** Not worth sending after this time. */
+  expiresAt?: Date;
+}
+
+/** The longest an email can be tried before it is marked failed. */
+export const MAX_ATTEMPTS = 8;
+/** How long one worker may hold an email before another may take it over. */
+const LEASE_MS = 2 * 60_000;
+
+/**
+ * Queues an email in the caller's transaction, so it goes out only if the change
+ * it reports is saved. Returns false when the dedupe key was already used.
+ */
+export async function enqueueEmail(db: Executor, email: QueuedEmail): Promise<boolean> {
+  const res = await db
+    .insertInto('email_outbox')
+    .values({
+      kind: email.kind,
+      to_address: email.to,
+      subject: email.subject.slice(0, 300),
+      body: email.body,
+      sensitive: email.sensitive ?? false,
+      dedupe_key: email.dedupeKey ?? null,
+      expires_at: email.expiresAt?.toISOString() ?? null,
+    })
+    .onConflict((oc) => oc.column('dedupe_key').doNothing())
+    .executeTakeFirst();
+  return (res.numInsertedOrUpdatedRows ?? 0n) > 0n;
+}
+
+/** Wait before the next try: 30s, 1m, 2m ... capped at one hour. */
+export const backoffMs = (attempts: number) => Math.min(60 * 60_000, 30_000 * 2 ** Math.max(0, attempts - 1));
+
+export interface DrainResult {
+  sent: number;
+  failed: number;
+  retrying: number;
+  expired: number;
+}
+
+/**
+ * Sends what is due. Each API container can run this at once: an email is
+ * claimed with FOR UPDATE SKIP LOCKED and a lease, so it is sent by one worker
+ * only, and one whose worker died is picked up again when its lease ends.
+ */
+export async function drainOutbox(db: Db, mailer: Mailer, batch = 20): Promise<DrainResult> {
+  const result: DrainResult = { sent: 0, failed: 0, retrying: 0, expired: 0 };
+
+  // Expired emails (a sign-in link nobody can use any more) are given up on, unsent.
+  const expired = await db
+    .updateTable('email_outbox')
+    .set({ status: 'FAILED', last_error: 'Expired before it could be sent', lease_until: null, body: sql<string>`CASE WHEN sensitive THEN '' ELSE body END` })
+    .where('status', 'in', ['QUEUED', 'SENDING'])
+    .where('expires_at', '<=', sql<string>`now()`)
+    .where((eb) => eb.or([eb('status', '=', 'QUEUED'), eb('lease_until', '<=', sql<string>`now()`)]))
+    .executeTakeFirst();
+  result.expired = Number(expired.numUpdatedRows);
+
+  const claimed = await db.transaction().execute(async (trx) => {
+    const due = await trx
+      .selectFrom('email_outbox')
+      .select('id')
+      .where((eb) =>
+        eb.or([
+          eb.and([eb('status', '=', 'QUEUED'), eb('next_attempt_at', '<=', sql<string>`now()`)]),
+          eb.and([eb('status', '=', 'SENDING'), eb('lease_until', '<=', sql<string>`now()`)]),
+        ]),
+      )
+      .orderBy('next_attempt_at')
+      .limit(batch)
+      .forUpdate()
+      .skipLocked()
+      .execute();
+    if (due.length === 0) return [];
+    return trx
+      .updateTable('email_outbox')
+      .set({
+        status: 'SENDING',
+        attempts: sql<number>`attempts + 1`,
+        lease_until: sql<string>`now() + ${LEASE_MS} * interval '1 millisecond'`,
+      })
+      .where(
+        'id',
+        'in',
+        due.map((d) => d.id),
+      )
+      .returning(['id', 'to_address', 'subject', 'body', 'attempts', 'sensitive'])
+      .execute();
+  });
+
+  for (const email of claimed) {
+    try {
+      await mailer.send({ to: email.to_address, subject: email.subject, text: email.body });
+      await db
+        .updateTable('email_outbox')
+        .set({
+          status: 'SENT',
+          sent_at: sql<string>`now()`,
+          lease_until: null,
+          last_error: null,
+          ...(email.sensitive ? { body: '' } : {}),
+        })
+        .where('id', '=', email.id)
+        .where('status', '=', 'SENDING')
+        .execute();
+      result.sent += 1;
+    } catch (err) {
+      const message = (err as Error).message?.slice(0, 500) || 'Unknown error';
+      const giveUp = email.attempts >= MAX_ATTEMPTS;
+      await db
+        .updateTable('email_outbox')
+        .set({
+          status: giveUp ? 'FAILED' : 'QUEUED',
+          lease_until: null,
+          last_error: message,
+          next_attempt_at: sql<string>`now() + ${backoffMs(email.attempts)} * interval '1 millisecond'`,
+          ...(giveUp && email.sensitive ? { body: '' } : {}),
+        })
+        .where('id', '=', email.id)
+        .where('status', '=', 'SENDING')
+        .execute();
+      if (giveUp) result.failed += 1;
+      else result.retrying += 1;
+    }
+  }
+  return result;
+}
+
+export interface OutboxRow {
+  id: string;
+  kind: string;
+  to_address: string;
+  subject: string;
+  status: EmailStatus;
+  attempts: number;
+  last_error: string | null;
+  created_at: string;
+  sent_at: string | null;
+  next_attempt_at: string;
+}
+
+export async function listOutbox(db: Executor, opts: { status?: EmailStatus; page: number; pageSize: number }) {
+  let q = db.selectFrom('email_outbox');
+  if (opts.status) q = q.where('status', '=', opts.status);
+  const [rows, count] = await Promise.all([
+    q
+      .select(['id', 'kind', 'to_address', 'subject', 'status', 'attempts', 'last_error', 'created_at', 'sent_at', 'next_attempt_at'])
+      .orderBy('created_at', 'desc')
+      .orderBy('id', 'desc')
+      .limit(opts.pageSize)
+      .offset((opts.page - 1) * opts.pageSize)
+      .execute(),
+    q.select((eb) => eb.fn.countAll<string>().as('n')).executeTakeFirstOrThrow(),
+  ]);
+  return { rows: rows as OutboxRow[], total: Number(count.n) };
+}
+
+/** Puts a failed email back in the queue, now. Sensitive emails can't be retried (their link is gone). */
+export async function retryEmail(db: Executor, id: string): Promise<'retried' | 'missing' | 'not_failed' | 'sensitive'> {
+  const row = await db.selectFrom('email_outbox').select(['status', 'sensitive']).where('id', '=', id).executeTakeFirst();
+  if (!row) return 'missing';
+  if (row.sensitive) return 'sensitive';
+  const res = await db
+    .updateTable('email_outbox')
+    .set({ status: 'QUEUED', attempts: 0, next_attempt_at: sql<string>`now()`, last_error: null })
+    .where('id', '=', id)
+    .where('status', '=', 'FAILED')
+    .executeTakeFirst();
+  return Number(res.numUpdatedRows) > 0 ? 'retried' : 'not_failed';
+}
+
+export async function purgeOldEmails(db: Executor, days = 90): Promise<number> {
+  const res = await db
+    .deleteFrom('email_outbox')
+    .where('status', 'in', ['SENT', 'FAILED'])
+    .where('created_at', '<', sql<string>`now() - ${days} * interval '1 day'`)
+    .executeTakeFirst();
+  return Number(res.numDeletedRows);
+}

@@ -2,11 +2,13 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { RequestStatus, publicRequestSchema, trackSchema } from '@nexus/shared';
 import type { ModuleDeps } from '../../platform/deps';
-import { conflict, notFound, tooMany } from '../../platform/errors';
+import { conflict, forbidden, notFound, tooMany } from '../../platform/errors';
 import { routeLimit } from '../../platform/rate-limit';
 import { parse } from '../../platform/validate';
 import { actorOf, type Guards } from '../identity';
+import { notifyRequest } from '../notifications';
 import * as repo from './repository';
+import { approveRequest } from './service';
 
 const idParams = z.object({ id: z.string().min(1).max(40) });
 
@@ -15,6 +17,9 @@ export function registerRequestRoutes(app: FastifyInstance, { db, config }: Modu
 
   // ---- Public: no sign-in. Checked and limited on the server (issue H8).
   app.post('/api/public/requests', { config: limit(10, 60) }, async (request, reply) => {
+    if (config.REQUIRE_EMPLOYEE_SIGN_IN) {
+      throw forbidden('Please sign in with your work email to send a request.');
+    }
     const input = parse(publicRequestSchema, request.body);
     // Count and insert inside one transaction that holds a lock per employee ID
     // and per email, so parallel submissions can't all pass the limit check.
@@ -43,14 +48,7 @@ export function registerRequestRoutes(app: FastifyInstance, { db, config }: Modu
 
   app.post('/api/requests/:id/approve', { preHandler: guards.requireRoot }, async (request) => {
     const { id } = parse(idParams, request.params);
-    const updated = await db.transaction().execute(async (trx) => {
-      const r = await repo.lockRequest(trx, id);
-      if (!r) throw notFound('That request no longer exists.');
-      if (r.status !== RequestStatus.PENDING) throw conflict(`This request is already ${r.status.toLowerCase()}.`);
-      await repo.markApproved(trx, id, actorOf(request));
-      return repo.getRequest(trx, id);
-    });
-    return { request: updated };
+    return { request: await approveRequest(db, config, actorOf(request), id) };
   });
 
   app.post('/api/requests/:id/reject', { preHandler: guards.requireRoot }, async (request) => {
@@ -63,6 +61,7 @@ export function registerRequestRoutes(app: FastifyInstance, { db, config }: Modu
         throw conflict(`This request is already ${r.status.toLowerCase()}.`);
       }
       await repo.markRejected(trx, id, actorOf(request), reason || null);
+      await notifyRequest(trx, config, 'rejected', { ...r, rejection_reason: reason || null });
       return repo.getRequest(trx, id);
     });
     return { request: updated };

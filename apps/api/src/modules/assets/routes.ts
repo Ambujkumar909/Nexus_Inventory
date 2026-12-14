@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { AssetStatus, assetInputSchema, assetListQuerySchema, noteSchema } from '@nexus/shared';
+import { ACCESSORY_CATEGORIES, AssetStatus, MAIN_UNIT_CATEGORIES, accessoryLinkSchema, assetInputSchema, assetListQuerySchema, noteSchema } from '@nexus/shared';
 import type { Snapshot } from '../../platform/changes';
 import type { ModuleDeps } from '../../platform/deps';
 import { conflict, notFound } from '../../platform/errors';
@@ -74,5 +74,43 @@ export function registerAssetRoutes(app: FastifyInstance, { db }: ModuleDeps, gu
       return repo.getAsset(trx, id);
     });
     return { asset };
+  });
+
+  // ---- Accessories linked to a main unit (a laptop's charger, dock...).
+  // Lock order: the main unit, then the accessory, the same as custody moves.
+
+  app.post('/api/assets/:id/accessories', { preHandler: guards.requireUser }, async (request) => {
+    const { id } = parse(idParams, request.params);
+    const { accessoryId } = parse(accessoryLinkSchema, request.body);
+    if (accessoryId === id) throw conflict('A unit cannot be its own accessory.');
+    await db.transaction().execute(async (trx) => {
+      const parent = await repo.lockAsset(trx, id);
+      if (!parent) throw notFound('That unit no longer exists.');
+      const acc = await repo.lockAsset(trx, accessoryId);
+      if (!acc) throw notFound('That accessory no longer exists.');
+      if (!MAIN_UNIT_CATEGORIES.includes(parent.category)) throw conflict(`Accessories can be linked to a ${MAIN_UNIT_CATEGORIES.join(', ')} only.`);
+      if (parent.parent_asset_id) throw conflict('That unit is itself linked as an accessory.');
+      if (!ACCESSORY_CATEGORIES.includes(acc.category)) throw conflict(`A ${acc.category} can't be linked as an accessory.`);
+      if (parent.status === AssetStatus.SCRAP) throw conflict('That unit is scrapped.');
+      if (parent.status === AssetStatus.ASSIGNED) throw conflict('Link accessories while the unit is back on the shelf, not while it is out.');
+      if (acc.parent_asset_id === parent.id) return;
+      if (acc.parent_asset_id) throw conflict('That accessory is already linked to another unit. Unlink it there first.');
+      if (acc.status !== AssetStatus.AVAILABLE) throw conflict(`That accessory is ${acc.status.toLowerCase()}. Only one on the shelf can be linked.`);
+      await repo.setParent(trx, acc.id, parent.id);
+    });
+    return { accessories: await repo.listAccessories(db, id) };
+  });
+
+  app.delete('/api/assets/:id/accessories/:accessoryId', { preHandler: guards.requireUser }, async (request) => {
+    const { id, accessoryId } = parse(z.object({ id: z.string().uuid(), accessoryId: z.string().uuid() }), request.params);
+    await db.transaction().execute(async (trx) => {
+      const parent = await repo.lockAsset(trx, id);
+      if (!parent) throw notFound('That unit no longer exists.');
+      const acc = await repo.lockAsset(trx, accessoryId);
+      if (!acc || acc.parent_asset_id !== parent.id) throw notFound('That accessory is not linked to this unit.');
+      if (parent.status === AssetStatus.ASSIGNED) throw conflict('This unit is out with its accessories. Take the return first, then unlink.');
+      await repo.setParent(trx, acc.id, null);
+    });
+    return { accessories: await repo.listAccessories(db, id) };
   });
 }

@@ -3,7 +3,10 @@ import { loadConfig } from './config';
 import { createDb, createPool } from './db/database';
 import { migrate } from './db/migrator';
 import { foldAssetCounts } from './modules/assets';
-import { purgeExpiredSessions } from './modules/identity';
+import { purgeExpiredEmployeeSessions } from './modules/employees';
+import { purgeExpiredResetTokens, purgeExpiredSessions } from './modules/identity';
+import { createMailer, drainOutbox, purgeOldEmails } from './modules/notifications';
+import { queueDueReminders } from './modules/requests';
 import { purgeExpiredRateLimits } from './platform/rate-limit';
 
 async function main() {
@@ -22,10 +25,33 @@ async function main() {
   }
 
   const app = await buildApp({ config, db });
-  const sweep = setInterval(() => {
+  const hourly = () => {
     purgeExpiredSessions(db).catch((err) => app.log.warn({ err }, 'session cleanup failed'));
+    purgeExpiredEmployeeSessions(db).catch((err) => app.log.warn({ err }, 'employee session cleanup failed'));
+    purgeExpiredResetTokens(db).catch((err) => app.log.warn({ err }, 'reset link cleanup failed'));
     purgeExpiredRateLimits(db).catch((err) => app.log.warn({ err }, 'rate limit cleanup failed'));
-  }, 60 * 60_000);
+    purgeOldEmails(db).catch((err) => app.log.warn({ err }, 'email cleanup failed'));
+    queueDueReminders(db, config).catch((err) => app.log.warn({ err }, 'due reminders failed'));
+  };
+  const sweep = setInterval(hourly, 60 * 60_000);
+  setTimeout(hourly, 30_000).unref();
+
+  // Sends queued email. Every container runs this; claims and leases stop doubles.
+  const mailer = createMailer(config, (line) => app.log.info(line, 'email (not sent: MAIL_TRANSPORT=log)'));
+  let draining = false;
+  const mail = setInterval(() => {
+    if (draining) return;
+    draining = true;
+    drainOutbox(db, mailer)
+      .then((r) => {
+        if (r.failed) app.log.warn({ event: 'mail.failed', count: r.failed }, 'emails failed for good');
+        if (r.retrying) app.log.warn({ event: 'mail.retrying', count: r.retrying }, 'emails will be retried');
+      })
+      .catch((err) => app.log.warn({ err }, 'sending email failed'))
+      .finally(() => {
+        draining = false;
+      });
+  }, 5_000);
   // Unit counts stay exact without this; folding only keeps the pending changes short.
   const fold = setInterval(() => {
     foldAssetCounts(db).catch((err) => app.log.warn({ err }, 'unit count folding failed'));
@@ -34,6 +60,7 @@ async function main() {
   const shutdown = async (signal: string) => {
     app.log.info(`${signal} received, shutting down`);
     clearInterval(sweep);
+    clearInterval(mail);
     clearInterval(fold);
     await app.close();
     await db.destroy();

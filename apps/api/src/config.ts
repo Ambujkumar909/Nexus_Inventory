@@ -28,6 +28,21 @@ const schema = z.object({
   DB_STATEMENT_TIMEOUT_MS: z.coerce.number().int().nonnegative().default(30_000),
   /** How long a request waits for a database connection before giving up with a 503. */
   DB_CONNECT_TIMEOUT_MS: z.coerce.number().int().nonnegative().default(10_000),
+  /** The address people open the app at. Used for the links in emails. */
+  APP_BASE_URL: z.string().url().default('http://localhost:8080'),
+  /** How email goes out: "log" writes it to the API log (nothing is sent), "smtp" sends it through SMTP_URL. */
+  MAIL_TRANSPORT: z.enum(['log', 'smtp']).default('log'),
+  /** For example smtps://user:password@mail.example.com:465. Only read when MAIL_TRANSPORT=smtp. */
+  SMTP_URL: z.string().optional(),
+  MAIL_FROM: z.string().min(3).default('Nexus Inventory <no-reply@localhost>'),
+  /** Email employees when their request is approved, rejected, handed over or returned, and before a loan is due. */
+  NOTIFY_EMPLOYEES: bool.default(true),
+  /** Days before a temporary loan's return date to send a reminder. */
+  REMINDER_DAYS_BEFORE: z.coerce.number().int().min(0).max(30).default(2),
+  /** When true, the request form needs an emailed sign-in link, so only people in the employee directory can ask. */
+  REQUIRE_EMPLOYEE_SIGN_IN: bool.default(false),
+  /** The time zone "today" means for due dates and reminders. */
+  APP_TIME_ZONE: z.string().default('UTC'),
 });
 
 export type Config = z.infer<typeof schema> & { COOKIE_SECURE: boolean };
@@ -39,5 +54,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     throw new Error(`Invalid configuration:\n${lines.join('\n')}`);
   }
   const c = parsed.data;
+  if (c.MAIL_TRANSPORT === 'smtp' && !c.SMTP_URL) {
+    throw new Error('Invalid configuration:\n  SMTP_URL: required when MAIL_TRANSPORT=smtp');
+  }
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: c.APP_TIME_ZONE });
+  } catch {
+    throw new Error(`Invalid configuration:\n  APP_TIME_ZONE: unknown time zone "${c.APP_TIME_ZONE}"`);
+  }
   return { ...c, COOKIE_SECURE: c.COOKIE_SECURE ?? c.NODE_ENV === 'production' };
 }

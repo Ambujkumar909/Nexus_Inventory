@@ -51,6 +51,8 @@ const REQUEST_COLUMNS = [
   'r.return_approved_by_name',
   'r.return_note',
   'r.replacement_service_id',
+  'r.verified',
+  'r.cancelled_at',
 ] as const;
 
 const ASSET_SUMMARY_COLUMNS = [
@@ -258,33 +260,32 @@ export async function listRevisions(db: Executor, query: RevisionListQuery): Pro
 
 // ---- One unit with its loans
 
+const PROFILE_ASSET_COLUMNS = [
+  'id',
+  'serial_number',
+  'service_id',
+  'brand',
+  'model',
+  'specs',
+  'category',
+  'status',
+  'last_assigned_to',
+  'purchase_date',
+  'registered_by_name',
+  'scrapped_by_name',
+  'scrapped_at',
+  'maintenance_note',
+  'maintenance_at',
+  'maintenance_by_name',
+  'parent_asset_id',
+  'created_at',
+  'updated_at',
+] as const;
+
 export async function assetProfile(db: Executor, assetId: string): Promise<AssetProfile | undefined> {
-  // Both reads go out together: one wait for a database connection instead of two.
-  const [asset, loans] = await Promise.all([
-    db
-      .selectFrom('assets')
-      .select([
-        'id',
-        'serial_number',
-        'service_id',
-        'brand',
-        'model',
-        'specs',
-        'category',
-        'status',
-        'last_assigned_to',
-        'purchase_date',
-        'registered_by_name',
-        'scrapped_by_name',
-        'scrapped_at',
-        'maintenance_note',
-        'maintenance_at',
-        'maintenance_by_name',
-        'created_at',
-        'updated_at',
-      ])
-      .where('id', '=', assetId)
-      .executeTakeFirst(),
+  // The reads go out together: one wait for a database connection instead of several.
+  const [asset, loans, accessories] = await Promise.all([
+    db.selectFrom('assets').select(PROFILE_ASSET_COLUMNS).where('id', '=', assetId).executeTakeFirst(),
     db
       .selectFrom('asset_requests as r')
       .select(REQUEST_COLUMNS)
@@ -293,9 +294,13 @@ export async function assetProfile(db: Executor, assetId: string): Promise<Asset
       .orderBy('r.id', 'desc')
       .limit(500)
       .execute(),
+    db.selectFrom('assets').select(PROFILE_ASSET_COLUMNS).where('parent_asset_id', '=', assetId).orderBy('category').orderBy('id').execute(),
   ]);
   if (!asset) return undefined;
-  return { asset, loans };
+  const parent = asset.parent_asset_id
+    ? await db.selectFrom('assets').select(PROFILE_ASSET_COLUMNS).where('id', '=', asset.parent_asset_id).executeTakeFirst()
+    : undefined;
+  return { asset, loans, accessories, parent: parent ?? null };
 }
 
 // ---- Dashboard

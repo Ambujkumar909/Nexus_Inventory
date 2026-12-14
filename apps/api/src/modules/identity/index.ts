@@ -10,6 +10,7 @@ export { actorOf } from './routes';
 export { sessionCookieName, findSession, purgeExpiredSessions } from './sessions';
 export { countRoots, setPassword, upsertRoot, listUsers } from './service';
 export { hashPassword, passwordProblem } from './passwords';
+export { purgeExpiredResetTokens } from './password-reset';
 
 export function identityModule(app: FastifyInstance, deps: ModuleDeps): Guards {
   const guards = createGuards(deps.db, deps.config);

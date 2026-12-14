@@ -6,6 +6,7 @@ import { loadConfig, type Config } from '../src/config';
 import { createDb, createPool, type Db } from '../src/db/database';
 import { migrate } from '../src/db/migrator';
 import { upsertRoot } from '../src/modules/identity';
+import { drainOutbox, memoryMailer } from '../src/modules/notifications';
 
 export const ADMIN_URL = process.env.TEST_DATABASE_URL ?? 'postgres://nexus:nexus@localhost:5432/postgres';
 
@@ -152,4 +153,47 @@ export async function submitRequest(env: TestEnv, body: Record<string, unknown> 
   });
   if (res.statusCode !== 201) throw new Error(res.body);
   return res.json() as { id: string; status: string };
+}
+
+// ---- Email and employees
+
+
+/** Sends whatever is queued to an in-memory mailbox and returns the new emails. */
+export async function deliverEmails(env: TestEnv) {
+  const box = memoryMailer();
+  await drainOutbox(env.db, box, 1000);
+  return box.sent;
+}
+
+/** The secret from a sign-in or reset link in an email body. */
+export function linkToken(body: string): string {
+  const m = /token=([A-Za-z0-9_-]+)/.exec(body);
+  if (!m) throw new Error(`No link in: ${body}`);
+  return m[1]!;
+}
+
+export function employeeCookie(res: LightMyRequestResponse): string {
+  const c = res.cookies.find((x) => x.name === 'nexus_employee');
+  if (!c) throw new Error(`No employee cookie (status ${res.statusCode}: ${res.body})`);
+  return `nexus_employee=${c.value}`;
+}
+
+let directoryCounter = 0;
+/** Adds a person to the directory (as Root) and signs them in with an emailed link. */
+export async function signInEmployee(env: TestEnv, root: Call, overrides: { employeeId?: string; name?: string; email?: string } = {}) {
+  directoryCounter += 1;
+  const person = {
+    employeeId: overrides.employeeId ?? `D${directoryCounter}-${randomBytes(2).toString('hex')}`,
+    name: overrides.name ?? 'Esha Employee',
+    email: overrides.email ?? `person${directoryCounter}.${randomBytes(2).toString('hex')}@corp.test`,
+  };
+  const created = await root('POST', '/api/employees', person);
+  if (created.statusCode !== 201) throw new Error(created.body);
+  await deliverEmails(env); // anything older
+  const ask = await client(env.app)('POST', '/api/public/employee/sign-in-link', { email: person.email });
+  if (ask.statusCode !== 202) throw new Error(ask.body);
+  const mail = (await deliverEmails(env)).find((m) => m.to === person.email);
+  if (!mail) throw new Error('No sign-in email');
+  const res = await client(env.app)('POST', '/api/public/employee/session', { token: linkToken(mail.text) });
+  return { call: client(env.app, employeeCookie(res)), ...person, id: created.json().employee.id as string };
 }

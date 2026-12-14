@@ -51,41 +51,92 @@ export const signInSchema = z.object({
 });
 export type SignInInput = z.infer<typeof signInSchema>;
 
+const requestDetails = {
+  type: requestTypeSchema,
+  category: categorySchema,
+  reason: z.string().trim().min(5, 'Please give a short reason (at least 5 characters)').max(2000),
+  returnDate: z.string().trim().optional().nullable(),
+  replacementServiceId: z.string().trim().max(80).optional().nullable(),
+};
+
+type RequestDetails = { type: string; returnDate?: string | null; replacementServiceId?: string | null };
+const checkRequestDetails = (v: RequestDetails, ctx: z.RefinementCtx) => {
+  if (v.type === RequestType.TEMPORARY) {
+    if (!v.returnDate || !isIsoDate(v.returnDate)) {
+      ctx.addIssue({ code: 'custom', path: ['returnDate'], message: 'A temporary request needs a return date' });
+    } else {
+      const today = localToday();
+      const max = new Date();
+      max.setFullYear(max.getFullYear() + 1);
+      if (v.returnDate < today) {
+        ctx.addIssue({ code: 'custom', path: ['returnDate'], message: 'Return date cannot be in the past' });
+      } else if (v.returnDate > localToday(max)) {
+        ctx.addIssue({ code: 'custom', path: ['returnDate'], message: 'Return date must be within a year' });
+      }
+    }
+  }
+  if (v.type === RequestType.REPLACEMENT && !v.replacementServiceId) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['replacementServiceId'],
+      message: 'Enter the service tag or serial of the device being replaced',
+    });
+  }
+};
+
 export const publicRequestSchema = z
   .object({
     employeeId: text(40, 'Employee ID'),
     name: text(120, 'Name'),
     email: emailSchema,
-    type: requestTypeSchema,
-    category: categorySchema,
-    reason: z.string().trim().min(5, 'Please give a short reason (at least 5 characters)').max(2000),
-    returnDate: z.string().trim().optional().nullable(),
-    replacementServiceId: z.string().trim().max(80).optional().nullable(),
+    ...requestDetails,
   })
-  .superRefine((v, ctx) => {
-    if (v.type === RequestType.TEMPORARY) {
-      if (!v.returnDate || !isIsoDate(v.returnDate)) {
-        ctx.addIssue({ code: 'custom', path: ['returnDate'], message: 'A temporary request needs a return date' });
-      } else {
-        const today = localToday();
-        const max = new Date();
-        max.setFullYear(max.getFullYear() + 1);
-        if (v.returnDate < today) {
-          ctx.addIssue({ code: 'custom', path: ['returnDate'], message: 'Return date cannot be in the past' });
-        } else if (v.returnDate > localToday(max)) {
-          ctx.addIssue({ code: 'custom', path: ['returnDate'], message: 'Return date must be within a year' });
-        }
-      }
-    }
-    if (v.type === RequestType.REPLACEMENT && !v.replacementServiceId) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['replacementServiceId'],
-        message: 'Enter the service tag or serial of the device being replaced',
-      });
-    }
-  });
+  .superRefine(checkRequestDetails);
 export type PublicRequestInput = z.infer<typeof publicRequestSchema>;
+
+/** A signed-in employee's request: who it is for comes from the directory, not the form. */
+export const employeeRequestSchema = z.object(requestDetails).superRefine(checkRequestDetails);
+export type EmployeeRequestInput = z.infer<typeof employeeRequestSchema>;
+
+export const employeeSignInLinkSchema = z.object({ email: emailSchema });
+export const tokenSchema = z.object({ token: z.string().trim().min(20).max(100).regex(/^[A-Za-z0-9_-]+$/, 'That link is not valid') });
+
+export const employeeInputSchema = z.object({
+  employeeId: text(40, 'Employee ID'),
+  name: text(120, 'Name'),
+  email: emailSchema,
+  department: z.string().trim().max(120).optional().nullable(),
+});
+export type EmployeeInput = z.infer<typeof employeeInputSchema>;
+
+export const passwordResetRequestSchema = z.object({ email: emailSchema });
+export const passwordResetConfirmSchema = z.object({
+  token: tokenSchema.shape.token,
+  newPassword: z.string().min(1, 'Enter a new password').max(200),
+});
+
+export const accessoryLinkSchema = z.object({ accessoryId: z.string().uuid() });
+
+export const offboardingStartSchema = z.object({
+  employeeId: text(40, 'Employee ID'),
+  name: text(120, 'Name').optional(),
+  lastDay: z.string().trim().optional().nullable().refine((v) => !v || isIsoDate(v), 'Enter the last day as a date'),
+  note: z.string().trim().max(2000).optional().nullable(),
+});
+export type OffboardingStartInput = z.infer<typeof offboardingStartSchema>;
+
+export const markLostSchema = z.object({ note: z.string().trim().min(3, 'Say briefly what happened').max(500) });
+
+/** The most items one bulk action takes. */
+export const MAX_BULK_ITEMS = 100;
+const bulkIds = <T extends z.ZodTypeAny>(id: T) => z.array(id).min(1, 'Pick at least one').max(MAX_BULK_ITEMS, `At most ${MAX_BULK_ITEMS} at a time`);
+const requestId = z.string().trim().min(1).max(40);
+export const bulkApproveSchema = z.object({ requestIds: bulkIds(requestId) });
+export const bulkAssignSchema = z.object({
+  items: bulkIds(z.object({ requestId, assetId: z.string().uuid() })),
+});
+export const bulkReturnSchema = z.object({ requestIds: bulkIds(requestId), toRepair: z.boolean().optional(), note: z.string().trim().max(500).optional() });
+export const bulkScrapSchema = z.object({ assetIds: bulkIds(z.string().uuid()), reason: z.string().trim().max(500).optional() });
 
 export const trackSchema = z.object({
   requestId: text(40, 'Request ID'),

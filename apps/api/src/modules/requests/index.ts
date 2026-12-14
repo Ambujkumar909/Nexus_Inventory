@@ -8,11 +8,15 @@ import { registerRequestRoutes } from './routes';
 export {
   findOpenLoanIdForAsset,
   getRequest,
+  listForEmployee as listRequestsForEmployee,
+  loansForEmployee,
   lockOpenLoanForAsset,
   lockRequest,
   markAssigned as markRequestAssigned,
   markReturned as markRequestReturned,
+  type VerifiedEmployee,
 } from './repository';
+export { approveRequest, cancelOwn as cancelOwnRequest, editOwn as editOwnRequest, queueDueReminders, rejectOpenForEmployee, submitAsEmployee, todayIn } from './service';
 
 export function requestsModule(app: FastifyInstance, deps: ModuleDeps, guards: Guards) {
   registerRequestRoutes(app, deps, guards);

@@ -36,6 +36,8 @@ export interface AssetDto {
   maintenance_note: string | null;
   maintenance_at: string | null;
   maintenance_by_name: string | null;
+  /** The main unit this accessory is linked to, if any. */
+  parent_asset_id: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -63,6 +65,9 @@ export interface AssetRequestDto {
   return_approved_by_name: string | null;
   return_note: string | null;
   replacement_service_id: string | null;
+  /** Sent by an employee signed in with an emailed link. */
+  verified: boolean;
+  cancelled_at: string | null;
 }
 
 /** Fields an operator may propose to change on an asset. */

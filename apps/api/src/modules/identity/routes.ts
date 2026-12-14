@@ -1,10 +1,11 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { UserRole, passwordChangeSchema, signInSchema, signUpSchema } from '@nexus/shared';
+import { UserRole, passwordChangeSchema, passwordResetConfirmSchema, passwordResetRequestSchema, signInSchema, signUpSchema } from '@nexus/shared';
 import type { ModuleDeps } from '../../platform/deps';
 import { routeLimit } from '../../platform/rate-limit';
 import { parse } from '../../platform/validate';
 import { clearSessionCookie, type Guards } from './guards';
+import { confirmPasswordReset, requestPasswordReset } from './password-reset';
 import { sessionCookieName, deleteSession, findSession } from './sessions';
 import * as users from './service';
 
@@ -51,6 +52,21 @@ export function registerIdentityRoutes(app: FastifyInstance, { db, config }: Mod
       if (session) await deleteSession(db, session.sessionId);
     }
     clearSessionCookie(reply, config);
+    return reply.status(204).send();
+  });
+
+  // Same answer whether or not the address has an account.
+  app.post('/api/auth/password-reset/request', { config: limit(5, 15) }, async (request, reply) => {
+    const { email } = parse(passwordResetRequestSchema, request.body);
+    await requestPasswordReset(db, config, email, request.ip);
+    request.log.info({ event: 'auth.password_reset_requested', ip: request.ip }, 'password reset requested');
+    return reply.status(202).send({ message: 'If an approved account uses that email, a reset link is on its way. It works for 30 minutes.' });
+  });
+
+  app.post('/api/auth/password-reset/confirm', { config: limit(10, 15) }, async (request, reply) => {
+    const { token, newPassword } = parse(passwordResetConfirmSchema, request.body);
+    await confirmPasswordReset(db, token, newPassword);
+    request.log.info({ event: 'auth.password_reset', ip: request.ip }, 'password reset with an emailed link');
     return reply.status(204).send();
   });
 

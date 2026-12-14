@@ -185,6 +185,10 @@ export interface AssetProfile {
   asset: AssetDto;
   /** Every loan of this unit, newest first. */
   loans: AssetRequestDto[];
+  /** Accessories linked to this unit. */
+  accessories: AssetDto[];
+  /** The main unit this accessory is linked to. */
+  parent: AssetDto | null;
 }
 
 /** Building blocks for list queries in other files (audit log, employees, offboarding). */

@@ -94,6 +94,8 @@ export const PG = {
   SERIALIZATION_FAILURE: '40001',
   DEADLOCK_DETECTED: '40P01',
   QUERY_CANCELED: '57014',
+  /** Raised by the offboarding gate trigger (migration 0013). */
+  OFFBOARDING_OPEN: 'NX001',
 } as const;
 
 export function pgErrorCode(err: unknown): string | undefined {

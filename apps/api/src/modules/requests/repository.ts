@@ -1,5 +1,5 @@
 import { sql } from 'kysely';
-import { RequestStatus, type AssetCategory, type AssetRequestDto, type PublicRequestInput, type TrackResult } from '@nexus/shared';
+import { RequestStatus, type AssetCategory, type AssetRequestDto, type EmployeeRequestInput, type PublicRequestInput, type TrackResult } from '@nexus/shared';
 import type { Executor } from '../../db/database';
 import type { Actor } from '../../platform/actor';
 import { lowered } from '../../platform/search';
@@ -27,6 +27,8 @@ export const REQUEST_COLUMNS = [
   'return_approved_by_name',
   'return_note',
   'replacement_service_id',
+  'verified',
+  'cancelled_at',
 ] as const;
 
 export async function getRequest(db: Executor, id: string): Promise<AssetRequestDto | undefined> {
@@ -176,5 +178,122 @@ export async function markReturned(trx: Executor, id: string, actor: Actor, note
       return_note: note,
     })
     .where('id', '=', id)
+    .execute();
+}
+
+export interface VerifiedEmployee {
+  employee_id: string;
+  name: string;
+  email: string;
+}
+
+/** A request from an employee signed in from the directory: who sent it comes from the directory, not the form. */
+export async function insertEmployeeRequest(db: Executor, who: VerifiedEmployee, input: EmployeeRequestInput, ip: string | null): Promise<AssetRequestDto> {
+  return db
+    .insertInto('asset_requests')
+    .values({
+      employee_id: who.employee_id,
+      employee_name: who.name,
+      employee_email: who.email,
+      type: input.type as AssetRequestDto['type'],
+      category: input.category as AssetRequestDto['category'],
+      reason: input.reason,
+      status: RequestStatus.PENDING,
+      return_date: input.type === 'TEMPORARY' ? (input.returnDate ?? null) : null,
+      replacement_service_id: input.type === 'REPLACEMENT' ? (input.replacementServiceId ?? null) : null,
+      submitted_ip: ip,
+      verified: true,
+    })
+    .returning(REQUEST_COLUMNS)
+    .executeTakeFirstOrThrow();
+}
+
+/** Every request for one employee ID, newest first. */
+export async function listForEmployee(db: Executor, employeeId: string, limit = 100): Promise<AssetRequestDto[]> {
+  return db
+    .selectFrom('asset_requests')
+    .select(REQUEST_COLUMNS)
+    .where(sql`lower(employee_id)`, '=', lowered(employeeId.trim()))
+    .orderBy('requested_at', 'desc')
+    .orderBy('id', 'desc')
+    .limit(limit)
+    .execute();
+}
+
+/** Changes a pending request's details. The caller holds the row lock and has checked it is still pending. */
+export async function updatePending(trx: Executor, id: string, input: EmployeeRequestInput) {
+  await trx
+    .updateTable('asset_requests')
+    .set({
+      type: input.type as AssetRequestDto['type'],
+      category: input.category as AssetRequestDto['category'],
+      reason: input.reason,
+      return_date: input.type === 'TEMPORARY' ? (input.returnDate ?? null) : null,
+      replacement_service_id: input.type === 'REPLACEMENT' ? (input.replacementServiceId ?? null) : null,
+    })
+    .where('id', '=', id)
+    .where('status', '=', RequestStatus.PENDING)
+    .execute();
+}
+
+export async function markCancelled(trx: Executor, id: string) {
+  await trx
+    .updateTable('asset_requests')
+    .set({ status: RequestStatus.CANCELLED, cancelled_at: new Date().toISOString() })
+    .where('id', '=', id)
+    .where('status', 'in', [RequestStatus.PENDING, RequestStatus.APPROVED])
+    .execute();
+}
+
+/**
+ * Rejects every pending or approved request for one employee (used when they
+ * are offboarded). The update waits on any row another transaction holds, then
+ * re-checks the status, so a request handed a unit at that moment is left alone
+ * (it shows up as a loan on the checklist instead).
+ */
+export async function rejectOpenForEmployee(trx: Executor, employeeId: string, actor: Actor, reason: string): Promise<AssetRequestDto[]> {
+  return trx
+    .updateTable('asset_requests')
+    .set({
+      status: RequestStatus.REJECTED,
+      rejected_by_id: actor.id,
+      rejected_by_name: actor.name,
+      rejected_at: new Date().toISOString(),
+      rejection_reason: reason,
+    })
+    .where(sql`lower(employee_id)`, '=', lowered(employeeId.trim()))
+    .where('status', 'in', [RequestStatus.PENDING, RequestStatus.APPROVED])
+    .returning(REQUEST_COLUMNS)
+    .execute();
+}
+
+/** Loans for one employee: those still open, and those returned since a moment (an offboarding's start). */
+export async function loansForEmployee(db: Executor, employeeId: string, returnedSince: string): Promise<AssetRequestDto[]> {
+  return db
+    .selectFrom('asset_requests')
+    .select(REQUEST_COLUMNS)
+    .where(sql`lower(employee_id)`, '=', lowered(employeeId.trim()))
+    .where((eb) =>
+      eb.or([
+        eb('status', '=', RequestStatus.ASSIGNED),
+        eb.and([eb('status', '=', RequestStatus.RETURNED), eb('actual_return_date', '>=', returnedSince), eb('assigned_asset_id', 'is not', null)]),
+      ]),
+    )
+    .orderBy('assigned_at')
+    .orderBy('id')
+    .execute();
+}
+
+/** Open temporary loans whose return date is on or before the given day (for reminders). */
+export async function loansDueBy(db: Executor, day: string, limit = 500): Promise<AssetRequestDto[]> {
+  return db
+    .selectFrom('asset_requests')
+    .select(REQUEST_COLUMNS)
+    .where('status', '=', RequestStatus.ASSIGNED)
+    .where('return_date', 'is not', null)
+    .where('return_date', '<=', day)
+    .orderBy('return_date')
+    .orderBy('id')
+    .limit(limit)
     .execute();
 }

@@ -13,10 +13,14 @@ import { registerErrorHandler } from './platform/errors';
 import './platform/types';
 import { assetsModule } from './modules/assets';
 import { auditModule } from './modules/audit';
+import { bulkModule } from './modules/bulk';
 import { custodyModule } from './modules/custody';
+import { employeesModule } from './modules/employees';
 import { eventsModule } from './modules/events';
 import { identityModule } from './modules/identity';
 import { importsModule } from './modules/imports';
+import { notificationsModule } from './modules/notifications';
+import { offboardingModule } from './modules/offboarding';
 import { reportingModule } from './modules/reporting';
 import { requestsModule } from './modules/requests';
 import { revisionsModule } from './modules/revisions';
@@ -44,6 +48,7 @@ export async function buildApp({ config, db, logger = true }: BuildOptions): Pro
     runWithActor({ t: 'public', ip: request.ip }, done, request.method !== 'GET' && request.method !== 'HEAD');
   });
   app.decorateRequest('sessionId', null);
+  app.decorateRequest('employee', null);
 
   // Record every route and the guard it uses, so a test can check that no
   // route is left unguarded by mistake (see test/security.test.ts).
@@ -82,16 +87,22 @@ export async function buildApp({ config, db, logger = true }: BuildOptions): Pro
   });
   const deps: ModuleDeps = { db, config, changes };
   const guards = identityModule(app, deps);
+  const { requireEmployee } = employeesModule(app, deps, guards);
   app.decorate('routeAccess', () =>
-    routeTable.map(({ method, url, preHandler }) => ({
-      method,
-      url,
-      access: [preHandler].flat().includes(guards.requireRoot)
-        ? ('root' as const)
-        : [preHandler].flat().includes(guards.requireUser)
-          ? ('user' as const)
-          : ('public' as const),
-    })),
+    routeTable.map(({ method, url, preHandler }) => {
+      const handlers = [preHandler].flat();
+      return {
+        method,
+        url,
+        access: handlers.includes(guards.requireRoot)
+          ? ('root' as const)
+          : handlers.includes(guards.requireUser)
+            ? ('user' as const)
+            : handlers.includes(requireEmployee)
+              ? ('employee' as const)
+              : ('public' as const),
+      };
+    }),
   );
   const assets = assetsModule(app, deps, guards);
   requestsModule(app, deps, guards);
@@ -101,6 +112,9 @@ export async function buildApp({ config, db, logger = true }: BuildOptions): Pro
   reportingModule(app, deps, guards, assets);
   eventsModule(app, deps, guards);
   auditModule(app, deps, guards);
+  notificationsModule(app, deps, guards);
+  offboardingModule(app, deps, guards);
+  bulkModule(app, deps, guards);
 
   return app;
 }

@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
  */
 const MODULES_DIR = path.resolve(__dirname, '../src/modules');
 const OWNED_TABLES: Record<string, string[]> = {
-  identity: ['users', 'sessions'],
+  identity: ['users', 'sessions', 'password_reset_tokens'],
   assets: ['assets'],
   requests: ['asset_requests'],
   revisions: ['asset_revisions'],
@@ -18,6 +18,10 @@ const OWNED_TABLES: Record<string, string[]> = {
   events: [],
   reporting: [],
   audit: ['audit_events'],
+  notifications: ['email_outbox'],
+  employees: ['employees', 'employee_sign_in_tokens', 'employee_sessions'],
+  offboarding: ['offboardings'],
+  bulk: [],
 };
 /** Modules that may read (never write) any table: the read side. */
 const READS_ANY = new Set(['reporting']);

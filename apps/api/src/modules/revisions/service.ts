@@ -1,5 +1,7 @@
 import {
+  ACCESSORY_CATEGORIES,
   AssetStatus,
+  MAIN_UNIT_CATEGORIES,
   EDITABLE_ASSET_FIELDS,
   RevisionStatus,
   type AssetDto,
@@ -100,6 +102,15 @@ export async function approve(db: Db, actor: Actor, revisionId: string): Promise
       return Object.assign((await trx.selectFrom('asset_revisions').select(COLUMNS).where('id', '=', revisionId).executeTakeFirstOrThrow()) as AssetRevisionDto, { stale: true });
     }
 
+    const newCategory = (rev.new_values as Partial<Editable>).category;
+    if (newCategory && newCategory !== asset.category) {
+      if (asset.parent_asset_id && !ACCESSORY_CATEGORIES.includes(newCategory)) {
+        throw conflict(`This unit is linked as an accessory, and a ${newCategory} can't be one. Unlink it first.`);
+      }
+      if (!MAIN_UNIT_CATEGORIES.includes(newCategory) && (await assets.listAccessories(trx, asset.id)).length > 0) {
+        throw conflict(`This unit has accessories linked, and a ${newCategory} can't have any. Unlink them first.`);
+      }
+    }
     await assets.applyEdit(trx, asset.id, rev.new_values as Editable); // unique indexes stop duplicate serials/tags
     await trx
       .updateTable('asset_revisions')

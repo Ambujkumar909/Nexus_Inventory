@@ -1,6 +1,6 @@
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { describeAuditEvent } from '@nexus/shared';
+import { describeAuditEvent, type AuditAction } from '@nexus/shared';
 import { runWithActor } from '../src/platform/context';
 import { ROOT, addAsset, client, setup, signInAdmin, signInRoot, submitRequest, type Call, type TestEnv } from './helpers';
 
@@ -19,7 +19,7 @@ beforeAll(async () => {
 });
 afterAll(() => env.close());
 
-type Row = { actor_type: string; actor_id: string | null; actor_name: string | null; ip: string | null; action: string; entity_type: string; entity_id: string; before: Record<string, unknown> | null; after: Record<string, unknown> | null };
+type Row = { actor_type: string; actor_id: string | null; actor_name: string | null; ip: string | null; action: AuditAction; entity_type: string; entity_id: string; before: Record<string, unknown> | null; after: Record<string, unknown> | null };
 const eventsFor = (entity: string, id: string) =>
   env.db.selectFrom('audit_events').selectAll().where('entity_type', '=', entity).where('entity_id', '=', id).orderBy('id').execute() as Promise<Row[]>;
 

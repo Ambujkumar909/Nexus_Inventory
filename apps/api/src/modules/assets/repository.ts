@@ -33,6 +33,7 @@ export const ASSET_COLUMNS = [
   'maintenance_note',
   'maintenance_at',
   'maintenance_by_name',
+  'parent_asset_id',
   'created_at',
   'updated_at',
 ] as const;
@@ -216,6 +217,23 @@ export async function findExistingKeys(db: Executor, serials: string[], tags: st
   };
 }
 
+/** Accessories linked to a main unit, in ID order. */
+export async function listAccessories(db: Executor, parentId: string): Promise<AssetDto[]> {
+  return db.selectFrom('assets').select(ASSET_COLUMNS).where('parent_asset_id', '=', parentId).orderBy('id').execute() as Promise<AssetDto[]>;
+}
+
+/**
+ * Locks a main unit's accessories, in ID order. Always called after the main
+ * unit itself is locked: the lock order is main unit, then its accessories.
+ */
+export async function lockAccessories(trx: Executor, parentId: string): Promise<AssetDto[]> {
+  return trx.selectFrom('assets').select(ASSET_COLUMNS).where('parent_asset_id', '=', parentId).orderBy('id').forUpdate().execute() as Promise<AssetDto[]>;
+}
+
+export async function setParent(trx: Executor, id: string, parentId: string | null) {
+  await trx.updateTable('assets').set({ parent_asset_id: parentId }).where('id', '=', id).execute();
+}
+
 export async function markAssigned(trx: Executor, id: string, employeeId: string) {
   await trx.updateTable('assets').set({ status: AssetStatus.ASSIGNED, last_assigned_to: employeeId }).where('id', '=', id).execute();
 }
@@ -249,6 +267,7 @@ export async function markScrapped(trx: Executor, id: string, actor: Actor) {
     .set({
       status: AssetStatus.SCRAP,
       last_assigned_to: null,
+      parent_asset_id: null,
       scrapped_at: new Date().toISOString(),
       scrapped_by_id: actor.id,
       scrapped_by_name: actor.name,

@@ -33,6 +33,11 @@ const PUBLIC = new Set([
   'POST /api/auth/sign-out',
   'POST /api/public/requests',
   'POST /api/public/track',
+  'POST /api/auth/password-reset/request',
+  'POST /api/auth/password-reset/confirm',
+  'POST /api/public/employee/sign-in-link',
+  'POST /api/public/employee/session',
+  'POST /api/employee/sign-out',
 ]);
 
 describe('every endpoint is guarded', () => {
