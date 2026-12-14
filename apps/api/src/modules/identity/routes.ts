@@ -5,7 +5,7 @@ import type { ModuleDeps } from '../../platform/deps';
 import { routeLimit } from '../../platform/rate-limit';
 import { parse } from '../../platform/validate';
 import { clearSessionCookie, type Guards } from './guards';
-import { SESSION_COOKIE, deleteSession, findSession } from './sessions';
+import { sessionCookieName, deleteSession, findSession } from './sessions';
 import * as users from './service';
 
 const idParams = z.object({ id: z.string().uuid() });
@@ -25,11 +25,16 @@ export function registerIdentityRoutes(app: FastifyInstance, { db, config }: Mod
 
   app.post('/api/auth/sign-in', { config: limit(10, 15) }, async (request, reply) => {
     const input = parse(signInSchema, request.body);
-    const { token, user } = await users.signIn(db, config, input.email, input.password, {
-      ip: request.ip,
-      userAgent: request.headers['user-agent'],
-    });
-    reply.setCookie(SESSION_COOKIE, token, {
+    const { token, user } = await users
+      .signIn(db, config, input.email, input.password, { ip: request.ip, userAgent: request.headers['user-agent'] })
+      .catch((err: { code?: string }) => {
+        // A security log line for every refused sign-in (OWASP ASVS 7.2.1). No email
+        // or password is logged; the address and reason are enough to spot guessing.
+        request.log.warn({ event: 'auth.sign_in_refused', reason: err.code ?? 'ERROR', ip: request.ip }, 'sign-in refused');
+        throw err;
+      });
+    request.log.info({ event: 'auth.signed_in', userId: user.id, ip: request.ip }, 'signed in');
+    reply.setCookie(sessionCookieName(config), token, {
       path: '/',
       httpOnly: true,
       sameSite: 'strict',
@@ -40,7 +45,7 @@ export function registerIdentityRoutes(app: FastifyInstance, { db, config }: Mod
   });
 
   app.post('/api/auth/sign-out', async (request, reply) => {
-    const token = request.cookies[SESSION_COOKIE];
+    const token = request.cookies[sessionCookieName(config)];
     if (token) {
       const session = await findSession(db, config, token);
       if (session) await deleteSession(db, session.sessionId);
@@ -57,6 +62,7 @@ export function registerIdentityRoutes(app: FastifyInstance, { db, config }: Mod
   app.post('/api/auth/password', { preHandler: guards.requireUser, config: limit(10, 15) }, async (request, reply) => {
     const input = parse(passwordChangeSchema, request.body);
     await users.changeOwnPassword(db, actorOf(request), request.sessionId!, input.currentPassword, input.newPassword);
+    request.log.info({ event: 'auth.password_changed', userId: actorOf(request).id, ip: request.ip }, 'password changed');
     return reply.status(204).send();
   });
 
@@ -66,6 +72,7 @@ export function registerIdentityRoutes(app: FastifyInstance, { db, config }: Mod
     const { id } = parse(idParams, request.params);
     const { role } = parse(z.object({ role: z.enum([UserRole.ADMIN, UserRole.ROOT]) }), request.body);
     await users.setRole(db, actorOf(request), id, role);
+    request.log.info({ event: 'auth.role_changed', by: actorOf(request).id, userId: id, role }, 'role changed');
     return { user: await users.getUser(db, id) };
   });
 
@@ -73,12 +80,14 @@ export function registerIdentityRoutes(app: FastifyInstance, { db, config }: Mod
     const { id } = parse(idParams, request.params);
     const { approved } = parse(z.object({ approved: z.boolean() }), request.body);
     await users.setApproval(db, actorOf(request), id, approved);
+    request.log.info({ event: approved ? 'auth.approved' : 'auth.suspended', by: actorOf(request).id, userId: id }, 'access changed');
     return { user: await users.getUser(db, id) };
   });
 
   app.delete('/api/users/:id', { preHandler: guards.requireRoot }, async (request, reply) => {
     const { id } = parse(idParams, request.params);
     await users.removeUser(db, actorOf(request), id);
+    request.log.info({ event: 'auth.user_removed', by: actorOf(request).id, userId: id }, 'user removed');
     return reply.status(204).send();
   });
 }

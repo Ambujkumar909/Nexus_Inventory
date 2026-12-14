@@ -123,7 +123,10 @@ export function lifecycle(data) {
 // After the run: every unit marked assigned has exactly one open assignment, and the other way round.
 export function teardown(data) {
   const dash = JSON.parse(http.get(`${BASE}/api/reports/dashboard`, auth(data, 'check')).body).cards;
-  const open = JSON.parse(http.get(`${BASE}/api/reports/requests?view=all&status=ASSIGNED&pageSize=1`, auth(data, 'check')).body).total;
+  const page = JSON.parse(http.get(`${BASE}/api/reports/requests?view=all&status=ASSIGNED&pageSize=1`, auth(data, 'check')).body);
+  // Totals past 10,000 are shown as "10,000+", which can't be compared exactly.
+  if (page.capped) fail('more than 10,000 open assignments: compare with load/invariants.sql instead');
+  const open = page.total;
   console.log(`assigned units: ${dash.assignedAssets}, open assignments: ${open}`);
   if (dash.assignedAssets !== open) fail(`mismatch: ${dash.assignedAssets} assigned units but ${open} open assignments`);
 }

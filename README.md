@@ -37,7 +37,7 @@ A modular monolith: one API process, split into modules that own their tables an
 apps/api       Fastify API
   src/modules/
     identity   users, roles, sign-in, sessions          (users, sessions)
-    assets     the unit register and shelf status        (assets)
+    assets     the unit register and shelf status        (assets, asset_counts, asset_count_deltas)
     requests   public form, tracking, approve/reject     (asset_requests)
     custody    assign, return, replace, scrap: moves that touch a request and a unit together
     revisions  proposed edits and their review           (asset_revisions)
@@ -47,12 +47,25 @@ apps/api       Fastify API
   migrations/  numbered SQL files, applied in order and recorded
 apps/web       React app; talks only to /api
 packages/shared  types, validation schemas, CSV parser shared by both
-load/k6.js     load test
+load/          k6 load and stress tests, bulk seed data, data-rule checks
 ```
 
 **Why this stack.** The data is relational and the hard rules are relational: one open loan per unit, unique serials and service tags, request IDs that never clash, assign and return that update two tables at once. PostgreSQL enforces those with constraints and row locks, so the rules hold even when two people click at the same moment. A single Node.js API keeps one language across the app and the server, and shares the validation code with the web app. Fastify is fast and has schema-first routing. Kysely gives typed SQL without hiding the queries, which matters for the locks and indexes. Sessions are opaque random tokens stored hashed in Postgres, so a suspension or role change takes effect on the next request. Live updates use Postgres `LISTEN/NOTIFY` and server-sent events, so no extra broker is needed.
 
 **Concurrency.** Each custody move runs in one transaction. Rows are locked in a fixed order (requests, then units, each by ID) so two moves on the same rows wait for each other instead of deadlocking. A deadlock or serialization failure is retried; if it still fails the API answers 409, never 500. Public request limits are checked and applied under per-employee and per-email locks.
+
+**Counts at scale.** Lists show exact totals up to 10,000 matches and "10,000+" beyond that, so a broad search never counts a million rows. Unit counts for the dashboard and the brand filters are kept by database triggers in `asset_counts`: each write statement appends its net change to `asset_count_deltas` (no shared counter row, so writers never wait on each other), and the API folds those into the totals every 5 seconds. A read adds both tables, so it is exact whether or not a fold has run. The API also keeps the last result in memory until a unit changes; changes from other processes arrive through `LISTEN/NOTIFY`, and while that listener is down nothing is served from memory.
+
+## Security
+
+- **Passwords**: at least 12 characters, not one of the 10,000 most common passwords, and not containing the person's name, email or employee ID (OWASP ASVS 2.1). Stored with Argon2id (OWASP parameters). Changing a password signs out every other session.
+- **Sign-in limits**: 10 attempts per IP address per 15 minutes, and separately 10 failed attempts per account per 15 minutes, whatever the address, so a spread-out guessing attack on one account is stopped. A successful sign-in clears the account's count. Unknown emails are limited the same way, so the answers don't reveal which accounts exist.
+- **Rate limits are kept in PostgreSQL** (`rate_limit_hits`), so they survive an API restart and hold across any number of API processes. Expired entries are swept hourly.
+- **Sign-up** answers the same for a new email and one that already has an account, and stores nothing for the duplicate, so it can't be used to find out who has an account. The trade-off: someone who signs up twice is not told why they can't sign in; a Root can see pending and existing accounts.
+- **Sessions**: random 256-bit tokens, stored only as SHA-256 hashes. The cookie is `HttpOnly`, `SameSite=Strict`, and with `COOKIE_SECURE=true` it is named `__Host-nexus_session`, which browsers only accept over HTTPS from this exact host. Sessions slide for 12 hours of use and end after 7 days at most; each account keeps its 10 newest sessions. Suspending a user ends their sessions at once, and a role change applies from their next request.
+- **CSRF**: every state-changing request must carry `X-Requested-With`, which browsers can't add cross-site without a CORS preflight the API refuses.
+- **Logs**: sign-ins, refused sign-ins (with the reason and IP), password changes, role changes, approvals, suspensions and removals are logged as `auth.*` events, without emails or passwords.
+- Not included yet: a second sign-in step (TOTP) for Root accounts, and password reset by email (a Root resets passwords with `reset-password.js`). HSTS belongs on the HTTPS proxy in front of the app.
 
 ## Moving data from Supabase (one time)
 
@@ -117,4 +130,17 @@ docker run --rm --network host -v "$PWD/load:/load" \
 
 It imports 5,000 units, then runs lists, search, the dashboard, public tracking and the full request-to-return flow in parallel, with many users racing for the same units. It fails if p95 latency or the error rate goes over its limits, or if the number of assigned units and open loans disagree at the end.
 
-CI (`.github/workflows/ci.yml`) runs all of the above on every push and pull request.
+Stress test at scale, on a throwaway stack only (the seed empties units and requests). Set `RATE_LIMIT_ENABLED=false`, then load 20 Root and 100 Admin accounts, 100,000 units and 1,000,000 requests (see the top of `load/seed-bulk.sql` for the command), and run:
+
+```bash
+docker run --rm --network host -v "$PWD/load:/load" \
+  -e BASE_URL=http://localhost:8080 -e PROFILE=steady -e USERS=500 -e DURATION=3m \
+  grafana/k6 run /load/stress.js
+docker compose exec -T db psql -U nexus -d nexus < load/invariants.sql   # every line should end in 0
+```
+
+`PROFILE=breakpoint` ramps the request rate until it breaks, `PROFILE=soak` holds a load for a long run, and `CHAOS=1` tolerates the 502/503 answers expected while you restart the database or the API during the run. Every run fires the same change from several sessions at once and fails if two of them win. `invariants.sql` checks 19 data rules, such as one open loan per unit and unit counts matching a full recount.
+
+The migrations that add indexes (0004, 0005) briefly block writes to the requests table while they build: about 20 seconds with a million requests. Run them in a quiet moment.
+
+CI (`.github/workflows/ci.yml`) runs all of the above on every push and pull request, apart from the stress test.

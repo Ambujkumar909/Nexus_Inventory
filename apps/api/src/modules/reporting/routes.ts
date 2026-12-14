@@ -4,13 +4,14 @@ import { requestListQuerySchema, revisionListQuerySchema, timeZoneQuerySchema } 
 import type { ModuleDeps } from '../../platform/deps';
 import { notFound } from '../../platform/errors';
 import { parse } from '../../platform/validate';
+import type { AssetsReadModel } from '../assets';
 import type { Guards } from '../identity';
 import * as q from './queries';
 
-export function registerReportingRoutes(app: FastifyInstance, { db }: ModuleDeps, guards: Guards) {
+export function registerReportingRoutes(app: FastifyInstance, { db }: ModuleDeps, guards: Guards, assets: AssetsReadModel) {
   const auth = { preHandler: guards.requireUser };
 
-  app.get('/api/reports/dashboard', auth, async (request) => q.dashboard(db, parse(timeZoneQuerySchema, request.query).tz));
+  app.get('/api/reports/dashboard', auth, async (request) => q.dashboard(db, parse(timeZoneQuerySchema, request.query).tz, assets.counts));
 
   app.get('/api/reports/requests', auth, async (request) => q.listRequests(db, parse(requestListQuerySchema, request.query)));
 

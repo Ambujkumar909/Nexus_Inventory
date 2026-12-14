@@ -9,6 +9,7 @@
  * Only reads from Supabase. The target must not have any units or requests yet.
  * Supabase passwords (bcrypt) keep working and are upgraded to Argon2id at the next sign-in.
  */
+import { sql } from 'kysely';
 import { parseArgs } from 'node:util';
 import pg from 'pg';
 import { migrate } from '../db/migrator';
@@ -76,6 +77,11 @@ try {
         for (const c of chunks(out.assets)) await trx.insertInto('assets').values(c as never).execute();
         for (const c of chunks(out.requests)) await trx.insertInto('asset_requests').values(c as never).execute();
         for (const c of chunks(out.revisions)) await trx.insertInto('asset_revisions').values(c as never).execute();
+        // Imported requests keep their IDs, so new ones must start after the highest.
+        await sql`SELECT nexus_sync_request_seq()`.execute(trx);
+        // As migration 0005: a request without a category takes its unit's.
+        await sql`UPDATE asset_requests r SET category = a.category FROM assets a
+                  WHERE r.category IS NULL AND a.id = r.assigned_asset_id`.execute(trx);
         if (!values.apply) throw new DryRun();
       });
     class DryRun extends Error {}

@@ -90,7 +90,7 @@ export default function Loans() {
           </tbody>
         </table>
       </div>
-      {data && <Pagination page={page} pageSize={PAGE_SIZE} total={data.total} onPage={setPage} />}
+      {data && <Pagination page={page} pageSize={PAGE_SIZE} total={data.total} capped={data.capped} onPage={setPage} />}
     </div>
   );
 }

@@ -4,6 +4,10 @@ services:
   db:
     image: postgres:16-alpine
     restart: unless-stopped
+    # Postgres runs big list and report queries in parallel, and the workers share
+    # memory through /dev/shm. Docker's default of 64 MB ran out under load, and
+    # those queries failed with "could not resize shared memory segment".
+    shm_size: 1g
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-nexus}
       POSTGRES_USER: ${POSTGRES_USER:-nexus}

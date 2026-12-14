@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import type { ModuleDeps } from '../../platform/deps';
-import { SESSION_COOKIE, findSession, type Guards } from '../identity';
+import { sessionCookieName, findSession, type Guards } from '../identity';
 import type { ChangeHub } from './hub';
 
 const HEARTBEAT_MS = 25_000;
@@ -13,7 +13,7 @@ const RECHECK_MS = 60_000;
  */
 export function registerEventRoutes(app: FastifyInstance, { db, config }: ModuleDeps, guards: Guards, hub: ChangeHub) {
   app.get('/api/events', { preHandler: guards.requireUser }, (request, reply) => {
-    const token = request.cookies[SESSION_COOKIE] ?? '';
+    const token = request.cookies[sessionCookieName(config)] ?? '';
     reply.hijack();
     const res = reply.raw;
     res.writeHead(200, {

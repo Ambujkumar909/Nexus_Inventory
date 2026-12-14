@@ -12,6 +12,7 @@ import {
 import type { Executor } from '../../db/database';
 import type { Database } from '../../db/schema';
 import type { Actor } from '../../platform/actor';
+import { cappedCount } from '../../platform/paging';
 import { dayAfter, likeContains, specToken } from '../../platform/search';
 
 /** The columns the browser sees. Internal *_by_id columns stay on the server. */
@@ -83,11 +84,9 @@ export async function listAssets(db: Executor, query: AssetListQuery): Promise<P
       .limit(pageSize)
       .offset((page - 1) * pageSize)
       .execute(),
-    filtered(db, filters)
-      .select((eb) => eb.fn.countAll<string>().as('n'))
-      .executeTakeFirstOrThrow(),
+    cappedCount(db, filtered(db, filters)),
   ]);
-  return { items, total: Number(count.n), page, pageSize };
+  return { items, ...count, page, pageSize };
 }
 
 /** Every unit that matches, for a CSV export. Capped so one export can't take the server down. */
@@ -98,11 +97,50 @@ export async function exportAssets(db: Executor, query: AssetListQuery): Promise
 }
 
 /** Unit counts per category and brand, for filter menus. */
-export async function assetFacets(db: Executor, inServiceOnly = false): Promise<AssetFacet[]> {
-  let q = db.selectFrom('assets').select(['category', 'brand', (eb) => eb.fn.countAll<string>().as('n')]);
-  if (inServiceOnly) q = q.where('status', '<>', AssetStatus.SCRAP);
-  const rows = await q.groupBy(['category', 'brand']).orderBy('category').orderBy('brand').execute();
-  return rows.map((r) => ({ category: r.category, brand: r.brand, count: Number(r.n) }));
+export interface AssetCount {
+  category: AssetFacet['category'];
+  status: AssetDto['status'];
+  brand: string;
+  /** Purchase month as YYYY-MM, or null when the purchase date is not known. */
+  month: string | null;
+  count: number;
+}
+
+/**
+ * Unit counts by category, status, brand and purchase month. The facets and
+ * the dashboard are all sums of these rows. Triggers keep them current, so a
+ * read touches a few thousand count rows instead of every unit.
+ */
+export async function countAssets(db: Executor): Promise<AssetCount[]> {
+  // Kept up to date by triggers (migration 0007): folded counts plus changes not yet folded.
+  const { rows } = await sql<{ category: AssetCategory; status: AssetStatus; brand: string; month: string | null; n: string }>`
+    select category, status, brand, to_char(month, 'YYYY-MM') as month, sum(n) as n
+    from (select category, status, brand, month, n from asset_counts
+          union all
+          select category, status, brand, month, n from asset_count_deltas) c
+    group by category, status, brand, month
+    having sum(n) <> 0`.execute(db);
+  return rows.map((r) => ({ category: r.category, status: r.status, brand: r.brand, month: r.month, count: Number(r.n) }));
+}
+
+/** Folds pending unit-count changes into the totals. False when another process is already doing it. */
+export async function foldAssetCounts(db: Executor): Promise<boolean> {
+  const { rows } = await sql<{ folded: boolean }>`select nexus_fold_asset_counts() as folded`.execute(db);
+  return rows[0]?.folded ?? false;
+}
+
+const byName = new Intl.Collator('en');
+
+/** Units per category and brand, scrapped ones included, in name order. */
+export function assetFacets(counts: AssetCount[]): AssetFacet[] {
+  const byKey = new Map<string, AssetFacet>();
+  for (const c of counts) {
+    const key = `${c.category}\u0000${c.brand}`;
+    const f = byKey.get(key);
+    if (f) f.count += c.count;
+    else byKey.set(key, { category: c.category, brand: c.brand, count: c.count });
+  }
+  return [...byKey.values()].sort((a, b) => byName.compare(a.category, b.category) || byName.compare(a.brand, b.brand));
 }
 
 export async function getAsset(db: Executor, id: string): Promise<AssetDto | undefined> {

@@ -49,7 +49,7 @@ describe('M5: live updates', () => {
 
   it('M7: closes the stream when the admin is suspended', async () => {
     const admin = await signInAdmin(env, root);
-    const login = await client(env.app)('POST', '/api/auth/sign-in', { email: admin.email, password: 'admin-password-123' });
+    const login = await client(env.app)('POST', '/api/auth/sign-in', { email: admin.email, password: 'Tidy-Lantern-4821' });
     const events = await collect(
       sessionCookie(login),
       () => root('PATCH', `/api/users/${admin.id}/approval`, { approved: false }),

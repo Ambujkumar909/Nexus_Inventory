@@ -3,7 +3,7 @@ import { UserRole } from '@nexus/shared';
 import type { Config } from '../../config';
 import type { Db } from '../../db/database';
 import { forbidden, unauthorized } from '../../platform/errors';
-import { SESSION_COOKIE, findSession } from './sessions';
+import { sessionCookieName, findSession } from './sessions';
 
 export interface Guards {
   /** Any approved Admin or Root. */
@@ -13,13 +13,13 @@ export interface Guards {
 }
 
 export function clearSessionCookie(reply: FastifyReply, config: Config) {
-  reply.clearCookie(SESSION_COOKIE, { path: '/', httpOnly: true, sameSite: 'strict', secure: config.COOKIE_SECURE });
+  reply.clearCookie(sessionCookieName(config), { path: '/', httpOnly: true, sameSite: 'strict', secure: config.COOKIE_SECURE });
 }
 
 /** Server-side role checks for every protected route (issue C3). */
 export function createGuards(db: Db, config: Config): Guards {
   async function authenticate(request: FastifyRequest, reply: FastifyReply) {
-    const token = request.cookies[SESSION_COOKIE];
+    const token = request.cookies[sessionCookieName(config)];
     const session = token ? await findSession(db, config, token) : null;
     if (!session) {
       if (token) clearSessionCookie(reply, config);

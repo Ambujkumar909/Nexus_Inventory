@@ -1,5 +1,5 @@
 import { sql } from 'kysely';
-import { RequestStatus, type AssetRequestDto, type PublicRequestInput, type TrackResult } from '@nexus/shared';
+import { RequestStatus, type AssetCategory, type AssetRequestDto, type PublicRequestInput, type TrackResult } from '@nexus/shared';
 import type { Executor } from '../../db/database';
 import type { Actor } from '../../platform/actor';
 
@@ -147,16 +147,19 @@ export async function markRejected(trx: Executor, id: string, actor: Actor, reas
     .execute();
 }
 
-export async function markAssigned(trx: Executor, id: string, assetId: string, actor: Actor) {
+export async function markAssigned(trx: Executor, id: string, assetId: string, actor: Actor, category: AssetCategory) {
   await trx
     .updateTable('asset_requests')
-    .set({
+    .set((eb) => ({
+      // A request imported without a category takes the category of the unit it
+      // got, so lists filter on one indexed column (see migration 0005).
+      category: eb.fn.coalesce('category', eb.val(category)),
       status: RequestStatus.ASSIGNED,
       assigned_asset_id: assetId,
       assigned_at: new Date().toISOString(),
       assigned_by_id: actor.id,
       assigned_by_name: actor.name,
-    })
+    }))
     .where('id', '=', id)
     .execute();
 }

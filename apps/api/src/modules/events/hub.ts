@@ -24,6 +24,11 @@ export class ChangeHub {
     return () => this.listeners.delete(listener);
   }
 
+  /** True while LISTEN is running, so no change can be missed. */
+  get connected(): boolean {
+    return this.client !== null;
+  }
+
   get size() {
     return this.listeners.size;
   }

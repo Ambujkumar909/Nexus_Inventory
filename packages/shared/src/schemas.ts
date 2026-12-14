@@ -19,7 +19,7 @@ export const emailSchema = z
 
 export const passwordSchema = z
   .string(required('Password'))
-  .min(10, 'Password must be at least 10 characters')
+  .min(12, 'Password must be at least 12 characters')
   .max(200, 'Password is too long');
 
 /** Optional leading +, then 8 to 15 digits. Spaces and dashes are ignored. */

@@ -142,7 +142,7 @@ export default function History() {
           </tbody>
         </table>
       </div>
-      {data && <Pagination page={page} pageSize={PAGE_SIZE} total={data.total} onPage={setPage} />}
+      {data && <Pagination page={page} pageSize={PAGE_SIZE} total={data.total} capped={data.capped} onPage={setPage} />}
       {viewing && <RequestDetails request={viewing} title="Audit Record" onClose={() => setViewing(null)} />}
     </div>
   );

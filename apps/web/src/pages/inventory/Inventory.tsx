@@ -180,7 +180,7 @@ export default function Inventory({ assigning, onAssigned, onCancelAssign }: { a
     <div className="space-y-6 animate-fadeIn">
       <PageHeader
         title="Asset Registry"
-        subtitle={data ? `${data.total} matching units` : 'Loading units'}
+        subtitle={data ? `${data.total.toLocaleString('en-IN')}${data.capped ? '+' : ''} matching units` : 'Loading units'}
         actions={
           <>
             {isRoot && (
@@ -350,7 +350,7 @@ export default function Inventory({ assigning, onAssigned, onCancelAssign }: { a
           </table>
         </div>
       </div>
-      {data && <Pagination page={page} pageSize={PAGE_SIZE} total={data.total} onPage={setPage} />}
+      {data && <Pagination page={page} pageSize={PAGE_SIZE} total={data.total} capped={data.capped} onPage={setPage} />}
 
       {viewing && <AssetProfileModal asset={viewing} onClose={() => setViewing(null)} />}
       {editing && <EditAssetModal asset={editing} onClose={() => setEditing(null)} />}

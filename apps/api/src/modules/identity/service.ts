@@ -3,7 +3,8 @@ import type { Config } from '../../config';
 import type { Executor } from '../../db/database';
 import type { Actor } from '../../platform/actor';
 import { AppError, badRequest, conflict, forbidden, notFound, unauthorized } from '../../platform/errors';
-import { burnVerifyTime, hashPassword, verifyPassword } from './passwords';
+import { clearHits, hit } from '../../platform/rate-limit';
+import { burnVerifyTime, hashPassword, passwordProblem, verifyPassword } from './passwords';
 import { createSession, deleteUserSessions } from './sessions';
 
 const USER_COLUMNS = ['id', 'email', 'name', 'employee_id', 'mobile_number', 'role', 'is_approved', 'created_at'] as const;
@@ -22,7 +23,12 @@ export async function getUser(db: Executor, id: string): Promise<UserDto | undef
  * made with the seed-root command, not by being the first to sign up.
  */
 export async function signUp(db: Executor, input: SignUpInput): Promise<void> {
+  const problem = passwordProblem(input.password, input);
+  if (problem) throw badRequest(problem);
   const password_hash = await hashPassword(input.password);
+  // An email or employee ID that already has an account gets the same answer as
+  // a new application, so the form can't be used to find out who works here.
+  // The application is simply not stored; nobody's account changes.
   await db
     .insertInto('users')
     .values({
@@ -34,8 +40,13 @@ export async function signUp(db: Executor, input: SignUpInput): Promise<void> {
       is_approved: false,
       password_hash,
     })
+    .onConflict((oc) => oc.doNothing())
     .execute();
 }
+
+/** Sign-in attempts allowed per account in each window. */
+export const ACCOUNT_MAX_ATTEMPTS = 10;
+const ACCOUNT_WINDOW_MS = 15 * 60_000;
 
 export async function signIn(
   db: Executor,
@@ -44,13 +55,31 @@ export async function signIn(
   password: string,
   meta: { ip?: string; userAgent?: string },
 ): Promise<{ token: string; user: UserDto }> {
-  const row = await db.selectFrom('users').selectAll().where('email', '=', email.trim().toLowerCase()).executeTakeFirst();
+  const address = email.trim().toLowerCase();
+  // Guesses at one account are limited however many addresses they come from
+  // (OWASP ASVS 2.2.1). Every attempt counts, before the password is checked, so
+  // parallel guesses can't slip past; a good sign-in clears the count. Unknown
+  // emails are counted the same way, so the limit reveals nothing either.
+  const throttleKey = `account ${address}`;
+  if (config.RATE_LIMIT_ENABLED) {
+    const { hits, ttlMs } = await hit(db, throttleKey, ACCOUNT_WINDOW_MS);
+    if (hits > ACCOUNT_MAX_ATTEMPTS) {
+      const minutes = Math.max(1, Math.ceil(ttlMs / 60_000));
+      throw new AppError(
+        429,
+        'TOO_MANY_ATTEMPTS',
+        `Too many sign-in attempts for this account. Please try again in ${minutes} minute${minutes === 1 ? '' : 's'}.`,
+      );
+    }
+  }
+  const row = await db.selectFrom('users').selectAll().where('email', '=', address).executeTakeFirst();
   if (!row) {
     await burnVerifyTime(password);
     throw unauthorized('Email or password is wrong.');
   }
   const check = await verifyPassword(row.password_hash, password);
   if (!check.ok) throw unauthorized('Email or password is wrong.');
+  if (config.RATE_LIMIT_ENABLED) await clearHits(db, throttleKey);
   // Only after a correct password do we say the account is waiting (issue M8).
   if (!row.is_approved) {
     throw new AppError(403, 'PENDING_APPROVAL', 'Your account is waiting for a Root admin to approve it.');
@@ -66,6 +95,10 @@ export async function signIn(
 export async function changeOwnPassword(db: Executor, actor: Actor, sessionId: string, current: string, next: string) {
   const row = await db.selectFrom('users').select(['password_hash']).where('id', '=', actor.id).executeTakeFirstOrThrow();
   if (!(await verifyPassword(row.password_hash, current)).ok) throw badRequest('Your current password is wrong.');
+  if (next === current) throw badRequest('Choose a password different from your current one.');
+  const me = await db.selectFrom('users').select(['email', 'name', 'employee_id']).where('id', '=', actor.id).executeTakeFirstOrThrow();
+  const problem = passwordProblem(next, { email: me.email, name: me.name, employeeId: me.employee_id });
+  if (problem) throw badRequest(problem);
   await db.updateTable('users').set({ password_hash: await hashPassword(next) }).where('id', '=', actor.id).execute();
   // Sign out everywhere else.
   await deleteUserSessions(db, actor.id, sessionId);

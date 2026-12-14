@@ -6,10 +6,20 @@ import type { AssetDto, AssetRequestDto, AssetRevisionDto } from './models';
 /** One page of a list, with the total that matches the filters. */
 export interface Page<T> {
   items: T[];
+  /** Matching rows, counted up to COUNT_CAP. */
   total: number;
+  /** True when more than COUNT_CAP rows match, so total is a floor. */
+  capped: boolean;
   page: number;
   pageSize: number;
 }
+
+/**
+ * Lists count matches only up to this many. Counting every one of a million
+ * requests on each page view was the slowest part of the app under load;
+ * past this point people narrow the filters rather than page.
+ */
+export const COUNT_CAP = 10_000;
 
 export const MAX_PAGE_SIZE = 200;
 /** The most rows one export returns. */

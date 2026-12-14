@@ -25,7 +25,7 @@ describe('C2: nobody can make themselves Root', () => {
       employeeId: 'M1',
       email: 'mallory@nexus.test',
       mobileNumber: '9876543210',
-      password: 'mallory-password',
+      password: 'Quiet-Harbor-7319',
       role: 'ROOT',
       is_approved: true,
     });
@@ -39,7 +39,7 @@ describe('C2: nobody can make themselves Root', () => {
   it('M8: an unapproved account sees a clear waiting message, only with the right password', async () => {
     const wrong = await client(env.app)('POST', '/api/auth/sign-in', { email: 'mallory@nexus.test', password: 'nope-nope-nope' });
     expect(wrong.statusCode).toBe(401);
-    const right = await client(env.app)('POST', '/api/auth/sign-in', { email: 'mallory@nexus.test', password: 'mallory-password' });
+    const right = await client(env.app)('POST', '/api/auth/sign-in', { email: 'mallory@nexus.test', password: 'Quiet-Harbor-7319' });
     expect(right.statusCode).toBe(403);
     expect(right.json().error).toBe('PENDING_APPROVAL');
   });
@@ -93,7 +93,7 @@ describe('M7: access ends at once', () => {
     const { call: admin, id, email } = await signInAdmin(env, root);
     expect((await root('DELETE', `/api/users/${id}`)).statusCode).toBe(204);
     expect((await admin('GET', '/api/assets')).statusCode).toBe(401);
-    const again = await client(env.app)('POST', '/api/auth/sign-in', { email, password: 'admin-password-123' });
+    const again = await client(env.app)('POST', '/api/auth/sign-in', { email, password: 'Tidy-Lantern-4821' });
     expect(again.statusCode).toBe(401);
   });
 
@@ -134,20 +134,41 @@ describe('validation', () => {
       employeeId: 'X1',
       email: 'x@nexus.test',
       mobileNumber: '12ab',
-      password: 'long-enough-pw',
+      password: 'Velvet-Orbit-552',
     });
     expect(bad.statusCode).toBe(400);
     expect(bad.json().message).toMatch(/mobile/i);
   });
 
-  it('H3: a duplicate email is reported, not shown as success', async () => {
-    const res = await client(env.app)('POST', '/api/auth/sign-up', {
+  it('sign-up answers the same for an email or employee ID that already has an account, and changes nothing', async () => {
+    // So the form can't be used to find out who has an account (OWASP ASVS 3.2 / 2.2).
+    const fresh = await client(env.app)('POST', '/api/auth/sign-up', {
+      name: 'New Nia',
+      employeeId: 'N1',
+      email: 'nia@nexus.test',
+      mobileNumber: '9876543210',
+      password: 'Velvet-Orbit-552',
+    });
+    const before = await env.pool.query("SELECT id, name, role, password_hash FROM users WHERE email = $1", [ROOT.email]);
+    const dupEmail = await client(env.app)('POST', '/api/auth/sign-up', {
       name: 'Dup',
       employeeId: 'D1',
       email: ROOT.email,
       mobileNumber: '9876543210',
-      password: 'long-enough-pw',
+      password: 'Velvet-Orbit-552',
     });
-    expect(res.statusCode).toBe(409);
+    const dupEmployee = await client(env.app)('POST', '/api/auth/sign-up', {
+      name: 'Dup Two',
+      employeeId: ROOT.employeeId,
+      email: 'dup2@nexus.test',
+      mobileNumber: '9876543210',
+      password: 'Velvet-Orbit-552',
+    });
+    for (const res of [dupEmail, dupEmployee]) {
+      expect(res.statusCode).toBe(fresh.statusCode);
+      expect(res.json()).toEqual(fresh.json());
+    }
+    expect((await env.pool.query("SELECT id, name, role, password_hash FROM users WHERE email = $1", [ROOT.email])).rows).toEqual(before.rows);
+    expect((await env.pool.query("SELECT count(*)::int AS n FROM users WHERE email IN ('dup2@nexus.test') OR employee_id = 'D1'")).rows[0].n).toBe(0);
   });
 });

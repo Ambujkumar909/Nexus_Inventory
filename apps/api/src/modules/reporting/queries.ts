@@ -17,6 +17,9 @@ import {
 } from '@nexus/shared';
 import type { Executor } from '../../db/database';
 import type { Database } from '../../db/schema';
+import type { Snapshot } from '../../platform/changes';
+import { cappedCount } from '../../platform/paging';
+import type { AssetCount } from '../assets';
 import { dayAfter, likeContains } from '../../platform/search';
 
 /**
@@ -59,7 +62,8 @@ const ASSET_SUMMARY_COLUMNS = [
   'a.status as asset_status',
 ] as const;
 
-type Joined = SelectQueryBuilder<Database & { r: Database['asset_requests']; a: Database['assets'] }, 'r' | 'a', object>;
+type JoinedDb = Database & { r: Database['asset_requests']; a: Database['assets'] };
+type Joined = SelectQueryBuilder<JoinedDb, 'r' | 'a', object>;
 
 interface AssetColumns {
   asset_brand: string | null;
@@ -99,13 +103,25 @@ function requestBase(db: Executor): Joined {
     .leftJoin('assets as a', 'a.id', 'r.assigned_asset_id') as unknown as Joined;
 }
 
-function filteredRequests(db: Executor, f: Omit<RequestListQuery, 'page' | 'pageSize'>): Joined {
-  let q = requestBase(db);
+/** Statuses the queue shows: everything not yet closed. */
+const QUEUE_STATUSES = [RequestStatus.PENDING, RequestStatus.APPROVED, RequestStatus.ASSIGNED];
+
+/**
+ * The filters of a request list. Only the brand filter reads the joined unit,
+ * so a count or a page of IDs without it skips the join to assets.
+ */
+function filteredRequests(db: Executor, f: Omit<RequestListQuery, 'page' | 'pageSize'>, withoutUnit = false): Joined {
+  const needsUnit = !withoutUnit || !!f.brand;
+  let q = needsUnit ? requestBase(db) : (db.selectFrom('asset_requests as r') as unknown as Joined);
   switch (f.view) {
     case 'queue':
-      q = q.where('r.status', '<>', RequestStatus.RETURNED);
-      // Rejected requests stay out of the way unless asked for (issue L6).
-      if (!f.includeRejected && f.status !== RequestStatus.REJECTED) q = q.where('r.status', '<>', RequestStatus.REJECTED);
+      // Rejected requests stay out of the way unless asked for (issue L6). Listed
+      // statuses, not "<>", so Postgres can use the queue's partial index.
+      q = q.where(
+        'r.status',
+        'in',
+        f.includeRejected || f.status === RequestStatus.REJECTED ? [...QUEUE_STATUSES, RequestStatus.REJECTED] : QUEUE_STATUSES,
+      );
       break;
     case 'loans':
       q = q.where('r.status', '=', RequestStatus.ASSIGNED).where('r.type', '=', RequestType.TEMPORARY);
@@ -118,12 +134,21 @@ function filteredRequests(db: Executor, f: Omit<RequestListQuery, 'page' | 'page
   }
   if (f.status) q = q.where('r.status', '=', f.status);
   if (f.type) q = q.where('r.type', '=', f.type);
-  // A request's category is what was asked for; once a unit is given, the unit's category counts.
-  if (f.category) q = q.where(sql`coalesce(a.category, r.category)`, '=', f.category);
+  // A request's category is what was asked for, and a unit handed out on it must match.
+  // Requests imported without one take their unit's category when it is handed out
+  // (migration 0005 filled in the old ones), so this is one indexed column.
+  if (f.category) q = q.where('r.category', '=', f.category);
   if (f.brand) q = q.where(sql`lower(a.brand)`, '=', f.brand.toLowerCase());
   if (f.q) {
+    // The request's own text, or the text of the unit it got. Written as two
+    // indexed lookups: an OR across the join made Postgres scan every request.
     const like = likeContains(f.q);
-    q = q.where((eb) => eb.or([eb('r.search_text', 'like', like), eb('a.search_text', 'like', like)]));
+    q = q.where((eb) =>
+      eb.or([
+        eb('r.search_text', 'like', like),
+        eb('r.assigned_asset_id', '=', sql<string>`any(array(select id from assets where search_text like ${like}))`),
+      ]),
+    );
   }
   if (f.from || f.to) {
     const from = f.from ? sql<string>`(${f.from}::timestamp at time zone ${f.tz})` : null;
@@ -148,25 +173,29 @@ function filteredRequests(db: Executor, f: Omit<RequestListQuery, 'page' | 'page
   return q;
 }
 
+function ordered<O>(q: SelectQueryBuilder<JoinedDb, 'r' | 'a', O>, view: RequestListQuery['view']) {
+  if (view === 'loans') return q.orderBy('r.return_date', 'asc').orderBy('r.id', 'asc');
+  if (view === 'history') return q.orderBy(sql`coalesce(r.actual_return_date, r.assigned_at) desc`).orderBy('r.id', 'desc');
+  return q.orderBy('r.requested_at', 'desc').orderBy('r.id', 'desc');
+}
+
 function orderedRequests(q: Joined, view: RequestListQuery['view']) {
-  const s = q.select([...REQUEST_COLUMNS, ...ASSET_SUMMARY_COLUMNS]);
-  if (view === 'loans') return s.orderBy('r.return_date', 'asc').orderBy('r.id', 'asc');
-  if (view === 'history') return s.orderBy(sql`coalesce(r.actual_return_date, r.assigned_at) desc`).orderBy('r.id', 'desc');
-  return s.orderBy('r.requested_at', 'desc').orderBy('r.id', 'desc');
+  return ordered(q.select([...REQUEST_COLUMNS, ...ASSET_SUMMARY_COLUMNS]), view);
 }
 
 export async function listRequests(db: Executor, query: RequestListQuery): Promise<Page<RequestRow>> {
   const { page, pageSize, ...filters } = query;
+  // Find the page's IDs first, from the request table alone, and only then read
+  // those rows with their units. A deep page then walks an index instead of
+  // reading and joining every row it skips (found at 1M requests under load).
+  const pageIds = ordered(filteredRequests(db, filters, true).select('r.id'), filters.view)
+    .limit(pageSize)
+    .offset((page - 1) * pageSize);
   const [rows, count] = await Promise.all([
-    orderedRequests(filteredRequests(db, filters), filters.view)
-      .limit(pageSize)
-      .offset((page - 1) * pageSize)
-      .execute(),
-    filteredRequests(db, filters)
-      .select((eb) => eb.fn.countAll<string>().as('n'))
-      .executeTakeFirstOrThrow(),
+    orderedRequests(requestBase(db).where('r.id', 'in', pageIds), filters.view).execute(),
+    cappedCount(db, filteredRequests(db, filters, true)),
   ]);
-  return { items: rows.map(splitRow), total: Number(count.n), page, pageSize };
+  return { items: rows.map(splitRow), ...count, page, pageSize };
 }
 
 export async function exportRequests(db: Executor, query: RequestListQuery): Promise<{ items: RequestRow[]; truncated: boolean }> {
@@ -217,82 +246,83 @@ export async function listRevisions(db: Executor, query: RevisionListQuery): Pro
       .limit(pageSize)
       .offset((page - 1) * pageSize)
       .execute(),
-    base()
-      .select((eb) => eb.fn.countAll<string>().as('n'))
-      .executeTakeFirstOrThrow(),
+    cappedCount(db, base()),
   ]);
   const items = rows.map((row) => {
     const { asset_brand, asset_model, asset_category, asset_serial_number, asset_service_id, asset_specs, asset_status, ...rev } = row;
     return { ...(rev as unknown as RevisionRow), asset: toSummary(row.asset_id, row) };
   });
-  return { items, total: Number(count.n), page, pageSize };
+  return { items, ...count, page, pageSize };
 }
 
 // ---- One unit with its loans
 
 export async function assetProfile(db: Executor, assetId: string): Promise<AssetProfile | undefined> {
-  const asset = await db
-    .selectFrom('assets')
-    .select([
-      'id',
-      'serial_number',
-      'service_id',
-      'brand',
-      'model',
-      'specs',
-      'category',
-      'status',
-      'last_assigned_to',
-      'purchase_date',
-      'registered_by_name',
-      'scrapped_by_name',
-      'scrapped_at',
-      'maintenance_note',
-      'maintenance_at',
-      'maintenance_by_name',
-      'created_at',
-      'updated_at',
-    ])
-    .where('id', '=', assetId)
-    .executeTakeFirst();
+  // Both reads go out together: one wait for a database connection instead of two.
+  const [asset, loans] = await Promise.all([
+    db
+      .selectFrom('assets')
+      .select([
+        'id',
+        'serial_number',
+        'service_id',
+        'brand',
+        'model',
+        'specs',
+        'category',
+        'status',
+        'last_assigned_to',
+        'purchase_date',
+        'registered_by_name',
+        'scrapped_by_name',
+        'scrapped_at',
+        'maintenance_note',
+        'maintenance_at',
+        'maintenance_by_name',
+        'created_at',
+        'updated_at',
+      ])
+      .where('id', '=', assetId)
+      .executeTakeFirst(),
+    db
+      .selectFrom('asset_requests as r')
+      .select(REQUEST_COLUMNS)
+      .where('r.assigned_asset_id', '=', assetId)
+      .orderBy('r.assigned_at', 'desc')
+      .orderBy('r.id', 'desc')
+      .limit(500)
+      .execute(),
+  ]);
   if (!asset) return undefined;
-  const loans = await db
-    .selectFrom('asset_requests as r')
-    .select(REQUEST_COLUMNS)
-    .where('r.assigned_asset_id', '=', assetId)
-    .orderBy('r.assigned_at', 'desc')
-    .orderBy('r.id', 'desc')
-    .limit(500)
-    .execute();
   return { asset, loans };
 }
 
 // ---- Dashboard
 
-export async function dashboard(db: Executor, tz: string): Promise<Dashboard> {
+/** Adds up counts that share a key, keeping first-seen order. */
+function sumBy<T extends { count: number }, K extends readonly string[], R>(
+  rows: T[],
+  key: (row: T) => K,
+  make: (key: K, count: number) => R,
+): R[] {
+  const totals = new Map<string, { key: K; count: number }>();
+  for (const row of rows) {
+    const k = key(row);
+    const id = k.join('\u0000');
+    const t = totals.get(id);
+    if (t) t.count += row.count;
+    else totals.set(id, { key: k, count: row.count });
+  }
+  return [...totals.values()].map((t) => make(t.key, t.count));
+}
+
+export async function dashboard(db: Executor, tz: string, unitCounts: Snapshot<AssetCount[]>): Promise<Dashboard> {
   // Loans due by the end of the day after tomorrow, in the user's days, or already overdue.
   const today = todayInZone(tz);
   const dueBy = dayAfter(dayAfter(today));
 
-  const [statusRows, brandRows, purchaseRows, pendingRequests, pendingRevisions, dueRows] = await Promise.all([
-    db
-      .selectFrom('assets')
-      .select(['category', 'status', (eb) => eb.fn.countAll<string>().as('n')])
-      .groupBy(['category', 'status'])
-      .execute(),
-    db
-      .selectFrom('assets')
-      .select(['category', 'brand', (eb) => eb.fn.countAll<string>().as('n')])
-      .where('status', '<>', AssetStatus.SCRAP)
-      .groupBy(['category', 'brand'])
-      .execute(),
-    db
-      .selectFrom('assets')
-      .select([sql<string>`to_char(purchase_date, 'YYYY-MM')`.as('month'), 'category', 'brand', (eb) => eb.fn.countAll<string>().as('n')])
-      .where('purchase_date', 'is not', null)
-      .groupBy([sql`to_char(purchase_date, 'YYYY-MM')`, 'category', 'brand'])
-      .orderBy('month')
-      .execute(),
+  const [counts, pendingRequests, pendingRevisions, dueRows] = await Promise.all([
+    unitCounts.get(),
     db
       .selectFrom('asset_requests')
       .select((eb) => eb.fn.countAll<string>().as('n'))
@@ -314,7 +344,17 @@ export async function dashboard(db: Executor, tz: string): Promise<Dashboard> {
       .execute(),
   ]);
 
-  const byCategoryStatus = statusRows.map((r) => ({ category: r.category, status: r.status, count: Number(r.n) }));
+  const byCategoryStatus = sumBy(counts, (c) => [c.category, c.status] as const, ([category, status], count) => ({ category, status, count }));
+  const byCategoryBrand = sumBy(
+    counts.filter((c) => c.status !== AssetStatus.SCRAP),
+    (c) => [c.category, c.brand] as const,
+    ([category, brand], count) => ({ category, brand, count }),
+  );
+  const purchases = sumBy(
+    counts.filter((c): c is AssetCount & { month: string } => c.month !== null),
+    (c) => [c.month, c.category, c.brand] as const,
+    ([month, category, brand], count) => ({ month, category, brand, count }),
+  ).sort((a, b) => (a.month < b.month ? -1 : a.month > b.month ? 1 : 0));
   const sum = (pred: (r: (typeof byCategoryStatus)[number]) => boolean) => byCategoryStatus.filter(pred).reduce((n, r) => n + r.count, 0);
 
   return {
@@ -328,8 +368,8 @@ export async function dashboard(db: Executor, tz: string): Promise<Dashboard> {
       pendingRevisions: Number(pendingRevisions.n),
     },
     byCategoryStatus,
-    byCategoryBrand: brandRows.map((r) => ({ category: r.category, brand: r.brand, count: Number(r.n) })),
-    purchases: purchaseRows.map((r) => ({ month: r.month, category: r.category, brand: r.brand, count: Number(r.n) })),
+    byCategoryBrand,
+    purchases,
     dueLoans: dueRows.map(splitRow),
   };
 }

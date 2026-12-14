@@ -44,8 +44,8 @@ export function ChangePassword({ onClose }: { onClose: () => void }) {
         </div>
         <div>
           <label className={labelClass} htmlFor="cp-new">New password</label>
-          <input id="cp-new" type="password" required minLength={10} autoComplete="new-password" className={inputClass} value={next} onChange={(e) => setNext(e.target.value)} />
-          <p className="mt-2 px-1 text-[11px] font-bold text-slate-400">At least 10 characters.</p>
+          <input id="cp-new" type="password" required minLength={12} autoComplete="new-password" className={inputClass} value={next} onChange={(e) => setNext(e.target.value)} />
+          <p className="mt-2 px-1 text-[11px] font-bold text-slate-400">At least 12 characters, and not a common password.</p>
         </div>
         <div>
           <label className={labelClass} htmlFor="cp-again">New password again</label>

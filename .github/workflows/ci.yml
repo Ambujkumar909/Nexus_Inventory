@@ -41,7 +41,7 @@ jobs:
     env:
       E2E_BASE_URL: http://localhost:8080
       E2E_ROOT_EMAIL: root@example.test
-      E2E_ROOT_PASSWORD: ci-root-password-123
+      E2E_ROOT_PASSWORD: Copper-Kettle-4096
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

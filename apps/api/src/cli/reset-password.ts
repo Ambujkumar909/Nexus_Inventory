@@ -5,7 +5,7 @@
  */
 import { parseArgs } from 'node:util';
 import { passwordSchema } from '@nexus/shared';
-import { setPassword } from '../modules/identity';
+import { passwordProblem, setPassword } from '../modules/identity';
 import { ask, generatePassword, openDb } from './shared';
 
 const { values } = parseArgs({ options: { email: { type: 'string' } } });
@@ -17,7 +17,12 @@ let password = process.env.NEW_PASSWORD ?? (await ask('New password (leave empty
 const generated = !password;
 if (!password) password = generatePassword();
 if (!passwordSchema.safeParse(password).success) {
-  console.error('The password must be at least 10 characters.');
+  console.error('The password must be at least 12 characters.');
+  process.exit(1);
+}
+const weak = passwordProblem(password, { email: values.email });
+if (weak) {
+  console.error(weak);
   process.exit(1);
 }
 const { db } = openDb();

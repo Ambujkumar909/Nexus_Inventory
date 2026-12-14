@@ -4,7 +4,17 @@ import type { UserRole } from '@nexus/shared';
 import type { Config } from '../../config';
 import type { Executor } from '../../db/database';
 
-export const SESSION_COOKIE = 'nexus_session';
+/**
+ * Over HTTPS the cookie carries the __Host- prefix: browsers then accept it only
+ * when it is Secure, has path=/ and names no domain, so another site on a sister
+ * subdomain cannot plant or overwrite it (OWASP ASVS 3.4.4).
+ */
+export function sessionCookieName(config: Pick<Config, 'COOKIE_SECURE'>): string {
+  return config.COOKIE_SECURE ? '__Host-nexus_session' : 'nexus_session';
+}
+
+/** Sign-ins kept per person; the oldest go first (a new browser each day can't pile them up). */
+export const MAX_SESSIONS_PER_USER = 10;
 
 const hashToken = (token: string) => createHash('sha256').update(token).digest();
 
@@ -31,6 +41,13 @@ export async function createSession(
       ip: meta.ip ?? null,
       user_agent: meta.userAgent?.slice(0, 300) ?? null,
     })
+    .execute();
+  await db
+    .deleteFrom('sessions')
+    .where('user_id', '=', userId)
+    .where('id', 'not in', (eb) =>
+      eb.selectFrom('sessions').select('id').where('user_id', '=', userId).orderBy('created_at', 'desc').orderBy('id', 'desc').limit(MAX_SESSIONS_PER_USER),
+    )
     .execute();
   return token;
 }

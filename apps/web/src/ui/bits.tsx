@@ -113,7 +113,20 @@ export function FilterBar({ children }: { children: ReactNode }) {
   return <div className="bg-white p-4 md:p-6 rounded-[32px] border border-[#EAE3D5] shadow-sm flex flex-wrap gap-3 items-center">{children}</div>;
 }
 
-export function Pagination({ page, pageSize, total, onPage }: { page: number; pageSize: number; total: number; onPage: (p: number) => void }) {
+export function Pagination({
+  page,
+  pageSize,
+  total,
+  capped = false,
+  onPage,
+}: {
+  page: number;
+  pageSize: number;
+  total: number;
+  /** More rows match than the server counts: total is a floor. */
+  capped?: boolean;
+  onPage: (p: number) => void;
+}) {
   const pages = Math.max(1, Math.ceil(total / pageSize));
   if (total === 0) return null;
   const first = (page - 1) * pageSize + 1;
@@ -122,7 +135,8 @@ export function Pagination({ page, pageSize, total, onPage }: { page: number; pa
   return (
     <nav className="flex flex-col sm:flex-row items-center justify-between gap-3 px-2" aria-label="Pages">
       <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest" data-testid="page-summary">
-        {first}–{last} of {total}
+        {first}–{last} of {total.toLocaleString('en-IN')}
+        {capped ? '+ (narrow the filters to see the rest)' : ''}
       </p>
       <div className="flex items-center gap-1 flex-wrap">
         <button type="button" className={`${btn} bg-white border border-[#EAE3D5] text-slate-600`} disabled={page <= 1} onClick={() => onPage(page - 1)}>

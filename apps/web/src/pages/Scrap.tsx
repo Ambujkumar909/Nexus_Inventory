@@ -128,7 +128,7 @@ export default function Scrap() {
           </tbody>
         </table>
       </div>
-      {data && <Pagination page={page} pageSize={PAGE_SIZE} total={data.total} onPage={setPage} />}
+      {data && <Pagination page={page} pageSize={PAGE_SIZE} total={data.total} capped={data.capped} onPage={setPage} />}
       {viewing && <ScrapRecord asset={viewing} onClose={() => setViewing(null)} />}
     </div>
   );

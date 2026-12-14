@@ -7,9 +7,9 @@ import { registerIdentityRoutes } from './routes';
 
 export type { Guards } from './guards';
 export { actorOf } from './routes';
-export { SESSION_COOKIE, findSession, purgeExpiredSessions } from './sessions';
+export { sessionCookieName, findSession, purgeExpiredSessions } from './sessions';
 export { countRoots, setPassword, upsertRoot, listUsers } from './service';
-export { hashPassword } from './passwords';
+export { hashPassword, passwordProblem } from './passwords';
 
 export function identityModule(app: FastifyInstance, deps: ModuleDeps): Guards {
   const guards = createGuards(deps.db, deps.config);

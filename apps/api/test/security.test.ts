@@ -133,9 +133,9 @@ describe('session tokens', () => {
 
   it('a pending account is told it is pending only after the right password', async () => {
     const email = 'pending.sec@nexus.test';
-    await client(env.app)('POST', '/api/auth/sign-up', { name: 'Pat Pending', employeeId: 'PS1', email, mobileNumber: '+91 98765 43210', password: 'pending-pass-123' });
+    await client(env.app)('POST', '/api/auth/sign-up', { name: 'Pat Pending', employeeId: 'PS1', email, mobileNumber: '+91 98765 43210', password: 'Copper-Fern-9024' });
     expect((await client(env.app)('POST', '/api/auth/sign-in', { email, password: 'wrong-pass-123' })).statusCode).toBe(401);
-    expect((await client(env.app)('POST', '/api/auth/sign-in', { email, password: 'pending-pass-123' })).statusCode).toBe(403);
+    expect((await client(env.app)('POST', '/api/auth/sign-in', { email, password: 'Copper-Fern-9024' })).statusCode).toBe(403);
   });
 });
 
@@ -143,7 +143,7 @@ describe('mass assignment and privilege escalation', () => {
   it('sign-up ignores role and approval fields', async () => {
     const email = 'sneaky@nexus.test';
     const res = await client(env.app)('POST', '/api/auth/sign-up', {
-      name: 'Sneaky', employeeId: 'SN1', email, mobileNumber: '+91 98765 43210', password: 'sneaky-pass-123',
+      name: 'Sneaky', employeeId: 'SN1', email, mobileNumber: '+91 98765 43210', password: 'Amber-Quill-6602',
       role: 'ROOT', is_approved: true, isApproved: true, approved: true,
     });
     expect(res.statusCode).toBe(201);

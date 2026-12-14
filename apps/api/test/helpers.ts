@@ -105,7 +105,7 @@ let counter = 0;
 export async function signInAdmin(env: TestEnv, root: Call, name = 'Adam Admin'): Promise<{ call: Call; id: string; email: string }> {
   counter += 1;
   const email = `admin${counter}@nexus.test`;
-  const password = 'admin-password-123';
+  const password = 'Tidy-Lantern-4821';
   const signUp = await client(env.app)('POST', '/api/auth/sign-up', {
     name,
     employeeId: `A${counter}`,

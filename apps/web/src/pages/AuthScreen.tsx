@@ -188,7 +188,7 @@ export function AuthScreen({ onClose }: { onClose: () => void }) {
                 {fe('confirmPassword')}
               </div>
             </div>
-            <p className="text-[11px] font-bold text-slate-400">At least 10 characters.</p>
+            <p className="text-[11px] font-bold text-slate-400">At least 12 characters, and not a common password.</p>
             <div className="p-4 bg-amber-50 rounded-xl border border-amber-100 text-center">
               <p className="text-[10px] font-black uppercase text-amber-700 tracking-widest">New accounts are Admins and need a Root admin's approval.</p>
             </div>

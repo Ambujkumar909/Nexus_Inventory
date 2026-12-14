@@ -5,6 +5,8 @@ import { sql } from 'kysely';
 import type { Config } from './config';
 import type { Db } from './db/database';
 import { registerCsrfGuard } from './platform/csrf';
+import { ChangeSignal } from './platform/changes';
+import { postgresRateLimitStore } from './platform/rate-limit';
 import type { ModuleDeps } from './platform/deps';
 import { registerErrorHandler } from './platform/errors';
 import './platform/types';
@@ -45,7 +47,7 @@ export async function buildApp({ config, db, logger = true }: BuildOptions): Pro
   });
 
   await app.register(cookie);
-  await app.register(rateLimit, { global: false });
+  await app.register(rateLimit, { global: false, store: postgresRateLimitStore(db) });
   registerErrorHandler(app);
   registerCsrfGuard(app);
 
@@ -60,7 +62,17 @@ export async function buildApp({ config, db, logger = true }: BuildOptions): Pro
     return { ok: true };
   });
 
-  const deps: ModuleDeps = { db, config };
+  const changes = new ChangeSignal();
+  // This container's own writes count as changes at once, before the database's
+  // notification arrives, so a user always reads back what they just did.
+  // Sign-ins and the public form never change units, so they leave the cache alone.
+  app.addHook('onResponse', async (request, reply) => {
+    if (request.method === 'GET' || request.method === 'HEAD' || reply.statusCode >= 400) return;
+    const url = request.routeOptions.url ?? '';
+    if (url.startsWith('/api/auth/') || url.startsWith('/api/public/')) return;
+    changes.bump();
+  });
+  const deps: ModuleDeps = { db, config, changes };
   const guards = identityModule(app, deps);
   app.decorate('routeAccess', () =>
     routeTable.map(({ method, url, preHandler }) => ({
@@ -73,12 +85,12 @@ export async function buildApp({ config, db, logger = true }: BuildOptions): Pro
           : ('public' as const),
     })),
   );
-  assetsModule(app, deps, guards);
+  const assets = assetsModule(app, deps, guards);
   requestsModule(app, deps, guards);
   custodyModule(app, deps, guards);
   revisionsModule(app, deps, guards);
   importsModule(app, deps, guards);
-  reportingModule(app, deps, guards);
+  reportingModule(app, deps, guards, assets);
   eventsModule(app, deps, guards);
 
   return app;

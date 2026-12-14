@@ -11,6 +11,10 @@ export { ChangeHub } from './hub';
 export function eventsModule(app: FastifyInstance, deps: ModuleDeps, guards: Guards): ChangeHub {
   const hub = new ChangeHub(deps.config.DATABASE_URL, app.log);
   registerEventRoutes(app, deps, guards, hub);
+  deps.changes.isLive = () => hub.connected;
+  hub.subscribe((table) => {
+    if (table === 'assets' || table === '*') deps.changes.bump();
+  });
   app.addHook('onReady', () => hub.start());
   app.addHook('onClose', () => hub.stop());
   return hub;

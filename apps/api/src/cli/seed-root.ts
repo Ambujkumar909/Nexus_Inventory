@@ -9,7 +9,7 @@
 import { parseArgs } from 'node:util';
 import { emailSchema, mobileSchema, passwordSchema } from '@nexus/shared';
 import { migrate } from '../db/migrator';
-import { countRoots, upsertRoot } from '../modules/identity';
+import { countRoots, passwordProblem, upsertRoot } from '../modules/identity';
 import { ask, generatePassword, openDb } from './shared';
 
 const { values } = parseArgs({
@@ -42,7 +42,9 @@ if (!password) {
   password = generatePassword();
   generated = true;
 }
-if (!passwordSchema.safeParse(password).success) fail('The password must be at least 10 characters.');
+if (!passwordSchema.safeParse(password).success) fail('The password must be at least 12 characters.');
+const weak = passwordProblem(password, { email: email.data!, name, employeeId });
+if (weak) fail(weak);
 
 const { pool, db } = openDb();
 try {

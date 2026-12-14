@@ -63,15 +63,15 @@ describe('session lifetime', () => {
 describe('changing a password', () => {
   it('needs the current password, and signs out every other session', async () => {
     const { call: admin, email } = await signInAdmin(env, root, 'Pia Password');
-    const other = await freshSession(email, 'admin-password-123');
+    const other = await freshSession(email, 'Tidy-Lantern-4821');
 
     expect((await admin('POST', '/api/auth/password', { currentPassword: 'wrong-one', newPassword: 'brand-new-pass-1' })).statusCode).toBe(400);
-    expect((await admin('POST', '/api/auth/password', { currentPassword: 'admin-password-123', newPassword: 'short' })).statusCode).toBe(400);
-    expect((await admin('POST', '/api/auth/password', { currentPassword: 'admin-password-123', newPassword: 'brand-new-pass-1' })).statusCode).toBe(204);
+    expect((await admin('POST', '/api/auth/password', { currentPassword: 'Tidy-Lantern-4821', newPassword: 'short' })).statusCode).toBe(400);
+    expect((await admin('POST', '/api/auth/password', { currentPassword: 'Tidy-Lantern-4821', newPassword: 'brand-new-pass-1' })).statusCode).toBe(204);
 
     expect((await admin('GET', '/api/auth/me')).statusCode).toBe(200);
     expect((await other.call('GET', '/api/auth/me')).statusCode).toBe(401);
-    expect((await client(env.app)('POST', '/api/auth/sign-in', { email, password: 'admin-password-123' })).statusCode).toBe(401);
+    expect((await client(env.app)('POST', '/api/auth/sign-in', { email, password: 'Tidy-Lantern-4821' })).statusCode).toBe(401);
     expect((await client(env.app)('POST', '/api/auth/sign-in', { email, password: 'brand-new-pass-1' })).statusCode).toBe(200);
   });
 });
@@ -83,7 +83,7 @@ describe('command-line account tools', () => {
     expect(await countRoots(env.db)).toBe(before + 1);
 
     const { email } = await signInAdmin(env, root, 'Pro Moted');
-    const adminSession = await freshSession(email, 'admin-password-123');
+    const adminSession = await freshSession(email, 'Tidy-Lantern-4821');
     expect(await upsertRoot(env.db, { email, name: 'ignored', employeeId: 'ignored', password: 'promoted-pass-123' })).toBe('promoted');
     expect((await adminSession.call('GET', '/api/auth/me')).statusCode).toBe(401);
     const me = await (await freshSession(email, 'promoted-pass-123')).call('GET', '/api/auth/me');
@@ -92,7 +92,7 @@ describe('command-line account tools', () => {
 
   it('reset-password sets a new password and ends existing sessions; an unknown email changes nothing', async () => {
     const { email } = await signInAdmin(env, root, 'Res Et');
-    const s = await freshSession(email, 'admin-password-123');
+    const s = await freshSession(email, 'Tidy-Lantern-4821');
     expect(await setPassword(env.db, email.toUpperCase(), 'reset-pass-12345')).toBe(true);
     expect((await s.call('GET', '/api/auth/me')).statusCode).toBe(401);
     expect((await freshSession(email, 'reset-pass-12345')).cookie).toBeTruthy();

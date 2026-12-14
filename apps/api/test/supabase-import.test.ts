@@ -72,6 +72,10 @@ describe('one-time import from Supabase', () => {
     expect(revs).toEqual([{ status: 'STALE', new_values: { brand: 'Dell', specs: 'i7' } }]);
 
     expect(stdout).toMatch(/reset-password/);
+
+    // New requests are numbered after the highest imported one, so none can clash.
+    const seq = await env.pool.query<{ last_value: string }>('SELECT last_value FROM asset_request_seq');
+    expect(Number(seq.rows[0].last_value)).toBe(1004);
   });
 
   it('old passwords keep working', async () => {
@@ -88,7 +92,8 @@ describe('one-time import from Supabase', () => {
       category: 'Laptop',
       reason: 'After the move',
     });
-    expect(res.json().id).toBe('REQ-000001');
+    // Numbering carries on after the highest imported ID (REQ-1004).
+    expect(res.json().id).toBe('REQ-001005');
   });
 
   it('refuses to import twice', async () => {

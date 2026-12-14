@@ -91,7 +91,7 @@ export async function assign(db: Db, actor: Actor, requestId: string, assetId: s
     }
 
     await assets.markAssigned(trx, unit.id, req.employee_id);
-    await requests.markRequestAssigned(trx, req.id, unit.id, actor);
+    await requests.markRequestAssigned(trx, req.id, unit.id, actor, unit.category);
     return { notes };
   });
 }

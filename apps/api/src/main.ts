@@ -2,7 +2,9 @@ import { buildApp } from './app';
 import { loadConfig } from './config';
 import { createDb, createPool } from './db/database';
 import { migrate } from './db/migrator';
+import { foldAssetCounts } from './modules/assets';
 import { purgeExpiredSessions } from './modules/identity';
+import { purgeExpiredRateLimits } from './platform/rate-limit';
 
 async function main() {
   const config = loadConfig();
@@ -22,11 +24,17 @@ async function main() {
   const app = await buildApp({ config, db });
   const sweep = setInterval(() => {
     purgeExpiredSessions(db).catch((err) => app.log.warn({ err }, 'session cleanup failed'));
+    purgeExpiredRateLimits(db).catch((err) => app.log.warn({ err }, 'rate limit cleanup failed'));
   }, 60 * 60_000);
+  // Unit counts stay exact without this; folding only keeps the pending changes short.
+  const fold = setInterval(() => {
+    foldAssetCounts(db).catch((err) => app.log.warn({ err }, 'unit count folding failed'));
+  }, 5_000);
 
   const shutdown = async (signal: string) => {
     app.log.info(`${signal} received, shutting down`);
     clearInterval(sweep);
+    clearInterval(fold);
     await app.close();
     await db.destroy();
     process.exit(0);

@@ -138,7 +138,7 @@ export default function Queue({ onAssign }: { onAssign: (r: RequestRow) => void 
           </tbody>
         </table>
       </div>
-      {data && <Pagination page={page} pageSize={PAGE_SIZE} total={data.total} onPage={setPage} />}
+      {data && <Pagination page={page} pageSize={PAGE_SIZE} total={data.total} capped={data.capped} onPage={setPage} />}
       {viewing && <RequestDetails request={viewing} onClose={() => setViewing(null)} />}
     </div>
   );
