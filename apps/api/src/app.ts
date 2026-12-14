@@ -35,6 +35,15 @@ export async function buildApp({ config, db, logger = true }: BuildOptions): Pro
   app.decorateRequest('actor', null);
   app.decorateRequest('sessionId', null);
 
+  // Record every route and the guard it uses, so a test can check that no
+  // route is left unguarded by mistake (see test/security.test.ts).
+  const routeTable: { method: string; url: string; preHandler: unknown }[] = [];
+  app.addHook('onRoute', (r) => {
+    for (const method of [r.method].flat()) {
+      if (method !== 'HEAD') routeTable.push({ method, url: r.url, preHandler: r.preHandler });
+    }
+  });
+
   await app.register(cookie);
   await app.register(rateLimit, { global: false });
   registerErrorHandler(app);
@@ -53,6 +62,17 @@ export async function buildApp({ config, db, logger = true }: BuildOptions): Pro
 
   const deps: ModuleDeps = { db, config };
   const guards = identityModule(app, deps);
+  app.decorate('routeAccess', () =>
+    routeTable.map(({ method, url, preHandler }) => ({
+      method,
+      url,
+      access: [preHandler].flat().includes(guards.requireRoot)
+        ? ('root' as const)
+        : [preHandler].flat().includes(guards.requireUser)
+          ? ('user' as const)
+          : ('public' as const),
+    })),
+  );
   assetsModule(app, deps, guards);
   requestsModule(app, deps, guards);
   custodyModule(app, deps, guards);

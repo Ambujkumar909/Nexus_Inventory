@@ -1,6 +1,6 @@
 import type { FastifyError, FastifyInstance } from 'fastify';
 import { ZodError } from 'zod';
-import { PG, pgConstraint, pgErrorCode } from '../db/database';
+import { PG, isDatabaseUnavailable, pgConstraint, pgErrorCode } from '../db/database';
 
 /** An error the browser is meant to see, with a stable code and a plain message. */
 export class AppError extends Error {
@@ -55,6 +55,18 @@ export function registerErrorHandler(app: FastifyInstance) {
     if (code === PG.DEADLOCK_DETECTED || code === PG.SERIALIZATION_FAILURE) {
       request.log.warn({ err }, 'transaction lost a race after retries');
       return reply.status(409).send({ error: 'BUSY', message: 'Someone else changed this at the same moment. Please refresh and try again.' });
+    }
+    if (code === '22021' || code === '22P05') {
+      // Text the database cannot store (a NUL byte or invalid encoding). A last line of defence behind parse().
+      return reply.status(400).send({ error: 'VALIDATION', message: 'The input contains a character that cannot be saved.' });
+    }
+    if (code === PG.QUERY_CANCELED) {
+      request.log.warn({ err }, 'query ran past the statement time limit');
+      return reply.status(503).header('Retry-After', '5').send({ error: 'TIMEOUT', message: 'The server took too long to answer. Please try again in a moment.' });
+    }
+    if (isDatabaseUnavailable(err)) {
+      request.log.error({ err }, 'database unavailable');
+      return reply.status(503).header('Retry-After', '5').send({ error: 'UNAVAILABLE', message: 'The database is not reachable right now. Please try again in a moment.' });
     }
     const status = (err as FastifyError).statusCode;
     if (status && status >= 400 && status < 500) {

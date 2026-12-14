@@ -24,6 +24,10 @@ const schema = z.object({
   /** Turn off only in automated tests. */
   RATE_LIMIT_ENABLED: bool.default(true),
   DB_POOL_MAX: z.coerce.number().int().positive().default(10),
+  /** A request whose SQL runs longer than this is stopped with a 503, so it can't hold a connection forever. */
+  DB_STATEMENT_TIMEOUT_MS: z.coerce.number().int().nonnegative().default(30_000),
+  /** How long a request waits for a database connection before giving up with a 503. */
+  DB_CONNECT_TIMEOUT_MS: z.coerce.number().int().nonnegative().default(10_000),
 });
 
 export type Config = z.infer<typeof schema> & { COOKIE_SECURE: boolean };

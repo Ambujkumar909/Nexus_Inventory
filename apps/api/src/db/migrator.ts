@@ -26,6 +26,8 @@ export async function migrate(pool: pg.Pool, dir = defaultMigrationsDir(), log: 
   const files = (await readdir(dir)).filter((f) => /^\d{4}_[\w-]+\.sql$/.test(f)).sort();
   const client = await pool.connect();
   try {
+    // Migrations can build indexes on big tables: no statement time limit here.
+    await client.query('SET statement_timeout = 0');
     await client.query('SELECT pg_advisory_lock($1)', [LOCK_KEY]);
     await client.query(`CREATE TABLE IF NOT EXISTS schema_migrations (
       version text PRIMARY KEY,

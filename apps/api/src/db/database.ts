@@ -15,8 +15,40 @@ export type Db = Kysely<Database>;
 /** Either the root handle or a transaction: module functions accept both. */
 export type Executor = Kysely<Database> | Transaction<Database>;
 
-export function createPool(connectionString: string, max = 10): pg.Pool {
-  return new pg.Pool({ connectionString, max, application_name: 'nexus-api' });
+export interface PoolOptions {
+  max?: number;
+  /** Longest a single SQL statement may run, in ms. 0 means no limit (used by the command-line tools). */
+  statementTimeoutMs?: number;
+  /** Longest to wait for a free connection or a new one, in ms. */
+  connectTimeoutMs?: number;
+  /** Where to report a connection that broke while idle in the pool. */
+  onIdleError?: (err: Error) => void;
+}
+
+export function createPool(connectionString: string, options: PoolOptions = {}): pg.Pool {
+  const { max = 10, statementTimeoutMs = 0, connectTimeoutMs = 0, onIdleError } = options;
+  const pool = new pg.Pool({
+    connectionString,
+    max,
+    application_name: 'nexus-api',
+    connectionTimeoutMillis: connectTimeoutMs,
+    ...(statementTimeoutMs > 0 ? { statement_timeout: statementTimeoutMs, idle_in_transaction_session_timeout: statementTimeoutMs * 2 } : {}),
+  });
+  // An idle connection can break when the database restarts. pg reports that
+  // as an 'error' event on the pool; with no listener Node would crash the
+  // whole API. The pool drops the broken connection and opens a new one on
+  // the next query, so logging it is all that's needed.
+  pool.on('error', (err) => onIdleError?.(err));
+  return pool;
+}
+
+/** True when the error means the database is down, restarting or too slow, rather than a bad query. */
+export function isDatabaseUnavailable(err: unknown): boolean {
+  const code = pgErrorCode(err);
+  if (code && ['57P01', '57P02', '57P03', '08000', '08001', '08003', '08004', '08006', '53300'].includes(code)) return true;
+  if (code && ['ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'ENOTFOUND', 'EAI_AGAIN', 'EPIPE'].includes(code)) return true;
+  const message = err instanceof Error ? err.message : '';
+  return /timeout exceeded when trying to connect|Connection terminated|Client has encountered a connection error/i.test(message);
 }
 
 export function createDb(pool: pg.Pool): Db {
@@ -30,6 +62,7 @@ export const PG = {
   CHECK_VIOLATION: '23514',
   SERIALIZATION_FAILURE: '40001',
   DEADLOCK_DETECTED: '40P01',
+  QUERY_CANCELED: '57014',
 } as const;
 
 export function pgErrorCode(err: unknown): string | undefined {

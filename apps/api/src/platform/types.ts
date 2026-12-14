@@ -6,6 +6,10 @@ declare module 'fastify' {
     actor: Actor | null;
     sessionId: string | null;
   }
+  interface FastifyInstance {
+    /** Every route with the access it requires. Used by tests to find unguarded routes. */
+    routeAccess: () => { method: string; url: string; access: 'public' | 'user' | 'root' }[];
+  }
 }
 
 export {};

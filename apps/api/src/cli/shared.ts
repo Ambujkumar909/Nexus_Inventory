@@ -9,7 +9,7 @@ export function openDb() {
     console.error('Set DATABASE_URL first, for example postgres://nexus:password@localhost:5432/nexus');
     process.exit(1);
   }
-  const pool = createPool(url, 4);
+  const pool = createPool(url, { max: 4, onIdleError: (err) => console.warn(`Database connection dropped: ${err.message}`) });
   return { pool, db: createDb(pool) };
 }
 

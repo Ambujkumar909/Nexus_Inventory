@@ -46,7 +46,12 @@ export async function setup(overrides: Record<string, string> = {}): Promise<Tes
     LOG_LEVEL: 'silent',
     ...overrides,
   });
-  const pool = createPool(url, 10);
+  const pool = createPool(url, {
+    max: config.DB_POOL_MAX,
+    statementTimeoutMs: config.DB_STATEMENT_TIMEOUT_MS,
+    connectTimeoutMs: config.DB_CONNECT_TIMEOUT_MS,
+    onIdleError: () => {},
+  });
   await migrate(pool);
   const db = createDb(pool);
   const app = await buildApp({ config, db, logger: false });

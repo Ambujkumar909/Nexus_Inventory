@@ -46,6 +46,10 @@ export async function importCsv(db: Db, actor: Actor, csv: string): Promise<Impo
     const label = `${brand || 'Unknown'} ${model}`.trim();
     const reject = (reason: string) => rejected.push({ row: line, serial: serial || 'N/A', data: `${label} | Tag: ${serviceId || 'Unknown'}`, reason });
 
+    if (cells.some((c) => c.includes('\u0000'))) {
+      reject('The row contains a NUL character, which cannot be saved');
+      continue;
+    }
     if (cells.length < IMPORT_HEADERS.length) {
       reject(`Expected ${IMPORT_HEADERS.length} columns, found ${cells.length}`);
       continue;
