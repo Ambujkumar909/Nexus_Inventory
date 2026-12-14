@@ -116,6 +116,12 @@ describe('date properties', () => {
   });
 
   it('never throws on arbitrary text', () => {
-    fc.assert(fc.property(fc.string(), (s) => void parseFlexibleDate(s) && void isIsoDate(s)), { numRuns: 2000 });
+    fc.assert(
+      fc.property(fc.string(), (s) => {
+        parseFlexibleDate(s);
+        isIsoDate(s);
+      }),
+      { numRuns: 2000 },
+    );
   });
 });
