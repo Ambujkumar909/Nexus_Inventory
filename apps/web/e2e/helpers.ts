@@ -97,6 +97,9 @@ export async function openTab(page: Page, tab: string) {
   const menu = page.getByRole('button', { name: 'Open menu' });
   if (await menu.isVisible()) await menu.click();
   await page.getByTestId(`nav-${tab}`).filter({ visible: true }).first().click();
+  // The desktop sidebar widens while it has focus or the pointer, and then covers the left of the page.
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.mouse.move(1000, 650);
 }
 
 export async function confirmDialog(page: Page, opts: { text?: string; check?: boolean } = {}) {
@@ -105,4 +108,61 @@ export async function confirmDialog(page: Page, opts: { text?: string; check?: b
   if (opts.check) await dialog.getByRole('checkbox').check();
   await dialog.getByTestId('confirm-ok').click();
   await expect(dialog).toBeHidden();
+}
+
+/** Answers the confirm dialog with this title, when another dialog is already open under it. */
+export async function confirmNamed(page: Page, title: string, opts: { text?: string; check?: boolean } = {}) {
+  const dialog = page.getByRole('dialog', { name: title });
+  await expect(dialog).toBeVisible();
+  if (opts.text !== undefined) await dialog.locator('#confirm-input').fill(opts.text);
+  if (opts.check) await dialog.getByRole('checkbox').check();
+  await dialog.getByTestId('confirm-ok').click();
+  await expect(dialog).toBeHidden();
+}
+
+export type Employee = { id: string; employee_id: string; name: string; email: string };
+
+/** Adds a person to the employee directory, so they can sign in with an emailed link. */
+export async function addEmployee(api: Api, over: Partial<{ name: string; department: string }> = {}) {
+  const id = uid();
+  const { employee } = await api.ok<{ employee: Employee }>('post', '/api/employees', {
+    employeeId: `E-${id}`,
+    name: over.name ?? `Sam ${id}`,
+    email: `sam-${id.toLowerCase()}@example.test`,
+    department: over.department ?? 'Design',
+  });
+  return employee;
+}
+
+/**
+ * Mailpit catches every email the stack sends in the browser tests (docker-compose.e2e.yml).
+ * The API sends queued email every 5 seconds, so this waits up to 30 seconds.
+ */
+export const MAILPIT_URL = process.env.E2E_MAILPIT_URL ?? 'http://localhost:8025';
+
+export async function waitForEmail(to: string, subject: string): Promise<{ subject: string; text: string }> {
+  const ctx = await pwRequest.newContext({ baseURL: MAILPIT_URL });
+  try {
+    const deadline = Date.now() + 30_000;
+    while (Date.now() < deadline) {
+      const res = await ctx.get('/api/v1/search', { params: { query: `to:"${to}" subject:"${subject}"`, limit: 5 } });
+      expect(res.ok(), `mailpit search → ${res.status()}`).toBeTruthy();
+      const { messages } = (await res.json()) as { messages: { ID: string; Subject: string }[] };
+      if (messages.length) {
+        const msg = (await (await ctx.get(`/api/v1/message/${messages[0]!.ID}`)).json()) as { Subject: string; Text: string };
+        return { subject: msg.Subject, text: msg.Text };
+      }
+      await new Promise((r) => setTimeout(r, 500));
+    }
+    throw new Error(`No email to ${to} with subject "${subject}" within 30s`);
+  } finally {
+    await ctx.dispose();
+  }
+}
+
+/** The app link inside an email, made relative so the test opens it on its own base URL. */
+export function linkIn(text: string, path: '/#/employee' | '/#/reset-password') {
+  const m = text.match(new RegExp(`https?://[^\\s]+${path.replace(/[/#]/g, '\\$&')}\\?token=[A-Za-z0-9_-]+`));
+  expect(m, `no ${path} link in:\n${text}`).not.toBeNull();
+  return m![0].replace(/^https?:\/\/[^/]+/, '');
 }

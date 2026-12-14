@@ -115,8 +115,8 @@ test.describe('Root: request to return to scrap', () => {
     await expect(page.getByRole('dialog')).toContainText(/loan/i);
     await confirmDialog(page);
 
-    const { request } = await api.ok<{ request: { status: string } }>('get', `/api/reports/requests/${req.id}`);
-    expect(request.status).toBe('RETURNED');
+    // The dialog closes as soon as the scrap is sent, so wait for the server to record it.
+    await expect.poll(async () => (await api.ok<{ request: { status: string } }>('get', `/api/reports/requests/${req.id}`)).request.status).toBe('RETURNED');
     await api.dispose();
   });
 

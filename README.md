@@ -1,6 +1,6 @@
 # Nexus Inventory
 
-IT asset management: a register of laptops and other units, a public form where employees request one, and the workflow to approve, assign, return, repair and scrap units. Every change is kept in history.
+IT asset management: a register of laptops and other units, a public form where employees request one, and the workflow to approve, assign, return, repair and scrap units. Every change is kept in an append-only audit log, employees get email about their requests, and offboarding collects every unit before someone leaves.
 
 It runs as three containers on any machine with Docker: the web app (nginx), the API (Node.js) and PostgreSQL. Nothing depends on Supabase or any other hosted service.
 
@@ -24,8 +24,21 @@ The database is not published to the host. Migrations run when the API starts, u
 | Who | Can do |
 | --- | --- |
 | Anyone (no sign-in) | Submit a request. Track it with the request ID **and** their employee ID. |
-| Admin | See inventory, requests and loans. Assign units, accept returns, send units for repair and finish repairs. Propose edits to a unit. |
-| Root | Everything an Admin can, plus: approve or reject requests, add, import and scrap units, review proposed edits, and manage users and roles. |
+| Employee (emailed link) | Sign in with a one-time link sent to their work email (no password). See their own requests, send new ones, edit a pending one and cancel one before a unit is handed over. Only people in the employee directory get a link. |
+| Admin | See inventory, requests, loans, the employee directory and offboarding checklists. Assign units, accept returns (one at a time or in bulk), send units for repair and finish repairs. Propose edits to a unit. |
+| Root | Everything an Admin can, plus: approve or reject requests (also in bulk), add, import and scrap units (also in bulk), link accessories to units, review proposed edits, manage the employee directory, run offboarding, read the audit log and the email list, and manage users and roles. |
+
+With `REQUIRE_EMPLOYEE_SIGN_IN=true` the anonymous form is closed and every request comes from a signed-in employee. Requests from a signed-in employee are marked **Verified** in the queue.
+
+## Features added for day-to-day work
+
+- **Audit log** (Root, "Audit Log"): every insert, update and delete on units, requests, edits, accounts, employees and offboardings is written by database triggers into `audit_events`, with who did it (admin, employee, the public form or the system), when and what changed. The table is append-only: updates and deletes on it are refused by the database. Each unit's profile shows its own timeline from the same log.
+- **Employee directory** (Root edits, Admin reads): add people one by one or import a CSV (`Employee ID, Name, Email, Department`). Marking someone as left signs them out.
+- **Offboarding**: start it for a person and their pending and approved requests close, and nothing new can be requested, approved or handed to them (checked in the database). The checklist lists every unit and accessory still out; take each return or mark it lost (the unit is scrapped with the reason). It completes only when nothing is out, and the person is then marked as left.
+- **Accessories**: link a charger, dock, mouse and so on to a laptop, PC, iMac or phone. They go out and come back with it, a linked accessory can't be handed out on its own, and scrapping a unit unlinks its accessories.
+- **Bulk actions**: tick up to 100 rows to approve requests, accept returns (optionally into repair) or scrap units. Each row succeeds or fails on its own and the result says which; bulk scrap skips units that are out on loan.
+- **Email**: employees get an email when their request is approved, rejected, handed over or returned, and a reminder before a loan is due (`REMINDER_DAYS_BEFORE`). Email goes through an outbox table, so nothing is lost if the mail server is down: it is retried with backoff, and a Root can see every email and send a failed one again. Sign-in and password links are wiped from the table once sent.
+- **Password reset by email** for admins: "Forgot password?" on the sign-in page sends a link that works once, for 30 minutes. Setting a new password signs out every session.
 
 New accounts sign up and wait for a Root to approve them. A suspended user is signed out at once. These are defaults chosen for this rebuild; the PR lists them so they can be changed.
 
@@ -44,6 +57,11 @@ apps/api       Fastify API
     imports    CSV import
     reporting  dashboard, lists, history, exports (read-only)
     events     live updates (Postgres LISTEN/NOTIFY → server-sent events)
+    audit      the audit log, read-only                   (audit_events, written by triggers)
+    notifications  outgoing email through an outbox         (email_outbox)
+    employees  directory, emailed sign-in links, the employee's own requests  (employees, employee_sessions, employee_sign_in_tokens)
+    offboarding  checklists and the request gate          (offboardings)
+    bulk       many approvals, returns or scraps in one call, each in its own transaction
   migrations/  numbered SQL files, applied in order and recorded
 apps/web       React app; talks only to /api
 packages/shared  types, validation schemas, CSV parser shared by both
@@ -65,7 +83,8 @@ load/          k6 load and stress tests, bulk seed data, data-rule checks
 - **Sessions**: random 256-bit tokens, stored only as SHA-256 hashes. The cookie is `HttpOnly`, `SameSite=Strict`, and with `COOKIE_SECURE=true` it is named `__Host-nexus_session`, which browsers only accept over HTTPS from this exact host. Sessions slide for 12 hours of use and end after 7 days at most; each account keeps its 10 newest sessions, so an 11th sign-in signs out the oldest one (scripts should reuse one session). Suspending a user ends their sessions at once, and a role change applies from their next request.
 - **CSRF**: every state-changing request must carry `X-Requested-With`, which browsers can't add cross-site without a CORS preflight the API refuses.
 - **Logs**: sign-ins, refused sign-ins (with the reason and IP), password changes, role changes, approvals, suspensions and removals are logged as `auth.*` events, without emails or passwords.
-- Not included yet: a second sign-in step (TOTP) for Root accounts, and password reset by email (a Root resets passwords with `reset-password.js`). HSTS belongs on the HTTPS proxy in front of the app.
+- **Emailed links** (employee sign-in, password reset): 256-bit random tokens stored only as hashes, usable once, valid for 15 and 30 minutes. Asking for one answers the same whether or not the email is known. The links are never written to the logs.
+- Not included yet: a second sign-in step (TOTP) for Root accounts. HSTS belongs on the HTTPS proxy in front of the app.
 
 ## Moving data from Supabase (one time)
 
@@ -85,12 +104,27 @@ Users keep their Supabase passwords; they are upgraded to Argon2id at the next s
 docker compose run --rm api node dist/cli/reset-password.js --email someone@company.com
 ```
 
+## Email
+
+By default (`MAIL_TRANSPORT=log`) nothing is sent: each email is written to the API log without its links. To send real email, set in `.env`:
+
+```bash
+MAIL_TRANSPORT=smtp
+SMTP_URL=smtps://user:password@smtp.example.com:465
+MAIL_FROM="Nexus IT <it@example.com>"
+APP_BASE_URL=https://assets.example.com     # links in emails point here
+```
+
+`NOTIFY_EMPLOYEES=false` turns off the request emails; sign-in and reset links still go out.
+
 ## Backups
 
 ```bash
-docker compose exec db pg_dump -U nexus -Fc nexus > nexus-$(date +%F).dump
-docker compose exec -T db pg_restore -U nexus -d nexus --clean < nexus-YYYY-MM-DD.dump
+scripts/backup.sh                                   # writes backups/nexus-<time>.dump, checks it, keeps the newest 14
+scripts/restore.sh backups/nexus-<time>.dump --yes  # replaces the database
 ```
+
+The backup runs while the app is in use. Run it daily from cron, for example `15 2 * * * cd /opt/nexus && scripts/backup.sh >> backups/backup.log 2>&1`, and copy the files to another machine. The restore first saves the current database to `backups/before-restore-*.dump`, stops the API, restores into a new database and swaps it in only if that worked, then starts the API again.
 
 ## Development
 
@@ -114,7 +148,13 @@ npm run test:coverage
 
 API tests run against a real PostgreSQL: each test file creates and drops its own database. Set `TEST_DATABASE_URL` to a superuser connection (default `postgres://nexus:nexus@localhost:5432/postgres`).
 
-Browser tests (Playwright) run against a running stack. Set `RATE_LIMIT_ENABLED=false` and `COOKIE_SECURE=false` in `.env` first, start the stack and seed the Root, then:
+Browser tests (Playwright) run against a running stack. Set `RATE_LIMIT_ENABLED=false` and `COOKIE_SECURE=false` in `.env` first, start the stack with the mail catcher the email tests read from, and seed the Root:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.e2e.yml up -d --build --wait
+```
+
+Then:
 
 ```bash
 E2E_BASE_URL=http://localhost:8080 ROOT_EMAIL=... ROOT_PASSWORD=... npm run e2e
@@ -139,7 +179,7 @@ docker run --rm --network host -v "$PWD/load:/load" \
 docker compose exec -T db psql -U nexus -d nexus < load/invariants.sql   # every line should end in 0
 ```
 
-`PROFILE=breakpoint` ramps the request rate until it breaks, `PROFILE=soak` holds a load for a long run, and `CHAOS=1` tolerates the 502/503 answers expected while you restart the database or the API during the run. Every run fires the same change from several sessions at once and fails if two of them win. `invariants.sql` checks 19 data rules, such as one open loan per unit and unit counts matching a full recount.
+`PROFILE=breakpoint` ramps the request rate until it breaks, `PROFILE=soak` holds a load for a long run, and `CHAOS=1` tolerates the 502/503 answers expected while you restart the database or the API during the run. Every run fires the same change from several sessions at once and fails if two of them win. `invariants.sql` checks 29 data rules, such as one open loan per unit and unit counts matching a full recount.
 
 The migrations that add indexes (0004, 0005) briefly block writes to the requests table while they build: about 20 seconds with a million requests. Run them in a quiet moment.
 

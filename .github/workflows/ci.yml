@@ -42,6 +42,8 @@ jobs:
       E2E_BASE_URL: http://localhost:8080
       E2E_ROOT_EMAIL: root@example.test
       E2E_ROOT_PASSWORD: Copper-Kettle-4096
+      # Adds a local mail catcher, so the browser tests can open the emails the app sends.
+      COMPOSE_FILE: docker-compose.yml:docker-compose.e2e.yml
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -63,6 +65,24 @@ jobs:
           docker run --rm --network host -v "$PWD/load:/load" \
             -e BASE_URL="$E2E_BASE_URL" -e ROOT_EMAIL="$E2E_ROOT_EMAIL" -e ROOT_PASSWORD="$E2E_ROOT_PASSWORD" \
             grafana/k6 run /load/k6.js
+      - name: Data rules hold after the tests
+        run: |
+          docker compose exec -T db psql -U nexus -d nexus -At -F '|' < load/invariants.sql \
+            | awk -F'|' '{ print } $2 != 0 { bad = 1 } END { exit bad }'
+      - name: Backup and restore drill
+        run: |
+          q() { docker compose exec -T db psql -U nexus -d nexus -Atc "$1"; }
+          before=$(q "select count(*) || '/' || (select count(*) from asset_requests) from assets")
+          scripts/backup.sh
+          # Change data after the backup; the restore must bring back the backed-up state.
+          q "update assets set specs = 'changed after the backup'"
+          scripts/restore.sh "$(ls -t backups/nexus-*.dump | head -n 1)" --yes
+          after=$(q "select count(*) || '/' || (select count(*) from asset_requests) from assets")
+          changed=$(q "select count(*) from assets where specs = 'changed after the backup'")
+          echo "units/requests before: $before, after: $after, changed rows left: $changed"
+          test "$before" = "$after" && test "$changed" = 0
+          docker compose up -d --wait api
+          curl -fsS http://localhost:8080/api/health
       - if: failure()
         run: docker compose logs --no-color > compose.log
       - if: failure()

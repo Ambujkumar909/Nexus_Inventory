@@ -1,0 +1,21 @@
+# Only for the browser tests: a local mail catcher, so tests can open the emails the
+# app sends (sign-in links, password resets) without any real mail server.
+#   docker compose -f docker-compose.yml -f docker-compose.e2e.yml up -d --build --wait
+# Mailpit keeps every message in memory and sends nothing out.
+services:
+  mailpit:
+    image: axllent/mailpit:v1.21
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "true"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "true"
+    ports:
+      - "127.0.0.1:8025:8025"
+
+  api:
+    depends_on:
+      mailpit:
+        condition: service_started
+    environment:
+      MAIL_TRANSPORT: smtp
+      SMTP_URL: smtp://mailpit:1025
+      MAIL_FROM: Nexus IT <no-reply@example.test>
