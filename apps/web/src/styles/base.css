@@ -6,7 +6,7 @@
 @layer base {
   body {
     @apply bg-[#FDFBF7] text-slate-900 antialiased;
-    font-family: 'Inter', sans-serif;
+    font-family: 'Geist', 'Inter', system-ui, sans-serif;
   }
 }
 

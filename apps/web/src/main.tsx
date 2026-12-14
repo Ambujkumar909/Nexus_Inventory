@@ -1,16 +1,23 @@
-
-import React from 'react';
-import ReactDOM from 'react-dom/client';
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
 import App from './App';
+import { SessionProvider } from './state/session';
+import { ConfirmProvider } from './ui/Confirm';
+import { ToastProvider } from './ui/Toast';
+import './styles/base.css';
+import './styles/theme.css';
 
 const rootElement = document.getElementById('root');
-if (!rootElement) {
-  throw new Error("Could not find root element to mount to");
-}
+if (!rootElement) throw new Error('Could not find the root element to mount to');
 
-const root = ReactDOM.createRoot(rootElement);
-root.render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>
+createRoot(rootElement).render(
+  <StrictMode>
+    <ToastProvider>
+      <ConfirmProvider>
+        <SessionProvider>
+          <App />
+        </SessionProvider>
+      </ConfirmProvider>
+    </ToastProvider>
+  </StrictMode>,
 );

@@ -1,34 +1,26 @@
-import React, { useState, useEffect } from 'react';
-import type { User } from '../types';
-import { UserRole } from '../types';
-import { Icons } from '../constants';
+import { useState, type ReactNode } from 'react';
+import { UserRole, type UserDto } from '@nexus/shared/browser';
+import { Icons } from '../ui/icons';
+import { useTheme } from './useTheme';
+
+export type Tab = 'dashboard' | 'inventory' | 'requests' | 'loans' | 'history' | 'scrap' | 'revisions' | 'users';
 
 interface LayoutProps {
-  user: User;
+  user: UserDto;
   onLogout: () => void;
-  children: React.ReactNode;
-  activeTab: string;
-  setActiveTab: (tab: string) => void;
+  onChangePassword: () => void;
+  children: ReactNode;
+  activeTab: Tab;
+  setActiveTab: (tab: Tab) => void;
 }
 
-const Layout: React.FC<LayoutProps> = ({
-  user,
-  onLogout,
-  children,
-  activeTab,
-  setActiveTab,
-}) => {
+const Layout = ({ user, onLogout, onChangePassword, children, activeTab, setActiveTab }: LayoutProps) => {
   const isRoot = user.role === UserRole.ROOT;
   const isAdmin = user.role === UserRole.ADMIN || isRoot;
-  const [isDark, setIsDark] = useState(false);
+  const [isDark, setIsDark] = useTheme();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  useEffect(() => {
-    document.body.classList.toggle('dark', isDark);
-    return () => { document.body.classList.remove('dark'); };
-  }, [isDark]);
-
-  const navItems = [
+  const navItems: { id: Tab; label: string; icon: typeof Icons.Laptop; visible: boolean }[] = [
     { id: 'dashboard', label: 'Dashboard', icon: Icons.Clipboard, visible: true },
     { id: 'inventory', label: 'Asset Hub', icon: Icons.Laptop, visible: isAdmin },
     { id: 'requests', label: 'Deployment Queue', icon: Icons.Clipboard, visible: isAdmin },
@@ -146,6 +138,10 @@ const Layout: React.FC<LayoutProps> = ({
             return (
               <button
                 key={item.id}
+                type="button"
+                data-testid={`nav-${item.id}`}
+                title={item.label}
+                aria-current={isActive ? 'page' : undefined}
                 onClick={() => setActiveTab(item.id)}
                 className={`w-full flex items-center h-12 transition-colors duration-200 relative ${isActive ? activeCls : idleCls}`}
               >
@@ -184,7 +180,19 @@ const Layout: React.FC<LayoutProps> = ({
               </p>
             </div>
             <button
+              type="button"
+              onClick={onChangePassword}
+              aria-label="Change password"
+              title="Change password"
+              className={`p-2 hover:text-slate-900 ${isDark ? 'text-slate-500 hover:text-white' : 'text-slate-300'}`}
+            >
+              <Icons.Key className="w-5 h-5" />
+            </button>
+            <button
+              type="button"
               onClick={onLogout}
+              aria-label="Sign out"
+              title="Sign out"
               className={`p-2 hover:text-rose-500 ${isDark ? 'text-slate-500' : 'text-slate-300'}`}
             >
               <Icons.LogOut className="w-5 h-5" />
@@ -337,6 +345,15 @@ const Layout: React.FC<LayoutProps> = ({
                   <p className={`text-[10px] font-bold uppercase tracking-wider ${subtleText}`}>{user.role}</p>
                 </div>
                 <button
+                  type="button"
+                  onClick={() => { onChangePassword(); setMobileMenuOpen(false); }}
+                  aria-label="Change password"
+                  className={`p-2 rounded-lg ${isDark ? 'text-slate-400' : 'text-slate-500'}`}
+                >
+                  <Icons.Key className="w-5 h-5" />
+                </button>
+                <button
+                  type="button"
                   onClick={() => { onLogout(); setMobileMenuOpen(false); }}
                   aria-label="Log out"
                   className={`p-2 rounded-lg hover:text-rose-500 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}
