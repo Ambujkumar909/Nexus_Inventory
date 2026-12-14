@@ -17,6 +17,7 @@ const OWNED_TABLES: Record<string, string[]> = {
   imports: [],
   events: [],
   reporting: [],
+  audit: ['audit_events'],
 };
 /** Modules that may read (never write) any table: the read side. */
 const READS_ANY = new Set(['reporting']);

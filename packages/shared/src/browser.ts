@@ -4,3 +4,4 @@ export * from './enums';
 export * from './models';
 export * from './dates';
 export type { Page, AssetStatusFilter, RequestView, AssetSummary, RequestRow, RevisionRow, AssetFacet, Dashboard, AssetProfile } from './queries';
+export * from './audit-text';

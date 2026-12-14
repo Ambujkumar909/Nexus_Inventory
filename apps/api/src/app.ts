@@ -4,6 +4,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import { sql } from 'kysely';
 import type { Config } from './config';
 import type { Db } from './db/database';
+import { runWithActor } from './platform/context';
 import { registerCsrfGuard } from './platform/csrf';
 import { ChangeSignal } from './platform/changes';
 import { postgresRateLimitStore } from './platform/rate-limit';
@@ -11,6 +12,7 @@ import type { ModuleDeps } from './platform/deps';
 import { registerErrorHandler } from './platform/errors';
 import './platform/types';
 import { assetsModule } from './modules/assets';
+import { auditModule } from './modules/audit';
 import { custodyModule } from './modules/custody';
 import { eventsModule } from './modules/events';
 import { identityModule } from './modules/identity';
@@ -35,6 +37,12 @@ export async function buildApp({ config, db, logger = true }: BuildOptions): Pro
   });
 
   app.decorateRequest('actor', null);
+
+  // Every request runs in its own context, so database writes made while
+  // handling it are tagged with who made them (see platform/context.ts).
+  app.addHook('onRequest', (request, _reply, done) => {
+    runWithActor({ t: 'public', ip: request.ip }, done, request.method !== 'GET' && request.method !== 'HEAD');
+  });
   app.decorateRequest('sessionId', null);
 
   // Record every route and the guard it uses, so a test can check that no
@@ -92,6 +100,7 @@ export async function buildApp({ config, db, logger = true }: BuildOptions): Pro
   importsModule(app, deps, guards);
   reportingModule(app, deps, guards, assets);
   eventsModule(app, deps, guards);
+  auditModule(app, deps, guards);
 
   return app;
 }

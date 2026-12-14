@@ -1,5 +1,6 @@
 import { Kysely, PostgresDialect, type Transaction } from 'kysely';
 import pg from 'pg';
+import { actorSetting } from '../platform/context';
 import type { Database } from './schema';
 
 // Return dates as 'YYYY-MM-DD' and timestamps as ISO strings, never JS Dates.
@@ -51,8 +52,38 @@ export function isDatabaseUnavailable(err: unknown): boolean {
   return /timeout exceeded when trying to connect|Connection terminated|Client has encountered a connection error/i.test(message);
 }
 
+const ACTOR = Symbol('nexus.actor');
+type TaggedClient = pg.PoolClient & { [ACTOR]?: string };
+
+/**
+ * Tags the connection with who is acting, as the session setting nexus.actor,
+ * before Kysely uses it. The audit triggers (migration 0008) read it, so every
+ * row they record says who made the change. The setting is only sent when it
+ * differs from what the connection already carries. A connection used by a
+ * background job is reset to no actor, so a job never inherits a request's.
+ */
+async function tagConnection(client: TaggedClient): Promise<void> {
+  const value = actorSetting();
+  if (value === null || (client[ACTOR] ?? '') === value) return;
+  await client.query("SELECT set_config('nexus.actor', $1, false)", [value]);
+  client[ACTOR] = value;
+}
+
 export function createDb(pool: pg.Pool): Db {
-  return new Kysely<Database>({ dialect: new PostgresDialect({ pool }) });
+  const tagging = {
+    connect: async () => {
+      const client = (await pool.connect()) as TaggedClient;
+      try {
+        await tagConnection(client);
+      } catch (err) {
+        client.release(err as Error);
+        throw err;
+      }
+      return client;
+    },
+    end: () => pool.end(),
+  };
+  return new Kysely<Database>({ dialect: new PostgresDialect({ pool: tagging as unknown as pg.Pool }) });
 }
 
 /** Postgres error codes the API turns into friendly messages. */

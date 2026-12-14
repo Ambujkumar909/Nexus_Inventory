@@ -1,5 +1,7 @@
 import type { ColumnType, Generated } from 'kysely';
 import type {
+  AuditAction,
+  AuditActorType,
   AssetCategory,
   AssetStatus,
   RequestStatus,
@@ -114,10 +116,26 @@ export interface AssetRevisionsTable {
   rejection_reason: string | null;
 }
 
+export interface AuditEventsTable {
+  id: ColumnType<string, never, never>;
+  at: ColumnType<string, never, never>;
+  actor_type: ColumnType<AuditActorType, never, never>;
+  actor_id: ColumnType<string | null, never, never>;
+  actor_name: ColumnType<string | null, never, never>;
+  ip: ColumnType<string | null, never, never>;
+  action: ColumnType<AuditAction, never, never>;
+  entity_type: ColumnType<string, never, never>;
+  entity_id: ColumnType<string, never, never>;
+  before: ColumnType<Record<string, unknown> | null, never, never>;
+  after: ColumnType<Record<string, unknown> | null, never, never>;
+}
+
 export interface Database {
   users: UsersTable;
   sessions: SessionsTable;
   assets: AssetsTable;
   asset_requests: AssetRequestsTable;
   asset_revisions: AssetRevisionsTable;
+  /** Written only by database triggers (migration 0008); append-only. */
+  audit_events: AuditEventsTable;
 }

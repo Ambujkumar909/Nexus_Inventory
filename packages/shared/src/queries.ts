@@ -186,3 +186,6 @@ export interface AssetProfile {
   /** Every loan of this unit, newest first. */
   loans: AssetRequestDto[];
 }
+
+/** Building blocks for list queries in other files (audit log, employees, offboarding). */
+export const listQueryParts = { paging, optionalText, optionalDate, optionalEnum, checkRange };

@@ -2,6 +2,7 @@ import type { FastifyReply, FastifyRequest, preHandlerAsyncHookHandler } from 'f
 import { UserRole } from '@nexus/shared';
 import type { Config } from '../../config';
 import type { Db } from '../../db/database';
+import { setActor } from '../../platform/context';
 import { forbidden, unauthorized } from '../../platform/errors';
 import { sessionCookieName, findSession } from './sessions';
 
@@ -26,6 +27,7 @@ export function createGuards(db: Db, config: Config): Guards {
       throw unauthorized('Your session has ended. Please sign in again.');
     }
     request.actor = { id: session.userId, name: session.name, role: session.role };
+    setActor({ t: 'user', id: session.userId, n: session.name });
     request.sessionId = session.sessionId;
   }
 
