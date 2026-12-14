@@ -5,7 +5,7 @@ import { useSession } from '../state/session';
 import { Icons } from '../ui/icons';
 import { inputClass, labelClass } from '../ui/styles';
 
-type Mode = 'signin' | 'signup';
+type Mode = 'signin' | 'signup' | 'forgot';
 
 function PasswordInput({ id, value, onChange, autoComplete }: { id: string; value: string; onChange: (v: string) => void; autoComplete: string }) {
   const [show, setShow] = useState(false);
@@ -57,6 +57,22 @@ export function AuthScreen({ onClose }: { onClose: () => void }) {
     }
   }
 
+  async function doForgot(e: FormEvent) {
+    e.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      const r = await auth.requestPasswordReset(login.email);
+      setSuccess(r.message);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not send the email. Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function doSignUp(e: FormEvent) {
     e.preventDefault();
     if (busy) return;
@@ -99,7 +115,7 @@ export function AuthScreen({ onClose }: { onClose: () => void }) {
           <div className="w-20 h-20 bg-[#2C2C2C] rounded-[28px] flex items-center justify-center mx-auto mb-6 text-white shadow-2xl rotate-3">
             <Icons.Users className="w-10 h-10" />
           </div>
-          <h2 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">{mode === 'signin' ? 'System Auth' : 'Admin Application'}</h2>
+          <h2 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">{mode === 'signin' ? 'System Auth' : mode === 'forgot' ? 'Reset Password' : 'Admin Application'}</h2>
         </div>
 
         {notice && mode === 'signin' && (
@@ -132,9 +148,30 @@ export function AuthScreen({ onClose }: { onClose: () => void }) {
               {busy ? 'Signing in…' : 'Authorize Access'}
             </button>
             <p className="text-center text-[11px] text-slate-400 font-bold">
+              <button type="button" onClick={() => switchMode('forgot')} className="text-slate-900 underline">
+                Forgot password?
+              </button>
+            </p>
+            <p className="text-center text-[11px] text-slate-400 font-bold">
               Missing access?{' '}
               <button type="button" onClick={() => switchMode('signup')} className="text-slate-900 underline">
                 Apply for Admin Role
+              </button>
+            </p>
+          </form>
+        ) : mode === 'forgot' ? (
+          <form onSubmit={doForgot} className="space-y-6">
+            <p className="text-xs font-bold text-slate-500">Enter the email you sign in with. If it has an approved account, we send a link to set a new password. It works once, for 30 minutes.</p>
+            <div>
+              <label className={labelClass} htmlFor="fp-email">User Email</label>
+              <input id="fp-email" type="email" required autoComplete="username" maxLength={254} className={inputClass} value={login.email} onChange={(e) => setLogin({ ...login, email: e.target.value })} />
+            </div>
+            <button type="submit" disabled={busy} className="w-full py-5 bg-[#2C2C2C] text-white font-black rounded-[28px] shadow-2xl hover:bg-black transition-all uppercase text-sm tracking-widest disabled:opacity-60">
+              {busy ? 'Sending…' : 'Email me a link'}
+            </button>
+            <p className="text-center text-[11px] text-slate-400 font-bold">
+              <button type="button" onClick={() => switchMode('signin')} className="text-slate-900 underline">
+                Back to sign in
               </button>
             </p>
           </form>

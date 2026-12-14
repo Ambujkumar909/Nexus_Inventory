@@ -3,7 +3,7 @@ import { UserRole, type UserDto } from '@nexus/shared/browser';
 import { Icons } from '../ui/icons';
 import { useTheme } from './useTheme';
 
-export type Tab = 'dashboard' | 'inventory' | 'requests' | 'loans' | 'history' | 'scrap' | 'revisions' | 'users';
+export type Tab = 'dashboard' | 'inventory' | 'requests' | 'loans' | 'history' | 'scrap' | 'employees' | 'offboarding' | 'revisions' | 'users' | 'activity';
 
 interface LayoutProps {
   user: UserDto;
@@ -27,8 +27,11 @@ const Layout = ({ user, onLogout, onChangePassword, children, activeTab, setActi
     { id: 'loans', label: 'Active Loans', icon: Icons.History, visible: isAdmin },
     { id: 'history', label: 'History Ledger', icon: Icons.History, visible: isAdmin },
     { id: 'scrap', label: 'Scrap Ledger', icon: Icons.Trash, visible: isAdmin },
+    { id: 'employees', label: 'Employees', icon: Icons.Users, visible: isAdmin },
+    { id: 'offboarding', label: 'Offboarding', icon: Icons.Return, visible: isAdmin },
     { id: 'revisions', label: 'Revision Queue', icon: Icons.History, visible: isRoot },
-    { id: 'users', label: 'Identity Access', icon: Icons.Users, visible: isRoot },
+    { id: 'users', label: 'Identity Access', icon: Icons.Key, visible: isRoot },
+    { id: 'activity', label: 'Audit Log', icon: Icons.Eye, visible: isRoot },
   ];
 
   const rootBg = isDark

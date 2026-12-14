@@ -5,6 +5,9 @@ import type {
   RequestType,
   RevisionStatus,
   UserRole,
+  EmployeeStatus,
+  OffboardingStatus,
+  EmailStatus,
 } from './enums';
 
 /** A signed-in operator (Admin or Root). */
@@ -133,4 +136,89 @@ export interface ApiErrorBody {
   error: string;
   message: string;
   details?: unknown;
+}
+
+// ---- Employees, offboarding, email and bulk results (shapes the API sends).
+
+export interface EmployeeDto {
+  id: string;
+  employee_id: string;
+  name: string;
+  email: string;
+  department: string | null;
+  status: EmployeeStatus;
+  left_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface EmployeeImportReport {
+  added: number;
+  updated: number;
+  skipped: { line: number; reason: string }[];
+}
+
+/** A request as its own employee sees it in the portal. */
+export interface EmployeeRequestView {
+  id: string;
+  type: RequestType;
+  category: AssetCategory | null;
+  reason: string;
+  status: RequestStatus;
+  requested_at: string;
+  return_date: string | null;
+  replacement_service_id: string | null;
+  rejection_reason: string | null;
+  assigned_at: string | null;
+  actual_return_date: string | null;
+  unit: { brand: string; model: string; service_id: string; category: string } | null;
+}
+
+export interface EmployeeMe {
+  employee: { name: string; employeeId: string; email: string };
+  requests: EmployeeRequestView[];
+  limits: { maxOpen: number };
+}
+
+export interface OffboardingDto {
+  id: string;
+  employee_id: string;
+  employee_name: string;
+  last_day: string | null;
+  note: string | null;
+  status: OffboardingStatus;
+  started_by_name: string | null;
+  started_at: string;
+  closed_by_name: string | null;
+  closed_at: string | null;
+  open_items?: number;
+}
+
+export interface OffboardingItem {
+  request_id: string;
+  state: 'OUT' | 'RETURNED' | 'LOST';
+  assigned_at: string | null;
+  returned_at: string | null;
+  return_note: string | null;
+  unit: { id: string; brand: string; model: string; category: string; service_id: string; serial_number: string; status: string } | null;
+  accessories: { id: string; category: string; service_id: string; status: string }[];
+}
+
+export interface EmailRow {
+  id: string;
+  kind: string;
+  to_address: string;
+  subject: string;
+  status: EmailStatus;
+  attempts: number;
+  last_error: string | null;
+  created_at: string;
+  sent_at: string | null;
+  next_attempt_at: string;
+}
+
+export interface BulkResult {
+  results: { id: string; ok: boolean; message?: string; notes?: string[] }[];
+  done: number;
+  failed: number;
 }

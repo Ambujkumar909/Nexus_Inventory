@@ -3,6 +3,7 @@ import { ASSET_CATEGORIES, RequestType, localToday, type AssetCategory, type Tra
 import { ApiError } from '../api/client';
 import { publicApi } from '../api/endpoints';
 import { formatDay } from '../lib/format';
+import { goHash } from '../state/useHash';
 import { StatusBadge } from '../ui/bits';
 import { Icons } from '../ui/icons';
 import { inputClass, labelClass } from '../ui/styles';
@@ -95,9 +96,14 @@ export function PublicPortal({ onAdmin }: { onAdmin: () => void }) {
               <p className="text-slate-400 text-xs font-bold uppercase tracking-[0.3em] mt-1">Resource Planning</p>
             </div>
           </div>
-          <button type="button" onClick={onAdmin} className="px-6 md:px-10 py-4 bg-white border border-[#EAE3D5] rounded-full text-slate-600 text-sm font-black hover:shadow-xl transition-all">
-            Admin Gateway
-          </button>
+          <div className="flex flex-wrap justify-end gap-3">
+            <button type="button" onClick={() => goHash('/employee')} className="px-6 md:px-8 py-4 bg-[#2C2C2C] text-white rounded-full text-sm font-black hover:shadow-xl transition-all">
+              My Requests
+            </button>
+            <button type="button" onClick={onAdmin} className="px-6 md:px-10 py-4 bg-white border border-[#EAE3D5] rounded-full text-slate-600 text-sm font-black hover:shadow-xl transition-all">
+              Admin Gateway
+            </button>
+          </div>
         </header>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-20 items-start">

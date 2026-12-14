@@ -1,12 +1,15 @@
 import { useMemo, useState } from 'react';
 import { ASSET_CATEGORIES, RequestStatus, RequestType, type RequestRow } from '@nexus/shared/browser';
-import { requests } from '../api/endpoints';
+import { bulk, requests } from '../api/endpoints';
+import { BulkBar, SelectBox } from '../ui/bulk';
+import { useBulkRunner, useSelection } from '../state/useSelection';
+import { useConfirm } from '../ui/Confirm';
 import { useSession } from '../state/session';
 import { useLiveVersion } from '../state/live';
 import { useDebounced, useFilters, usePaged } from '../state/usePaged';
 import { AssetLabel, EmptyRow, FilterBar, FilterSelect, ListError, LoadingBar, PageHeader, Pagination, SearchBox, StatusBadge } from '../ui/bits';
 import { Icons } from '../ui/icons';
-import { tableWrap, theadClass } from '../ui/styles';
+import { tableWrap, theadClass, bulkButton } from '../ui/styles';
 import { RequestDetails } from './RequestDetails';
 import { useRequestActions } from './useActions';
 
@@ -26,6 +29,19 @@ export default function Queue({ onAssign }: { onAssign: (r: RequestRow) => void 
   const [viewing, setViewing] = useState<RequestRow | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const actions = useRequestActions();
+  const confirm = useConfirm();
+  const runBulk = useBulkRunner();
+  // Root can approve many pending requests at once.
+  const pendingIds = useMemo(() => (isRoot ? (data?.items ?? []).filter((r) => r.status === RequestStatus.PENDING).map((r) => r.id) : []), [data, isRoot]);
+  const sel = useSelection(pendingIds);
+  const approveSelected = async () => {
+    const ok = await confirm({ title: 'Approve requests', message: `Approve ${sel.ids.length} pending request${sel.ids.length === 1 ? '' : 's'}?`, confirmLabel: 'Approve all' });
+    if (!ok) return;
+    if (await runBulk(() => bulk.approve(sel.ids), 'Approved')) {
+      sel.clear();
+      reload();
+    }
+  };
 
   const act = async (id: string, fn: () => Promise<boolean>) => {
     setBusy(id);
@@ -47,14 +63,19 @@ export default function Queue({ onAssign }: { onAssign: (r: RequestRow) => void 
           allLabel="All Statuses"
           value={filters.status}
           onChange={(v) => set('status', v)}
-          options={[RequestStatus.PENDING, RequestStatus.APPROVED, RequestStatus.ASSIGNED, RequestStatus.REJECTED].map((s) => ({ value: s, label: s[0] + s.slice(1).toLowerCase() }))}
+          options={[RequestStatus.PENDING, RequestStatus.APPROVED, RequestStatus.ASSIGNED, RequestStatus.REJECTED, RequestStatus.CANCELLED].map((s) => ({ value: s, label: s[0] + s.slice(1).toLowerCase() }))}
         />
         <FilterSelect label="Type" allLabel="All Types" value={filters.type} onChange={(v) => set('type', v)} options={[RequestType.PERMANENT, RequestType.TEMPORARY, RequestType.REPLACEMENT]} />
         <label className="flex items-center gap-2 px-4 py-3 text-xs font-bold text-slate-600 cursor-pointer select-none">
           <input type="checkbox" checked={filters.includeRejected} onChange={(e) => set('includeRejected', e.target.checked)} className="w-4 h-4 accent-[#2C2C2C]" />
-          Show rejected
+          Show rejected and cancelled
         </label>
       </FilterBar>
+      <BulkBar count={sel.ids.length} onClear={sel.clear}>
+        <button type="button" className={bulkButton} onClick={() => void approveSelected()}>
+          Approve selected
+        </button>
+      </BulkBar>
 
       <LoadingBar show={loading} />
       {error && <ListError message={error} onRetry={reload} />}
@@ -63,6 +84,11 @@ export default function Queue({ onAssign }: { onAssign: (r: RequestRow) => void 
         <table className="w-full text-left mobile-stack-table">
           <thead className={theadClass}>
             <tr>
+              {isRoot && (
+                <th className="pl-4 py-3 w-8">
+                  <SelectBox label="Select all pending on this page" checked={sel.allOn} disabled={pendingIds.length === 0} onChange={sel.toggleAll} />
+                </th>
+              )}
               <th className="px-4 py-3">Applicant</th>
               <th className="px-4 py-3">Type</th>
               <th className="px-4 py-3">Assigned Unit</th>
@@ -72,12 +98,24 @@ export default function Queue({ onAssign }: { onAssign: (r: RequestRow) => void 
           </thead>
           <tbody className="divide-y divide-[#EAE3D5]">
             {data && data.items.length === 0 ? (
-              <EmptyRow colSpan={5} text="Queue Clear or No Matches" />
+              <EmptyRow colSpan={isRoot ? 6 : 5} text="Queue Clear or No Matches" />
             ) : (
               data?.items.map((r) => (
                 <tr key={r.id} className="hover:bg-slate-50 transition-colors" data-testid="queue-row">
+                  {isRoot && (
+                    <td data-label="Select" className="pl-4 py-3">
+                      {r.status === RequestStatus.PENDING && <SelectBox label={`Select ${r.id}`} checked={sel.picked.has(r.id)} onChange={() => sel.toggle(r.id)} />}
+                    </td>
+                  )}
                   <td data-label="Applicant" className="px-4 py-3">
-                    <p className="font-bold text-xs text-slate-900">{r.employee_name}</p>
+                    <p className="font-bold text-xs text-slate-900">
+                      {r.employee_name}
+                      {r.verified && (
+                        <span className="ml-2 align-middle inline-block px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-[8px] font-black uppercase tracking-widest text-emerald-700" title="Sent by the employee after signing in with their work email">
+                          Verified
+                        </span>
+                      )}
+                    </p>
                     <p className="text-[9px] text-slate-400 font-mono mt-0.5">
                       {r.id} · {r.employee_id}
                     </p>

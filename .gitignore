@@ -26,3 +26,6 @@ npm-debug.log*
 playwright-report
 test-results
 apps/web/e2e/.auth
+
+# Database backups (scripts/backup.sh)
+backups

@@ -42,6 +42,16 @@ services:
       DB_POOL_MAX: ${DB_POOL_MAX:-10}
       # Leave on. Only the browser tests turn it off, since they send many requests from one address.
       RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
+      APP_TIME_ZONE: ${APP_TIME_ZONE:-Asia/Kolkata}
+      # The address people open the app at; links in emails point here.
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8080}
+      # log (default) writes each email to the API log and sends nothing. smtp sends through SMTP_URL.
+      MAIL_TRANSPORT: ${MAIL_TRANSPORT:-log}
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-Nexus IT <no-reply@localhost>}
+      NOTIFY_EMPLOYEES: ${NOTIFY_EMPLOYEES:-true}
+      REMINDER_DAYS_BEFORE: ${REMINDER_DAYS_BEFORE:-2}
+      REQUIRE_EMPLOYEE_SIGN_IN: ${REQUIRE_EMPLOYEE_SIGN_IN:-false}
 
   web:
     build:

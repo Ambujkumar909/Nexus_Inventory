@@ -3,7 +3,10 @@ import { type RequestRow } from '@nexus/shared/browser';
 import Layout, { type Tab } from './layout/Layout';
 import { AuthScreen } from './pages/AuthScreen';
 import { ChangePassword } from './pages/ChangePassword';
+import { EmployeePortal } from './pages/EmployeePortal';
 import { PublicPortal } from './pages/PublicPortal';
+import { ResetPassword } from './pages/ResetPassword';
+import { useHashRoute } from './state/useHash';
 import { LiveProvider } from './state/live';
 import { useSession } from './state/session';
 import { LoadingBar } from './ui/bits';
@@ -18,6 +21,9 @@ const History = lazy(() => import('./pages/History'));
 const Scrap = lazy(() => import('./pages/Scrap'));
 const Revisions = lazy(() => import('./pages/Revisions'));
 const Users = lazy(() => import('./pages/Users'));
+const Employees = lazy(() => import('./pages/Employees'));
+const Offboarding = lazy(() => import('./pages/Offboarding'));
+const Activity = lazy(() => import('./pages/Activity'));
 
 function FullScreen({ children }: { children: ReactNode }) {
   return <div className="min-h-screen flex flex-col items-center justify-center bg-[#FDFBF7] p-8 text-center">{children}</div>;
@@ -32,7 +38,7 @@ function SignedIn() {
 
   if (!user) return null;
   // A Root-only page is never shown to an Admin, even if the tab was set earlier.
-  const current: Tab = !isRoot && (tab === 'revisions' || tab === 'users') ? 'dashboard' : tab;
+  const current: Tab = !isRoot && (tab === 'revisions' || tab === 'users' || tab === 'activity') ? 'dashboard' : tab;
 
   const goTab = (t: Tab) => {
     // Leaving the registry ends an assignment in progress (issue M2).
@@ -70,7 +76,10 @@ function SignedIn() {
           {current === 'history' && <History />}
           {current === 'scrap' && <Scrap />}
           {current === 'revisions' && isRoot && <Revisions />}
+          {current === 'employees' && <Employees />}
+          {current === 'offboarding' && <Offboarding />}
           {current === 'users' && isRoot && <Users />}
+          {current === 'activity' && isRoot && <Activity />}
         </Suspense>
       </Layout>
       {changingPassword && <ChangePassword onClose={() => setChangingPassword(false)} />}
@@ -81,6 +90,11 @@ function SignedIn() {
 export default function App() {
   const { user, checking, bootError, retry, notice } = useSession();
   const [showAuth, setShowAuth] = useState(false);
+  const route = useHashRoute();
+
+  // Links from emails open these screens whoever is signed in; the secret is in the fragment.
+  if (route.path === '/reset-password') return <ResetPassword token={route.params.get('token') ?? ''} />;
+  if (route.path === '/employee') return <EmployeePortal token={route.params.get('token')} />;
 
   if (checking) {
     return (

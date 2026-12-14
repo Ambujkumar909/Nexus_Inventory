@@ -14,3 +14,4 @@ export const dangerButton =
 export const card = 'bg-white rounded-[32px] border border-[#EAE3D5] shadow-sm';
 export const tableWrap = 'bg-white rounded-2xl border border-[#EAE3D5] overflow-hidden shadow-sm mobile-stack-table-wrapper';
 export const theadClass = 'bg-[#F9F6F0] text-[10px] font-black text-slate-400 uppercase tracking-widest';
+export const bulkButton = 'px-3 py-1.5 bg-white text-slate-900 rounded-lg text-[10px] font-black uppercase tracking-widest hover:bg-slate-100 disabled:opacity-40';

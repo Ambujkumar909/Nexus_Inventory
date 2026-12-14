@@ -14,6 +14,9 @@ const BADGE: Record<string, string> = {
   [RequestStatus.RETURNED]: 'bg-slate-50 text-slate-700 border-slate-200',
   [AssetStatus.MAINTENANCE]: 'bg-amber-50 text-amber-700 border-amber-200',
   [RevisionStatus.STALE]: 'bg-slate-100 text-slate-600 border-slate-300',
+  [RequestStatus.CANCELLED]: 'bg-slate-50 text-slate-500 border-slate-200',
+  OPEN: 'bg-amber-50 text-amber-700 border-amber-200',
+  COMPLETED: 'bg-emerald-50 text-emerald-700 border-emerald-200',
 };
 const LABEL: Record<string, string> = { [AssetStatus.MAINTENANCE]: 'In repair', [RevisionStatus.STALE]: 'Out of date' };
 

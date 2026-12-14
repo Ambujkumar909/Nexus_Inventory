@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { AssetCategory, AssetStatus, ASSET_CATEGORIES, type AssetDto, type AssetFacet, type ImportReport, type RequestRow } from '@nexus/shared/browser';
 import { ApiError } from '../../api/client';
-import { assets, requests } from '../../api/endpoints';
+import { assets, bulk, requests } from '../../api/endpoints';
+import { BulkBar, SelectBox } from '../../ui/bulk';
+import { useBulkRunner, useSelection } from '../../state/useSelection';
 import { brandsFor } from '../../lib/analytics';
 import { downloadText, toCsv } from '../../lib/csv';
 import { ageTone, formatDay } from '../../lib/format';
@@ -11,7 +13,7 @@ import { useDebounced, useFilters, usePaged } from '../../state/usePaged';
 import { DateRange, EmptyRow, FilterBar, FilterSelect, ListError, LoadingBar, PageHeader, Pagination, SearchBox, StatusBadge } from '../../ui/bits';
 import { useConfirm } from '../../ui/Confirm';
 import { Icons } from '../../ui/icons';
-import { primaryButton, secondaryButton, selectClass, theadClass } from '../../ui/styles';
+import { primaryButton, secondaryButton, selectClass, theadClass, bulkButton } from '../../ui/styles';
 import { useToast } from '../../ui/Toast';
 import { useAssetActions, useRunner } from '../useActions';
 import { AddAssetModal, EditAssetModal } from './AssetForms';
@@ -90,6 +92,27 @@ export default function Inventory({ assigning, onAssigned, onCancelAssign }: { a
   );
   const query = useMemo(() => ({ ...base, page, pageSize: PAGE_SIZE }), [base, page]);
   const { data, loading, error, reload } = usePaged(assets.list, query, version);
+  // Root can scrap many units on the shelf or in repair at once. Units out on loan are left out.
+  const scrappable = useMemo(
+    () => (isRoot && !assigning ? (data?.items ?? []).filter((a) => a.status === AssetStatus.AVAILABLE || a.status === AssetStatus.MAINTENANCE).map((a) => a.id) : []),
+    [data, isRoot, assigning],
+  );
+  const sel = useSelection(scrappable);
+  const runBulk = useBulkRunner();
+  const scrapSelected = async () => {
+    const ok = await confirm({
+      title: 'Scrap units',
+      danger: true,
+      confirmLabel: 'Scrap all',
+      message: `Scrap ${sel.ids.length} unit${sel.ids.length === 1 ? '' : 's'}? This can't be undone.`,
+      input: { label: 'Reason (optional)', multiline: true },
+    });
+    if (!ok) return;
+    if (await runBulk(() => bulk.scrap(sel.ids, ok.text || undefined), 'Scrapped')) {
+      sel.clear();
+      reload();
+    }
+  };
 
   useEffect(() => {
     assets.facets().then((f) => setFacets(f.facets), () => setFacets([]));
@@ -261,6 +284,11 @@ export default function Inventory({ assigning, onAssigned, onCancelAssign }: { a
         </select>
       </FilterBar>
       {badRange && <p className="text-xs font-bold text-rose-600 px-2">The start date is after the end date, so the date filter is off.</p>}
+      <BulkBar count={sel.ids.length} onClear={sel.clear}>
+        <button type="button" className={bulkButton} onClick={() => void scrapSelected()}>
+          Scrap selected
+        </button>
+      </BulkBar>
       <LoadingBar show={loading} />
       {error && <ListError message={error} onRetry={reload} />}
 
@@ -293,6 +321,11 @@ export default function Inventory({ assigning, onAssigned, onCancelAssign }: { a
                 data?.items.map((a) => (
                   <tr key={a.id} className="transition-colors hover:bg-slate-50/80" data-testid="asset-row">
                     <td data-label="Asset Identity" className={`px-6 py-4 border-l-[6px] ${ageTone(a.purchase_date)}`} title={a.purchase_date ? `Purchased ${formatDay(a.purchase_date)}` : 'Purchase date not recorded'}>
+                      {scrappable.includes(a.id) && (
+                        <span className="mr-2 align-middle">
+                          <SelectBox label={`Select ${a.service_id}`} checked={sel.picked.has(a.id)} onChange={() => sel.toggle(a.id)} />
+                        </span>
+                      )}
                       <span className="bg-white border border-slate-200 text-slate-500 px-2 py-0.5 rounded text-[8px] font-black uppercase mb-1 inline-block shadow-sm">{a.category}</span>
                       <p className="font-black text-slate-700">
                         {a.brand} {a.model}

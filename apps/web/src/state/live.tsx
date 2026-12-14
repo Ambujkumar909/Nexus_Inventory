@@ -1,16 +1,18 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 
-export type LiveTable = 'assets' | 'asset_requests' | 'asset_revisions' | 'users';
+export type LiveTable = 'assets' | 'asset_requests' | 'asset_revisions' | 'users' | 'employees' | 'offboardings';
+const ALL_TABLES: LiveTable[] = ['assets', 'asset_requests', 'asset_revisions', 'users', 'employees', 'offboardings'];
+const zero = (): Versions => ({ assets: 0, asset_requests: 0, asset_revisions: 0, users: 0, employees: 0, offboardings: 0 });
 type Versions = Record<LiveTable, number>;
 
-const LiveContext = createContext<Versions>({ assets: 0, asset_requests: 0, asset_revisions: 0, users: 0 });
+const LiveContext = createContext<Versions>(zero());
 
 /**
  * Listens to the server's change stream and bumps a counter per table, so
  * any list showing that table reloads itself. Replaces Supabase realtime.
  */
 export function LiveProvider({ children, onSignedOut }: { children: ReactNode; onSignedOut: (reason: string) => void }) {
-  const [versions, setVersions] = useState<Versions>({ assets: 0, asset_requests: 0, asset_revisions: 0, users: 0 });
+  const [versions, setVersions] = useState<Versions>(zero);
   const signedOut = useRef(onSignedOut);
   useEffect(() => {
     signedOut.current = onSignedOut;
@@ -42,14 +44,14 @@ export function LiveProvider({ children, onSignedOut }: { children: ReactNode; o
     source = new EventSource('/api/events', { withCredentials: true });
     source.addEventListener('ready', () => {
       // After a reconnect, anything may have changed while we were away.
-      if (readyOnce) bump(['assets', 'asset_requests', 'asset_revisions', 'users']);
+      if (readyOnce) bump(ALL_TABLES);
       readyOnce = true;
     });
     source.addEventListener('change', (e) => {
       try {
         const { table } = JSON.parse((e as MessageEvent).data) as { table: string };
-        if (table === '*') bump(['assets', 'asset_requests', 'asset_revisions', 'users']);
-        else if (table === 'assets' || table === 'asset_requests' || table === 'asset_revisions' || table === 'users') bump([table]);
+        if (table === '*') bump(ALL_TABLES);
+        else if ((ALL_TABLES as string[]).includes(table)) bump([table as LiveTable]);
       } catch {
         /* ignore a malformed event */
       }

@@ -118,12 +118,14 @@ function filteredRequests(db: Executor, f: Omit<RequestListQuery, 'page' | 'page
   let q = needsUnit ? requestBase(db) : (db.selectFrom('asset_requests as r') as unknown as Joined);
   switch (f.view) {
     case 'queue':
-      // Rejected requests stay out of the way unless asked for (issue L6). Listed
-      // statuses, not "<>", so Postgres can use the queue's partial index.
+      // Rejected and cancelled requests stay out of the way unless asked for (issue L6).
+      // Listed statuses, not "<>", so Postgres can use the queue's partial index.
       q = q.where(
         'r.status',
         'in',
-        f.includeRejected || f.status === RequestStatus.REJECTED ? [...QUEUE_STATUSES, RequestStatus.REJECTED] : QUEUE_STATUSES,
+        f.includeRejected || f.status === RequestStatus.REJECTED || f.status === RequestStatus.CANCELLED
+          ? [...QUEUE_STATUSES, RequestStatus.REJECTED, RequestStatus.CANCELLED]
+          : QUEUE_STATUSES,
       );
       break;
     case 'loans':
