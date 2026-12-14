@@ -29,8 +29,13 @@ export class Api {
     return api;
   }
 
-  static root() {
-    return Api.signedIn(ROOT_EMAIL, ROOT_PASSWORD);
+  /**
+   * Uses the Root session that global setup signed in through the form. Signing in
+   * again for every test would push that session out: each account keeps only its
+   * 10 newest sessions, so the browser tests would be signed out part-way through.
+   */
+  static async root() {
+    return new Api(await pwRequest.newContext({ baseURL: BASE_URL, storageState: STATE.root, extraHTTPHeaders: { 'x-requested-with': 'nexus' } }));
   }
 
   async ok<T>(method: 'get' | 'post' | 'patch' | 'delete', url: string, data?: unknown): Promise<T> {
