@@ -63,6 +63,8 @@ export async function migrate(pool: pg.Pool, dir = defaultMigrationsDir(), log: 
     return { applied, skipped: files.length - applied.length };
   } finally {
     await client.query('SELECT pg_advisory_unlock($1)', [LOCK_KEY]).catch(() => {});
-    client.release();
+    // The connection goes back to the API's pool: give it back its time limit.
+    const reset = await client.query('RESET statement_timeout').then(() => true, () => false);
+    client.release(!reset);
   }
 }

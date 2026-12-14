@@ -382,6 +382,8 @@ export async function dashboard(db: Executor, tz: string, unitCounts: Snapshot<A
   };
 }
 
+const TIMELINE_LIMIT = 500;
+
 /**
  * Everything that happened to one unit, newest first, from the audit log: the
  * unit's own changes, every request it was handed out on (from submission to
@@ -390,24 +392,25 @@ export async function dashboard(db: Executor, tz: string, unitCounts: Snapshot<A
 export async function assetTimeline(db: Executor, assetId: string): Promise<AuditEventDto[] | undefined> {
   const exists = await db.selectFrom('assets').select('id').where('id', '=', assetId).executeTakeFirst();
   if (!exists) return undefined;
-  const rows = await db
-    .selectFrom('audit_events as e')
-    .select(['e.id', 'e.at', 'e.actor_type', 'e.actor_id', 'e.actor_name', 'e.action', 'e.entity_type', 'e.entity_id', 'e.before', 'e.after'])
-    .where((eb) =>
-      eb.or([
-        eb.and([eb('e.entity_type', '=', 'assets'), eb('e.entity_id', '=', assetId)]),
-        eb.and([
-          eb('e.entity_type', '=', 'asset_requests'),
-          eb('e.entity_id', 'in', eb.selectFrom('asset_requests').select('id').where('assigned_asset_id', '=', assetId)),
-        ]),
-        eb.and([
-          eb('e.entity_type', '=', 'asset_revisions'),
-          eb('e.entity_id', 'in', eb.selectFrom('asset_revisions').select(sql<string>`id::text`.as('id')).where('asset_id', '=', assetId)),
-        ]),
-      ]),
-    )
-    .orderBy('e.id', 'desc')
-    .limit(500)
-    .execute();
-  return rows as AuditEventDto[];
+  // Three separate lookups on (entity_type, entity_id), merged here. One query
+  // with OR made Postgres walk the whole log newest first, which timed out on a
+  // large log (about a second idle, 30 s under load, for 1.4 million events).
+  const newest = (q: ReturnType<typeof events>) => q.orderBy('e.id', 'desc').limit(TIMELINE_LIMIT).execute();
+  const events = () =>
+    db.selectFrom('audit_events as e').select(['e.id', 'e.at', 'e.actor_type', 'e.actor_id', 'e.actor_name', 'e.action', 'e.entity_type', 'e.entity_id', 'e.before', 'e.after']);
+  const groups = await Promise.all([
+    newest(events().where('e.entity_type', '=', 'assets').where('e.entity_id', '=', assetId)),
+    newest(
+      events()
+        .where('e.entity_type', '=', 'asset_requests')
+        .where('e.entity_id', 'in', db.selectFrom('asset_requests').select('id').where('assigned_asset_id', '=', assetId)),
+    ),
+    newest(
+      events()
+        .where('e.entity_type', '=', 'asset_revisions')
+        .where('e.entity_id', 'in', db.selectFrom('asset_revisions').select(sql<string>`id::text`.as('id')).where('asset_id', '=', assetId)),
+    ),
+  ]);
+  const rows = groups.flat().sort((a, b) => (BigInt(b.id) > BigInt(a.id) ? 1 : BigInt(b.id) < BigInt(a.id) ? -1 : 0));
+  return rows.slice(0, TIMELINE_LIMIT) as AuditEventDto[];
 }

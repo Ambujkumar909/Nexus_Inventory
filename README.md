@@ -181,6 +181,14 @@ docker compose exec -T db psql -U nexus -d nexus < load/invariants.sql   # every
 
 `PROFILE=breakpoint` ramps the request rate until it breaks, `PROFILE=soak` holds a load for a long run, and `CHAOS=1` tolerates the 502/503 answers expected while you restart the database or the API during the run. Every run fires the same change from several sessions at once and fails if two of them win. `invariants.sql` checks 30 data rules, such as one open loan per unit and unit counts matching a full recount.
 
+The newer features (bulk actions, employee sign-in links, offboarding, accessories and the audit log) have their own scenario. It needs Mailpit for the sign-in emails and fails on any 5xx answer or on two sessions both winning the same change:
+
+```bash
+docker run --rm --network host -v "$PWD/load:/load" \
+  -e BASE_URL=http://localhost:8080 -e MAILPIT_URL=http://localhost:8025 -e USERS=200 -e DURATION=3m \
+  grafana/k6 run /load/features.js
+```
+
 The migrations that add indexes (0004, 0005) briefly block writes to the requests table while they build: about 20 seconds with a million requests. Run them in a quiet moment.
 
 CI (`.github/workflows/ci.yml`) runs all of the above on every push and pull request, apart from the stress test.

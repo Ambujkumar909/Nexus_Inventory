@@ -75,20 +75,26 @@ export async function drainOutbox(db: Db, mailer: Mailer, batch = 20, leaseMs = 
   result.expired = Number(expired.numUpdatedRows);
 
   const claimed = await db.transaction().execute(async (trx) => {
-    const due = await trx
-      .selectFrom('email_outbox')
-      .select('id')
-      .where((eb) =>
-        eb.or([
-          eb.and([eb('status', '=', 'QUEUED'), eb('next_attempt_at', '<=', sql<string>`now()`)]),
-          eb.and([eb('status', '=', 'SENDING'), eb('lease_until', '<=', sql<string>`now()`)]),
-        ]),
-      )
-      .orderBy('next_attempt_at')
-      .limit(batch)
-      .forUpdate()
-      .skipLocked()
-      .execute();
+    const dueQuery = (urgent: boolean, limit: number) =>
+      trx
+        .selectFrom('email_outbox')
+        .select('id')
+        .where((eb) =>
+          eb.or([
+            eb.and([eb('status', '=', 'QUEUED'), eb('next_attempt_at', '<=', sql<string>`now()`)]),
+            eb.and([eb('status', '=', 'SENDING'), eb('lease_until', '<=', sql<string>`now()`)]),
+          ]),
+        )
+        .where('expires_at', urgent ? 'is not' : 'is', null)
+        .orderBy('next_attempt_at')
+        .limit(limit)
+        .forUpdate()
+        .skipLocked()
+        .execute();
+    // Emails that stop working (sign-in links, password resets) go first, so a
+    // backlog of status emails can't hold one until it has expired.
+    const urgent = await dueQuery(true, batch);
+    const due = urgent.length < batch ? [...urgent, ...(await dueQuery(false, batch - urgent.length))] : urgent;
     if (due.length === 0) return [];
     return trx
       .updateTable('email_outbox')
