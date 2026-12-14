@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { Api, ROOT_EMAIL, STATE, openTab, confirmDialog, uid } from './helpers';
+import { Api, ROOT_EMAIL, ROOT_PASSWORD, STATE, openTab, confirmDialog, uid } from './helpers';
 
 async function openSignIn(page: import('@playwright/test').Page) {
   await page.goto('/');
@@ -74,7 +74,8 @@ test.describe('sign-in and accounts', () => {
   });
 
   test('sign out returns to the request portal and ends the session', async ({ browser }) => {
-    const api = await Api.root();
+    // Its own session: signing out the shared Root session would sign out every other test.
+    const api = await Api.signedIn(ROOT_EMAIL, ROOT_PASSWORD);
     const ctx = await browser.newContext({ storageState: await api.ctx.storageState() });
     const page = await ctx.newPage();
     await page.goto('/');
