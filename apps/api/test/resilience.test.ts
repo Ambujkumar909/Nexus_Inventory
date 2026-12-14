@@ -23,13 +23,27 @@ describe('live updates survive a lost database connection', () => {
 
     // Cut the listener's connection the way a database restart would.
     await env.pool.query(`select pg_terminate_backend(pid) from pg_stat_activity where application_name = 'nexus-api-listen' and datname = current_database()`);
-    await vi.waitFor(() => expect(vi.getTimerCount()).toBeGreaterThan(0), { timeout: 5_000 });
+    // Wait for the hub's own retry timer (not any timer the driver may set).
+    await vi.waitFor(() => expect(hub['retryTimer']).not.toBeNull(), { timeout: 5_000 });
     await vi.advanceTimersByTimeAsync(2_000);
     vi.useRealTimers();
     await vi.waitFor(() => expect(seen).toContain('*'), { timeout: 5_000 });
 
     await root('POST', '/api/assets', { brand: 'B', model: 'M', category: 'Laptop', serialNumber: 'RS-1', serviceId: 'RT-1', purchaseDate: '2024-01-01' });
     await vi.waitFor(() => expect(seen).toContain('assets'), { timeout: 5_000 });
+    await hub.stop();
+  });
+
+  it('reconnects when the connection closes without an error', async () => {
+    const hub = new ChangeHub(env.url, pino({ level: 'silent' }));
+    const seen: string[] = [];
+    hub.subscribe((t) => seen.push(t));
+    await hub.start();
+    seen.length = 0;
+    const first = hub['client'];
+    await first!.end(); // a clean close, as if the server ended the session
+    await vi.waitFor(() => expect(seen).toContain('*'), { timeout: 5_000 });
+    expect(hub['client']).not.toBe(first);
     await hub.stop();
   });
 

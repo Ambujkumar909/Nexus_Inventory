@@ -47,6 +47,14 @@ export class ChangeHub {
       this.log.warn({ err }, 'change listener lost its connection; reconnecting');
       this.scheduleReconnect();
     });
+    // A connection can also close without an error event (for example when the
+    // server ends it cleanly). Reconnect then too, unless we closed it ourselves.
+    client.on('end', () => {
+      if (client === this.client) {
+        this.log.warn('change listener connection closed; reconnecting');
+        this.scheduleReconnect();
+      }
+    });
     try {
       await client.connect();
       await client.query('LISTEN nexus_changes');
