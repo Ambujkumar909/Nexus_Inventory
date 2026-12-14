@@ -61,6 +61,23 @@ describe('H7: CSV import', () => {
     expect(res.json().message).toMatch(/header row/);
   });
 
+  it('a unit stays findable when its text has letters JavaScript and Postgres case differently', async () => {
+    // U+10570 is an upper-case letter from Unicode 14. JavaScript lower-cases it;
+    // Postgres on Alpine (musl) keeps it. Found by the CSV import fuzz test.
+    const tag = '\u{10570}TAG-UNI';
+    const brand = '\u{10570}rand';
+    const csv = [HEADER, `${brand},Model,Laptop,i5,UNI-SERIAL-1,${tag},2024-01-01`].join('\n');
+    const first = (await root('POST', '/api/assets/import', { csv })).json().report;
+    expect(first.successCount).toBe(1);
+    const found = (await root('GET', `/api/assets?q=${encodeURIComponent(tag)}`)).json();
+    expect(found.items.map((a: { service_id: string }) => a.service_id)).toEqual([tag]);
+    const byBrand = (await root('GET', `/api/assets?brand=${encodeURIComponent(brand)}`)).json();
+    expect(byBrand.items.length).toBe(1);
+    const again = (await root('POST', '/api/assets/import', { csv })).json().report;
+    expect(again.successCount).toBe(0);
+    expect(again.rejected[0].reason).toBe('Serial number already in inventory');
+  });
+
   it('is Root only', async () => {
     const { call: admin } = await signInAdmin(env, root);
     expect((await admin('POST', '/api/assets/import', { csv: `${HEADER}\n` })).statusCode).toBe(403);

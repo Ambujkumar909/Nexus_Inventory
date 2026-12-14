@@ -13,7 +13,7 @@ import type { Executor } from '../../db/database';
 import type { Database } from '../../db/schema';
 import type { Actor } from '../../platform/actor';
 import { cappedCount } from '../../platform/paging';
-import { dayAfter, likeContains, specToken } from '../../platform/search';
+import { dayAfter, likeContains, lowered, specContains, specToken } from '../../platform/search';
 
 /** The columns the browser sees. Internal *_by_id columns stay on the server. */
 export const ASSET_COLUMNS = [
@@ -44,14 +44,14 @@ function filtered(db: Executor, f: Omit<AssetListQuery, 'page' | 'pageSize' | 's
   let q = db.selectFrom('assets') as AssetQuery;
   if (f.q) q = q.where('search_text', 'like', likeContains(f.q));
   if (f.category) q = q.where('category', '=', f.category);
-  if (f.brand) q = q.where(sql`lower(brand)`, '=', f.brand.toLowerCase());
+  if (f.brand) q = q.where(sql`lower(brand)`, '=', lowered(f.brand));
   if (f.status === 'IN_SERVICE') q = q.where('status', '<>', AssetStatus.SCRAP);
   else if (f.status) q = q.where('status', '=', f.status);
   // RAM and storage match one spec item exactly; CPU and screen match part of one.
   if (f.ram) q = q.where('spec_tokens', '@>', sql<string[]>`array[${specToken(f.ram)}]::text[]`);
   if (f.storage) q = q.where('spec_tokens', '@>', sql<string[]>`array[${specToken(f.storage)}]::text[]`);
   for (const part of [f.cpu, f.screen]) {
-    if (part) q = q.where(sql<boolean>`exists (select 1 from unnest(spec_tokens) t where t like ${likeContains(specToken(part))})`);
+    if (part) q = q.where(sql<boolean>`exists (select 1 from unnest(spec_tokens) t where t like ${specContains(part)})`);
   }
   if (f.purchasedFrom) q = q.where('purchase_date', '>=', f.purchasedFrom);
   if (f.purchasedTo) q = q.where('purchase_date', '<=', f.purchasedTo);
@@ -154,12 +154,12 @@ export async function lockAsset(trx: Executor, id: string): Promise<AssetDto | u
 
 /** Finds a unit by service tag or serial number, ignoring case. Used for replacements. */
 export async function findAssetByTag(trx: Executor, tag: string): Promise<AssetDto | undefined> {
-  const t = tag.trim().toLowerCase();
+  const t = tag.trim();
   if (!t) return undefined;
   return trx
     .selectFrom('assets')
     .select(ASSET_COLUMNS)
-    .where((eb) => eb.or([eb(sql`lower(service_id)`, '=', t), eb(sql`lower(serial_number)`, '=', t)]))
+    .where((eb) => eb.or([eb(sql`lower(service_id)`, '=', lowered(t)), eb(sql`lower(serial_number)`, '=', lowered(t))]))
     .executeTakeFirst();
 }
 
@@ -196,22 +196,24 @@ export async function insertAssetsSkippingDuplicates(db: Executor, assets: NewAs
     .execute();
 }
 
-/** Existing serials and service IDs (lower-cased) among the given values. */
+/**
+ * The given serials and service IDs that are already in the inventory, ignoring case.
+ * Returns the values exactly as given. Postgres does the case folding, the same way
+ * as the unique indexes on lower(serial_number) and lower(service_id).
+ */
 export async function findExistingKeys(db: Executor, serials: string[], tags: string[]) {
-  const ls = serials.map((s) => s.toLowerCase());
-  const lt = tags.map((s) => s.toLowerCase());
-  if (ls.length === 0 && lt.length === 0) return { serials: new Set<string>(), tags: new Set<string>() };
-  const rows = await db
-    .selectFrom('assets')
-    .select([sql<string>`lower(serial_number)`.as('s'), sql<string>`lower(service_id)`.as('t')])
-    .where((eb) =>
-      eb.or([
-        eb(sql`lower(serial_number)`, '=', sql`any(${sql.val(ls)}::text[])`),
-        eb(sql`lower(service_id)`, '=', sql`any(${sql.val(lt)}::text[])`),
-      ]),
-    )
-    .execute();
-  return { serials: new Set(rows.map((r) => r.s)), tags: new Set(rows.map((r) => r.t)) };
+  if (serials.length === 0 && tags.length === 0) return { serials: new Set<string>(), tags: new Set<string>() };
+  const { rows } = await sql<{ kind: 's' | 't'; v: string }>`
+    select 's' as kind, v from unnest(${sql.val(serials)}::text[]) v
+      where exists (select 1 from assets where lower(serial_number) = lower(v))
+    union all
+    select 't' as kind, v from unnest(${sql.val(tags)}::text[]) v
+      where exists (select 1 from assets where lower(service_id) = lower(v))
+  `.execute(db);
+  return {
+    serials: new Set(rows.filter((r) => r.kind === 's').map((r) => r.v)),
+    tags: new Set(rows.filter((r) => r.kind === 't').map((r) => r.v)),
+  };
 }
 
 export async function markAssigned(trx: Executor, id: string, employeeId: string) {

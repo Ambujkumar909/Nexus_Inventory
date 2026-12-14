@@ -118,9 +118,9 @@ export async function importCsv(db: Db, actor: Actor, csv: string): Promise<Impo
       const toInsert: typeof chunk = [];
       for (const c of chunk) {
         const a = c.asset;
-        const reason = existing.serials.has(a.serial_number.toLowerCase())
+        const reason = existing.serials.has(a.serial_number)
           ? 'Serial number already in inventory'
-          : existing.tags.has(a.service_id.toLowerCase())
+          : existing.tags.has(a.service_id)
             ? 'Service ID already in inventory'
             : null;
         if (reason) rejected.push({ row: c.row, serial: a.serial_number, data: `${a.brand} ${a.model} | Tag: ${a.service_id}`.trim(), reason });

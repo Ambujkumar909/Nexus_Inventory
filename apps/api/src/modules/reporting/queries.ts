@@ -20,7 +20,7 @@ import type { Database } from '../../db/schema';
 import type { Snapshot } from '../../platform/changes';
 import { cappedCount } from '../../platform/paging';
 import type { AssetCount } from '../assets';
-import { dayAfter, likeContains } from '../../platform/search';
+import { dayAfter, likeContains, lowered } from '../../platform/search';
 
 /**
  * Reporting reads across modules to build the lists and the dashboard.
@@ -138,7 +138,7 @@ function filteredRequests(db: Executor, f: Omit<RequestListQuery, 'page' | 'page
   // Requests imported without one take their unit's category when it is handed out
   // (migration 0005 filled in the old ones), so this is one indexed column.
   if (f.category) q = q.where('r.category', '=', f.category);
-  if (f.brand) q = q.where(sql`lower(a.brand)`, '=', f.brand.toLowerCase());
+  if (f.brand) q = q.where(sql`lower(a.brand)`, '=', lowered(f.brand));
   if (f.q) {
     // The request's own text, or the text of the unit it got. Written as two
     // indexed lookups: an OR across the join made Postgres scan every request.

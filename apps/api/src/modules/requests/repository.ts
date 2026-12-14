@@ -2,6 +2,7 @@ import { sql } from 'kysely';
 import { RequestStatus, type AssetCategory, type AssetRequestDto, type PublicRequestInput, type TrackResult } from '@nexus/shared';
 import type { Executor } from '../../db/database';
 import type { Actor } from '../../platform/actor';
+import { lowered } from '../../platform/search';
 
 export const REQUEST_COLUMNS = [
   'id',
@@ -72,7 +73,7 @@ export async function countOpenForEmployee(db: Executor, employeeId: string): Pr
   const r = await db
     .selectFrom('asset_requests')
     .select((eb) => eb.fn.countAll<string>().as('n'))
-    .where(sql`lower(employee_id)`, '=', employeeId.trim().toLowerCase())
+    .where(sql`lower(employee_id)`, '=', lowered(employeeId.trim()))
     .where('status', 'in', [RequestStatus.PENDING, RequestStatus.APPROVED])
     .executeTakeFirstOrThrow();
   return Number(r.n);
@@ -82,7 +83,7 @@ export async function countRecentForEmail(db: Executor, email: string): Promise<
   const r = await db
     .selectFrom('asset_requests')
     .select((eb) => eb.fn.countAll<string>().as('n'))
-    .where(sql`lower(employee_email)`, '=', email.toLowerCase())
+    .where(sql`lower(employee_email)`, '=', lowered(email))
     .where('requested_at', '>', sql<string>`now() - interval '24 hours'`)
     .executeTakeFirstOrThrow();
   return Number(r.n);
@@ -118,7 +119,7 @@ export async function track(db: Executor, requestId: string, employeeId: string)
     .selectFrom('asset_requests')
     .select(['id', 'status', 'type', 'category', 'requested_at', 'return_date', 'employee_name'])
     .where(sql`upper(id)`, '=', requestId.trim().toUpperCase())
-    .where(sql`lower(employee_id)`, '=', employeeId.trim().toLowerCase())
+    .where(sql`lower(employee_id)`, '=', lowered(employeeId.trim()))
     .executeTakeFirst();
   if (!row) return undefined;
   const { employee_name, ...rest } = row;
