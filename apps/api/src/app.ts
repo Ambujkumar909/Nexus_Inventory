@@ -26,7 +26,8 @@ export interface BuildOptions {
 export async function buildApp({ config, db, logger = true }: BuildOptions): Promise<FastifyInstance> {
   const app = Fastify({
     logger: logger ? { level: config.LOG_LEVEL, redact: ['req.headers.cookie', 'req.headers.authorization'] } : false,
-    trustProxy: config.TRUST_PROXY,
+    // Trust only the configured number of proxies (nginx) for the client IP.
+    trustProxy: (_address: string, hop: number) => hop < config.TRUST_PROXY,
     bodyLimit: 1024 * 1024,
   });
 

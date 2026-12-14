@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ASSET_CATEGORIES, REQUEST_TYPES, RequestType } from './enums';
+import { ASSET_CATEGORIES, REQUEST_TYPES, RequestType, type AssetCategory } from './enums';
 import { isIsoDate, localToday } from './dates';
 
 const text = (max: number, label: string) =>
@@ -26,10 +26,10 @@ export const mobileSchema = z
 const isoDate = (label: string) =>
   z.string().trim().refine(isIsoDate, `${label} must be a real date (YYYY-MM-DD)`);
 
-export const categorySchema = z.enum(ASSET_CATEGORIES as [string, ...string[]], {
+export const categorySchema = z.enum(ASSET_CATEGORIES as [AssetCategory, ...AssetCategory[]], {
   errorMap: () => ({ message: 'Choose a valid category' }),
 });
-export const requestTypeSchema = z.enum(REQUEST_TYPES as [string, ...string[]]);
+export const requestTypeSchema = z.enum(REQUEST_TYPES as [RequestType, ...RequestType[]]);
 
 export const signUpSchema = z.object({
   name: text(120, 'Name'),

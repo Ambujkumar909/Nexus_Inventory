@@ -2,6 +2,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { UserRole, passwordChangeSchema, signInSchema, signUpSchema } from '@nexus/shared';
 import type { ModuleDeps } from '../../platform/deps';
+import { routeLimit } from '../../platform/rate-limit';
 import { parse } from '../../platform/validate';
 import { clearSessionCookie, type Guards } from './guards';
 import { SESSION_COOKIE, deleteSession, findSession } from './sessions';
@@ -15,8 +16,7 @@ export function actorOf(request: FastifyRequest) {
 }
 
 export function registerIdentityRoutes(app: FastifyInstance, { db, config }: ModuleDeps, guards: Guards) {
-  const limit = (max: number, minutes: number) =>
-    config.RATE_LIMIT_ENABLED ? { rateLimit: { max, timeWindow: minutes * 60_000 } } : {};
+  const limit = (max: number, minutes: number) => routeLimit(config, max, minutes);
 
   app.post('/api/auth/sign-up', { config: limit(5, 60) }, async (request, reply) => {
     await users.signUp(db, parse(signUpSchema, request.body));

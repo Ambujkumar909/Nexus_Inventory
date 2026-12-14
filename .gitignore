@@ -1,26 +1,23 @@
-
-!.vscode/extensions.json
-# Editor directories and files
-# Logs
-*.local
-*.log
-*.njsproj
-*.ntvs*
-*.sln
-*.suo
-*.sw?
-.DS_Store
-.env
-.idea
-.vscode/*
-coverage
+# Dependencies and builds
+node_modules
 dist
 dist-ssr
-lerna-debug.log*
+coverage
+*.local
+
+# Environment (secrets)
+.env
+.env.*
+!.env.example
+
+# Logs
 logs
-node_modules
-node_modulesnode_modules
+*.log
 npm-debug.log*
-pnpm-debug.log*
-yarn-debug.log*
-yarn-error.log*
+
+# Editors
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.sw?

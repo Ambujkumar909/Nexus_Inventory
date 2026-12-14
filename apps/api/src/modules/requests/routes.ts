@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { RequestStatus, publicRequestSchema, trackSchema } from '@nexus/shared';
 import type { ModuleDeps } from '../../platform/deps';
 import { conflict, notFound, tooMany } from '../../platform/errors';
+import { routeLimit } from '../../platform/rate-limit';
 import { parse } from '../../platform/validate';
 import { actorOf, type Guards } from '../identity';
 import * as repo from './repository';
@@ -10,8 +11,7 @@ import * as repo from './repository';
 const idParams = z.object({ id: z.string().min(1).max(40) });
 
 export function registerRequestRoutes(app: FastifyInstance, { db, config }: ModuleDeps, guards: Guards) {
-  const limit = (max: number, minutes: number) =>
-    config.RATE_LIMIT_ENABLED ? { rateLimit: { max, timeWindow: minutes * 60_000 } } : {};
+  const limit = (max: number, minutes: number) => routeLimit(config, max, minutes);
 
   // ---- Public: no sign-in. Checked and limited on the server (issue H8).
   app.post('/api/public/requests', { config: limit(10, 60) }, async (request, reply) => {

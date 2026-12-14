@@ -61,13 +61,9 @@ console.log(
 const { pool, db } = openDb();
 try {
   await migrate(pool);
-  const busy = await db
-    .selectFrom('assets')
-    .select('id')
-    .limit(1)
-    .unionAll(db.selectFrom('asset_requests').select('id').limit(1))
-    .execute();
-  if (busy.length > 0) {
+  const hasAssets = await db.selectFrom('assets').select('id').limit(1).executeTakeFirst();
+  const hasRequests = await db.selectFrom('asset_requests').select('id').limit(1).executeTakeFirst();
+  if (hasAssets || hasRequests) {
     console.error('The new database already has units or requests. Import only into a fresh database.');
     process.exitCode = 1;
   } else {
