@@ -52,6 +52,10 @@ export function registerErrorHandler(app: FastifyInstance) {
       request.log.warn({ err }, 'constraint rejected a write');
       return reply.status(409).send({ error: 'CONFLICT', message: 'The database refused this change because it would break a rule.' });
     }
+    if (code === PG.DEADLOCK_DETECTED || code === PG.SERIALIZATION_FAILURE) {
+      request.log.warn({ err }, 'transaction lost a race after retries');
+      return reply.status(409).send({ error: 'BUSY', message: 'Someone else changed this at the same moment. Please refresh and try again.' });
+    }
     const status = (err as FastifyError).statusCode;
     if (status && status >= 400 && status < 500) {
       return reply.status(status).send({ error: (err as FastifyError).code ?? 'BAD_REQUEST', message: err.message });

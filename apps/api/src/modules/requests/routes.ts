@@ -16,13 +16,18 @@ export function registerRequestRoutes(app: FastifyInstance, { db, config }: Modu
   // ---- Public: no sign-in. Checked and limited on the server (issue H8).
   app.post('/api/public/requests', { config: limit(10, 60) }, async (request, reply) => {
     const input = parse(publicRequestSchema, request.body);
-    if ((await repo.countOpenForEmployee(db, input.employeeId)) >= config.PUBLIC_MAX_OPEN_PER_EMPLOYEE) {
-      throw tooMany(`This employee ID already has ${config.PUBLIC_MAX_OPEN_PER_EMPLOYEE} open requests. Please wait for those to be handled.`);
-    }
-    if ((await repo.countRecentForEmail(db, input.email)) >= config.PUBLIC_MAX_PER_EMAIL_PER_DAY) {
-      throw tooMany('Too many requests from this email today. Please try again tomorrow.');
-    }
-    const created = await repo.insertPublicRequest(db, input, request.ip);
+    // Count and insert inside one transaction that holds a lock per employee ID
+    // and per email, so parallel submissions can't all pass the limit check.
+    const created = await db.transaction().execute(async (trx) => {
+      await repo.lockPublicLimits(trx, input.employeeId, input.email);
+      if ((await repo.countOpenForEmployee(trx, input.employeeId)) >= config.PUBLIC_MAX_OPEN_PER_EMPLOYEE) {
+        throw tooMany(`This employee ID already has ${config.PUBLIC_MAX_OPEN_PER_EMPLOYEE} open requests. Please wait for those to be handled.`);
+      }
+      if ((await repo.countRecentForEmail(trx, input.email)) >= config.PUBLIC_MAX_PER_EMAIL_PER_DAY) {
+        throw tooMany('Too many requests from this email today. Please try again tomorrow.');
+      }
+      return repo.insertPublicRequest(trx, input, request.ip);
+    });
     return reply.status(201).send({ id: created.id, status: created.status });
   });
 

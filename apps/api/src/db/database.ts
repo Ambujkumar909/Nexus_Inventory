@@ -29,6 +29,7 @@ export const PG = {
   FOREIGN_KEY_VIOLATION: '23503',
   CHECK_VIOLATION: '23514',
   SERIALIZATION_FAILURE: '40001',
+  DEADLOCK_DETECTED: '40P01',
 } as const;
 
 export function pgErrorCode(err: unknown): string | undefined {
@@ -39,4 +40,23 @@ export function pgConstraint(err: unknown): string | undefined {
   return typeof err === 'object' && err !== null && 'constraint' in err
     ? String((err as { constraint: unknown }).constraint)
     : undefined;
+}
+
+/**
+ * Runs `fn` in a transaction and runs it again (up to `attempts` times) when
+ * Postgres aborts it as a deadlock victim or for a serialization failure. Both
+ * mean "nothing was saved, try again", so a retry is safe. Any other error,
+ * including the API's own 404/409 answers, is passed straight through.
+ */
+export async function inTransaction<T>(db: Db, fn: (trx: Transaction<Database>) => Promise<T>, attempts = 4): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await db.transaction().execute(fn);
+    } catch (err) {
+      const code = pgErrorCode(err);
+      const retryable = code === PG.DEADLOCK_DETECTED || code === PG.SERIALIZATION_FAILURE;
+      if (!retryable || attempt >= attempts) throw err;
+      await new Promise((r) => setTimeout(r, 5 * attempt + Math.random() * 10));
+    }
+  }
 }

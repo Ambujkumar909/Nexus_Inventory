@@ -28,7 +28,9 @@ services:
       db:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgres://${POSTGRES_USER:-nexus}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-nexus}
+      # The password goes in PGPASSWORD, not the URL, so any characters work in it.
+      DATABASE_URL: postgres://${POSTGRES_USER:-nexus}@db:5432/${POSTGRES_DB:-nexus}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       COOKIE_SECURE: ${COOKIE_SECURE:-true}
       TRUST_PROXY: "1"
       LOG_LEVEL: ${LOG_LEVEL:-info}

@@ -43,6 +43,42 @@ describe('H2 and H8: the public request form', () => {
     expect(res.statusCode).toBe(429);
   });
 
+  it('holds the per-employee limit when submissions arrive at the same moment', async () => {
+    const call = client(env.app);
+    const results = await Promise.all(
+      Array.from({ length: 12 }, (_, i) =>
+        call('POST', '/api/public/requests', {
+          employeeId: 'RACE1',
+          name: 'R',
+          email: `race${i}@corp.test`,
+          type: 'PERMANENT',
+          category: 'Laptop',
+          reason: 'Parallel submission',
+        }),
+      ),
+    );
+    const codes = results.map((r) => r.statusCode).sort();
+    expect(codes.filter((c) => c === 201)).toHaveLength(3);
+    expect(codes.filter((c) => c === 429)).toHaveLength(9);
+  });
+
+  it('holds the per-email daily limit when submissions arrive at the same moment', async () => {
+    const call = client(env.app);
+    const results = await Promise.all(
+      Array.from({ length: 10 }, (_, i) =>
+        call('POST', '/api/public/requests', {
+          employeeId: `RACEMAIL${i}`,
+          name: 'R',
+          email: 'same.person@corp.test',
+          type: 'PERMANENT',
+          category: 'Laptop',
+          reason: 'Parallel submission',
+        }),
+      ),
+    );
+    expect(results.filter((r) => r.statusCode === 201)).toHaveLength(5);
+  });
+
   it('refuses a temporary request without a return date, or with one in the past', async () => {
     const base = { employeeId: 'T1', name: 'T', email: 't@corp.test', type: 'TEMPORARY', category: 'Laptop', reason: 'Trip next week' };
     expect((await client(env.app)('POST', '/api/public/requests', base)).statusCode).toBe(400);

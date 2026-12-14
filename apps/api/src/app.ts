@@ -45,7 +45,8 @@ export async function buildApp({ config, db, logger = true }: BuildOptions): Pro
     reply.header('X-Content-Type-Options', 'nosniff');
   });
 
-  app.get('/api/health', async () => {
+  // Polled every few seconds by Docker and nginx: log only failures.
+  app.get('/api/health', { logLevel: 'warn' }, async () => {
     await sql`select 1`.execute(db);
     return { ok: true };
   });

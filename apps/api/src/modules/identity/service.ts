@@ -71,9 +71,24 @@ export async function changeOwnPassword(db: Executor, actor: Actor, sessionId: s
   await deleteUserSessions(db, actor.id, sessionId);
 }
 
+/**
+ * Locks the acting Root and the target (in ID order, so two Roots acting on
+ * each other wait instead of deadlocking), then checks under the lock that the
+ * actor is still an approved Root. Without this, two Roots demoting each other
+ * at the same moment could both succeed and leave no Root at all.
+ */
 async function loadTarget(db: Executor, actor: Actor, id: string) {
   if (id === actor.id) throw forbidden('You cannot change your own access. Ask another Root admin.');
-  const target = await db.selectFrom('users').select(['id', 'role', 'is_approved']).where('id', '=', id).forUpdate().executeTakeFirst();
+  const rows = await db
+    .selectFrom('users')
+    .select(['id', 'role', 'is_approved'])
+    .where('id', 'in', [actor.id, id])
+    .orderBy('id')
+    .forUpdate()
+    .execute();
+  const me = rows.find((r) => r.id === actor.id);
+  if (!me || me.role !== UserRole.ROOT || !me.is_approved) throw forbidden('Only a Root admin can do that.');
+  const target = rows.find((r) => r.id === id);
   if (!target) throw notFound('That user no longer exists.');
   return target;
 }

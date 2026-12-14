@@ -115,14 +115,13 @@ export async function lockAsset(trx: Executor, id: string): Promise<AssetDto | u
 }
 
 /** Finds a unit by service tag or serial number, ignoring case. Used for replacements. */
-export async function lockAssetByTag(trx: Executor, tag: string): Promise<AssetDto | undefined> {
+export async function findAssetByTag(trx: Executor, tag: string): Promise<AssetDto | undefined> {
   const t = tag.trim().toLowerCase();
   if (!t) return undefined;
   return trx
     .selectFrom('assets')
     .select(ASSET_COLUMNS)
     .where((eb) => eb.or([eb(sql`lower(service_id)`, '=', t), eb(sql`lower(serial_number)`, '=', t)]))
-    .forUpdate()
     .executeTakeFirst();
 }
 

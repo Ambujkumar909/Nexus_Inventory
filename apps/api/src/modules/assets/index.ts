@@ -7,11 +7,11 @@ import { registerAssetRoutes } from './routes';
 
 export {
   applyEdit,
+  findAssetByTag,
   findExistingKeys,
   getAsset,
   insertAssetsSkippingDuplicates,
   lockAsset,
-  lockAssetByTag,
   markAssigned,
   markAvailable,
   markMaintenance,

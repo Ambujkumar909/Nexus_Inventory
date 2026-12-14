@@ -6,6 +6,7 @@ import type { Guards } from '../identity';
 import { registerRequestRoutes } from './routes';
 
 export {
+  findOpenLoanIdForAsset,
   getRequest,
   lockOpenLoanForAsset,
   lockRequest,

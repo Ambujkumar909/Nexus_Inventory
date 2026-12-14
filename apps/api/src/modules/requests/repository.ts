@@ -47,11 +47,32 @@ export async function lockOpenLoanForAsset(trx: Executor, assetId: string): Prom
     .executeTakeFirst();
 }
 
+/**
+ * Transaction-scoped locks that serialise public submissions for the same
+ * employee ID and the same email. Employee is always locked first, so two
+ * submissions can't wait on each other. Released at commit or rollback.
+ */
+export async function lockPublicLimits(trx: Executor, employeeId: string, email: string): Promise<void> {
+  await sql`select pg_advisory_xact_lock(1001, hashtext(${employeeId.trim().toLowerCase()}))`.execute(trx);
+  await sql`select pg_advisory_xact_lock(1002, hashtext(${email.trim().toLowerCase()}))`.execute(trx);
+}
+
+/** The open loan's request ID for a unit, read without a lock. Used to take locks in a fixed order. */
+export async function findOpenLoanIdForAsset(db: Executor, assetId: string): Promise<string | undefined> {
+  const r = await db
+    .selectFrom('asset_requests')
+    .select('id')
+    .where('assigned_asset_id', '=', assetId)
+    .where('status', '=', RequestStatus.ASSIGNED)
+    .executeTakeFirst();
+  return r?.id;
+}
+
 export async function countOpenForEmployee(db: Executor, employeeId: string): Promise<number> {
   const r = await db
     .selectFrom('asset_requests')
     .select((eb) => eb.fn.countAll<string>().as('n'))
-    .where(sql`lower(employee_id)`, '=', employeeId.toLowerCase())
+    .where(sql`lower(employee_id)`, '=', employeeId.trim().toLowerCase())
     .where('status', 'in', [RequestStatus.PENDING, RequestStatus.APPROVED])
     .executeTakeFirstOrThrow();
   return Number(r.n);
