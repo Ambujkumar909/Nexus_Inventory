@@ -78,6 +78,27 @@ async function bringAccessoriesBack(trx: Executor, parentId: string, notes: stri
   if (unlink && linked.length) notes.push(`Unlinked: ${linked.map(unitName).join(', ')}.`);
 }
 
+/**
+ * A main unit was lost while out: the accessories that went out with it are
+ * lost with it (scrapped and unlinked), not counted as back on the shelf.
+ * Ones that stayed behind (on the shelf or in repair) are only unlinked.
+ */
+async function loseAccessories(trx: Executor, parentId: string, actor: Actor, notes: string[]) {
+  const linked = await assets.lockAccessories(trx, parentId);
+  const lost: string[] = [];
+  for (const a of linked) {
+    if (a.status === AssetStatus.ASSIGNED) {
+      await assets.markScrapped(trx, a.id, actor);
+      lost.push(unitName(a));
+    } else {
+      await assets.setParent(trx, a.id, null);
+    }
+  }
+  if (lost.length) notes.push(`Lost with it, so also scrapped: ${lost.join(', ')}.`);
+  const kept = linked.filter((a) => a.status !== AssetStatus.ASSIGNED);
+  if (kept.length) notes.push(`Unlinked and kept: ${kept.map(unitName).join(', ')}.`);
+}
+
 export async function assign(db: Db, config: Config, actor: Actor, requestId: string, assetId: string): Promise<CustodyResult> {
   return inTransaction(db, async (trx) => {
     const notes: string[] = [];
@@ -169,8 +190,20 @@ export async function acceptReturn(
   });
 }
 
-/** Scrapping a unit that is out on loan also closes that loan (issue M3). */
-export async function scrap(db: Db, actor: Actor, assetId: string, reason?: string, opts: { refuseIfOut?: boolean } = {}): Promise<CustodyResult> {
+/**
+ * Scrapping a unit that is out on loan also closes that loan (issue M3).
+ * refuseIfOut: leave anything that is out with someone alone (bulk scrap),
+ * including an accessory that went out with its main unit.
+ * accessoriesLost: the unit was lost while out, so the accessories that went
+ * out with it are lost too.
+ */
+export async function scrap(
+  db: Db,
+  actor: Actor,
+  assetId: string,
+  reason?: string,
+  opts: { refuseIfOut?: boolean; accessoriesLost?: boolean } = {},
+): Promise<CustodyResult> {
   return inTransaction(db, async (trx) => {
     const notes: string[] = [];
     const loanPeek = await requests.findOpenLoanIdForAsset(trx, assetId);
@@ -181,13 +214,21 @@ export async function scrap(db: Db, actor: Actor, assetId: string, reason?: stri
     // Under the unit's lock, the open loan (if any) must be the one we locked above.
     const loan = await requests.lockOpenLoanForAsset(trx, unit.id);
     if (loan?.id !== loanPeek) throw changedUnderUs();
-    if (loan && opts.refuseIfOut) throw conflict('This unit is out with someone. Take it back first, or scrap it on its own.');
+    if (opts.refuseIfOut && (loan || unit.status === AssetStatus.ASSIGNED)) {
+      throw conflict(
+        loan
+          ? 'This unit is out with someone. Take it back first, or scrap it on its own.'
+          : 'This accessory is out with the unit it is linked to. Take that unit back first, or scrap it on its own.',
+      );
+    }
     if (loan) {
       await requests.markRequestReturned(trx, loan.id, actor, `Unit scrapped${reason ? `: ${reason}` : ''}`);
       notes.push(`The open loan ${loan.id} was closed.`);
     }
-    // A scrapped main unit keeps no accessories: they come back and are unlinked.
-    await bringAccessoriesBack(trx, unit.id, notes, true);
+    // A scrapped main unit keeps no accessories: they come back and are unlinked,
+    // unless the unit was lost, when the ones that went out with it are lost too.
+    if (opts.accessoriesLost) await loseAccessories(trx, unit.id, actor, notes);
+    else await bringAccessoriesBack(trx, unit.id, notes, true);
     await assets.markScrapped(trx, unit.id, actor);
     return { notes };
   });

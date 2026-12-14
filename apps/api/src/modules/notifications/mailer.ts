@@ -43,13 +43,30 @@ export function memoryMailer(): Mailer & { sent: OutgoingEmail[]; failNext: numb
   return m;
 }
 
+/**
+ * The longest one send may take. A mail server that accepts the connection
+ * and then goes quiet would otherwise hold the sender for up to ten minutes
+ * (nodemailer's default), past the outbox lease, and hold up every email
+ * behind it, sign-in links included.
+ */
+export const SMTP_TIMEOUT_MS = 30_000;
+
 /** Sends through any SMTP server, for example the company's own or a relay. */
-export function smtpMailer(url: string, from: string): Mailer {
-  const transport = nodemailer.createTransport(url, { from });
+export function smtpMailer(url: string, from: string, opts: { timeoutMs?: number } = {}): Mailer {
+  const timeoutMs = opts.timeoutMs ?? SMTP_TIMEOUT_MS;
+  const transport = nodemailer.createTransport({ url, connectionTimeout: timeoutMs, greetingTimeout: timeoutMs, socketTimeout: timeoutMs }, { from });
   return {
     name: 'smtp',
     async send(email) {
-      await transport.sendMail({ from, to: email.to, subject: email.subject, text: email.text });
+      let timer: NodeJS.Timeout | undefined;
+      const limit = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`The mail server did not answer within ${Math.round(timeoutMs / 1000)} seconds`)), timeoutMs * 2);
+      });
+      try {
+        await Promise.race([transport.sendMail({ from, to: email.to, subject: email.subject, text: email.text }), limit]);
+      } finally {
+        clearTimeout(timer);
+      }
     },
   };
 }

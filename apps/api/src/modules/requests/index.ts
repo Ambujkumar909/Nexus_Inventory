@@ -10,6 +10,7 @@ export {
   getRequest,
   listForEmployee as listRequestsForEmployee,
   loansForEmployee,
+  lockEmployeeRequests,
   lockOpenLoanForAsset,
   lockRequest,
   markAssigned as markRequestAssigned,

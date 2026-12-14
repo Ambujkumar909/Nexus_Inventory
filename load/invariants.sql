@@ -37,7 +37,13 @@ UNION ALL SELECT 'accessory linked to a scrapped unit or another accessory', cou
 UNION ALL SELECT 'linked accessory out on its own, apart from its unit', count(*) FROM asset_requests r JOIN assets c ON c.id = r.assigned_asset_id
   WHERE r.status = 'ASSIGNED' AND c.parent_asset_id IS NOT NULL
 UNION ALL SELECT 'unit out while its linked accessory stays on the shelf', count(*) FROM assets c JOIN assets p ON p.id = c.parent_asset_id
+  JOIN asset_requests r ON r.assigned_asset_id = p.id AND r.status = 'ASSIGNED'
   WHERE p.status = 'ASSIGNED' AND c.status = 'AVAILABLE'
+    -- Fine if it came back on the shelf after the unit went out (it was in repair then).
+    AND NOT EXISTS (SELECT 1 FROM audit_events e WHERE e.entity_type = 'assets' AND e.entity_id = c.id::text
+                     AND e.action = 'update' AND e.after->>'status' = 'AVAILABLE' AND e.at >= r.assigned_at)
+UNION ALL SELECT 'linked accessory out with someone other than its unit''s holder', count(*) FROM assets c JOIN assets p ON p.id = c.parent_asset_id
+  WHERE c.status = 'ASSIGNED' AND (p.status <> 'ASSIGNED' OR c.last_assigned_to IS DISTINCT FROM p.last_assigned_to)
 UNION ALL SELECT 'cancelled with no time, or holding a unit', count(*) FROM asset_requests
   WHERE status = 'CANCELLED' AND (cancelled_at IS NULL OR assigned_asset_id IS NOT NULL)
 UNION ALL SELECT 'open request for someone being offboarded', count(*) FROM asset_requests r JOIN offboardings o ON lower(o.employee_id) = lower(r.employee_id)

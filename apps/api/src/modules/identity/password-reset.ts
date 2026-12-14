@@ -31,7 +31,9 @@ export async function requestPasswordReset(db: Db, config: Config, email: string
   const token = randomBytes(32).toString('base64url');
   const expiresAt = new Date(Date.now() + RESET_LINK_MINUTES * 60_000);
   await db.transaction().execute(async (trx) => {
-    // Only the newest link works.
+    // Only the newest link works. One at a time per account, so two requests
+    // at once can't both leave a working link.
+    await sql`select pg_advisory_xact_lock(1005, hashtext(${user.id}))`.execute(trx);
     await trx.updateTable('password_reset_tokens').set({ used_at: sql<string>`now()` }).where('user_id', '=', user.id).where('used_at', 'is', null).execute();
     await trx.insertInto('password_reset_tokens').values({ token_hash: hashToken(token), user_id: user.id, expires_at: expiresAt.toISOString(), ip }).execute();
     await enqueueEmail(trx, {

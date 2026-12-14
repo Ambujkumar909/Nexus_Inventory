@@ -56,8 +56,17 @@ export async function lockOpenLoanForAsset(trx: Executor, assetId: string): Prom
  * submissions can't wait on each other. Released at commit or rollback.
  */
 export async function lockPublicLimits(trx: Executor, employeeId: string, email: string): Promise<void> {
-  await sql`select pg_advisory_xact_lock(1001, hashtext(${employeeId.trim().toLowerCase()}))`.execute(trx);
+  await lockEmployeeRequests(trx, employeeId);
   await sql`select pg_advisory_xact_lock(1002, hashtext(${email.trim().toLowerCase()}))`.execute(trx);
+}
+
+/**
+ * The per-person lock taken by every new request (public form or signed in)
+ * and by starting an offboarding, so the two can't slip past each other.
+ * Always taken before the per-email lock. Released at commit or rollback.
+ */
+export async function lockEmployeeRequests(trx: Executor, employeeId: string): Promise<void> {
+  await sql`select pg_advisory_xact_lock(1001, hashtext(${employeeId.trim().toLowerCase()}))`.execute(trx);
 }
 
 /** The open loan's request ID for a unit, read without a lock. Used to take locks in a fixed order. */

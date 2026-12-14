@@ -53,7 +53,8 @@ export function isDatabaseUnavailable(err: unknown): boolean {
 }
 
 const ACTOR = Symbol('nexus.actor');
-type TaggedClient = pg.PoolClient & { [ACTOR]?: string };
+const GUARDED = Symbol('nexus.guarded');
+type TaggedClient = pg.PoolClient & { [ACTOR]?: string; [GUARDED]?: boolean };
 
 /**
  * Tags the connection with who is acting, as the session setting nexus.actor,
@@ -73,6 +74,15 @@ export function createDb(pool: pg.Pool): Db {
   const tagging = {
     connect: async () => {
       const client = (await pool.connect()) as TaggedClient;
+      // pg's pool only listens for errors on idle connections. One that dies
+      // while checked out (a transaction waiting between two queries when the
+      // database restarts) emits 'error' with nobody listening, and Node then
+      // crashes the whole API. The query that uses it next fails and is
+      // answered normally, so passing the error to the pool's logger is enough.
+      if (!client[GUARDED]) {
+        client.on('error', (err) => pool.emit('error', err, client));
+        client[GUARDED] = true;
+      }
       try {
         await tagConnection(client);
       } catch (err) {

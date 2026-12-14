@@ -14,6 +14,9 @@ export interface BulkItemResult {
   notes?: string[];
 }
 
+/** Statement timeout, lock timeout, serialization failure, deadlock: the item's transaction rolled back. */
+const BUSY = new Set(['57014', '55P03', '40001', '40P01']);
+
 /**
  * Runs one action per item, each in its own transaction, one after another.
  * One item failing (someone else got there first) doesn't undo the others,
@@ -30,6 +33,9 @@ async function eachItem<T>(items: T[], idOf: (t: T) => string, run: (t: T) => Pr
       if (err instanceof AppError && err.statusCode < 500) results.push({ id: idOf(item), ok: false, message: err.message });
       else if ((err as { code?: string }).code === 'NX001') results.push({ id: idOf(item), ok: false, message: 'This person is being offboarded.' });
       else if ((err as { code?: string }).code === '23505') results.push({ id: idOf(item), ok: false, message: 'This unit is already out on another request.' });
+      // Held by someone else for too long (or still clashing after retries):
+      // this item only failed, and nothing of it was saved. Go on with the rest.
+      else if (BUSY.has((err as { code?: string }).code ?? '')) results.push({ id: idOf(item), ok: false, message: 'Someone else is changing this right now. Please try it again.' });
       else throw err;
     }
   }

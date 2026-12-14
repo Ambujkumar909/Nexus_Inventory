@@ -18,7 +18,11 @@ export interface QueuedEmail {
 
 /** The longest an email can be tried before it is marked failed. */
 export const MAX_ATTEMPTS = 8;
-/** How long one worker may hold an email before another may take it over. */
+/**
+ * How long one worker may hold an email before another may take it over. It
+ * is renewed just before each send, and a send gives up well before it ends
+ * (see SMTP_TIMEOUT_MS in mailer.ts), so a live worker never loses one mid-send.
+ */
 const LEASE_MS = 2 * 60_000;
 
 /**
@@ -57,7 +61,7 @@ export interface DrainResult {
  * claimed with FOR UPDATE SKIP LOCKED and a lease, so it is sent by one worker
  * only, and one whose worker died is picked up again when its lease ends.
  */
-export async function drainOutbox(db: Db, mailer: Mailer, batch = 20): Promise<DrainResult> {
+export async function drainOutbox(db: Db, mailer: Mailer, batch = 20, leaseMs = LEASE_MS): Promise<DrainResult> {
   const result: DrainResult = { sent: 0, failed: 0, retrying: 0, expired: 0 };
 
   // Expired emails (a sign-in link nobody can use any more) are given up on, unsent.
@@ -91,7 +95,7 @@ export async function drainOutbox(db: Db, mailer: Mailer, batch = 20): Promise<D
       .set({
         status: 'SENDING',
         attempts: sql<number>`attempts + 1`,
-        lease_until: sql<string>`now() + ${LEASE_MS} * interval '1 millisecond'`,
+        lease_until: sql<string>`now() + ${leaseMs} * interval '1 millisecond'`,
       })
       .where(
         'id',
@@ -103,6 +107,17 @@ export async function drainOutbox(db: Db, mailer: Mailer, batch = 20): Promise<D
   });
 
   for (const email of claimed) {
+    // The lease was taken for the whole batch. Renew it just before this send,
+    // and skip the email if its lease ran out while earlier ones were sent and
+    // another worker has claimed it since (its attempt count moved on).
+    const still = await db
+      .updateTable('email_outbox')
+      .set({ lease_until: sql<string>`now() + ${leaseMs} * interval '1 millisecond'` })
+      .where('id', '=', email.id)
+      .where('status', '=', 'SENDING')
+      .where('attempts', '=', email.attempts)
+      .executeTakeFirst();
+    if (Number(still.numUpdatedRows) === 0) continue;
     try {
       await mailer.send({ to: email.to_address, subject: email.subject, text: email.body });
       await db
@@ -116,6 +131,7 @@ export async function drainOutbox(db: Db, mailer: Mailer, batch = 20): Promise<D
         })
         .where('id', '=', email.id)
         .where('status', '=', 'SENDING')
+        .where('attempts', '=', email.attempts)
         .execute();
       result.sent += 1;
     } catch (err) {
@@ -132,6 +148,7 @@ export async function drainOutbox(db: Db, mailer: Mailer, batch = 20): Promise<D
         })
         .where('id', '=', email.id)
         .where('status', '=', 'SENDING')
+        .where('attempts', '=', email.attempts)
         .execute();
       if (giveUp) result.failed += 1;
       else result.retrying += 1;

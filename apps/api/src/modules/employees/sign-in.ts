@@ -26,6 +26,8 @@ export async function requestSignInLink(db: Db, config: Config, email: string, i
   const token = randomBytes(32).toString('base64url');
   const expiresAt = new Date(Date.now() + SIGN_IN_LINK_MINUTES * 60_000);
   await db.transaction().execute(async (trx) => {
+    // One at a time per person, so two requests at once can't both leave a working link.
+    await sql`select pg_advisory_xact_lock(1004, hashtext(${person.id}))`.execute(trx);
     await trx
       .updateTable('employee_sign_in_tokens')
       .set({ used_at: sql<string>`now()` })

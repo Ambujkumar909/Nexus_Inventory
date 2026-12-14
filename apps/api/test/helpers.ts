@@ -195,5 +195,29 @@ export async function signInEmployee(env: TestEnv, root: Call, overrides: { empl
   const mail = (await deliverEmails(env)).find((m) => m.to === person.email);
   if (!mail) throw new Error('No sign-in email');
   const res = await client(env.app)('POST', '/api/public/employee/session', { token: linkToken(mail.text) });
-  return { call: client(env.app, employeeCookie(res)), ...person, id: created.json().employee.id as string };
+  const cookie = employeeCookie(res);
+  return { call: client(env.app, cookie), cookie, ...person, id: created.json().employee.id as string };
+}
+
+// ---- Data rules
+
+const RULES_SQL = new URL('../../../load/invariants.sql', import.meta.url);
+let rulesSql: string | undefined;
+
+/**
+ * Runs the data rules in load/invariants.sql (the same file checked after
+ * every load test) and returns the ones that are broken, with their counts.
+ */
+export async function brokenRules(env: Pick<TestEnv, 'pool'>): Promise<{ problem: string; n: number }[]> {
+  if (!rulesSql) {
+    const { readFile } = await import('node:fs/promises');
+    rulesSql = (await readFile(RULES_SQL, 'utf8'))
+      .split('\n')
+      .filter((l) => !l.trimStart().startsWith('--'))
+      .join('\n')
+      .trim()
+      .replace(/;\s*$/, '');
+  }
+  const { rows } = await env.pool.query<{ problem: string; n: string }>(rulesSql);
+  return rows.filter((r) => Number(r.n) > 0).map((r) => ({ problem: r.problem, n: Number(r.n) }));
 }

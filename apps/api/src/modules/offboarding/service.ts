@@ -115,11 +115,16 @@ export async function startOffboarding(db: Db, actor: Actor, input: OffboardingS
   const person = await employees.findEmployeeByEmployeeId(db, input.employeeId);
   const name = person?.name ?? input.name;
   if (!name) throw badRequest('This employee ID is not in the directory. Please give their name too.');
+  const employeeId = person?.employee_id ?? input.employeeId;
   return db.transaction().execute(async (trx) => {
+    // The same per-person lock a new request takes, so a request sent at this
+    // moment either commits first (and is rejected below) or waits and then
+    // meets the open offboarding in the database.
+    await requests.lockEmployeeRequests(trx, employeeId);
     const created = (await trx
       .insertInto('offboardings')
       .values({
-        employee_id: person?.employee_id ?? input.employeeId,
+        employee_id: employeeId,
         employee_name: name,
         last_day: input.lastDay || null,
         note: input.note || null,
@@ -148,7 +153,7 @@ export async function markLost(db: Db, actor: Actor, id: string, requestId: stri
   const loan = await requests.getRequest(db, requestId);
   if (!loan || loan.employee_id.trim().toLowerCase() !== o.employee_id.trim().toLowerCase()) throw notFound('That loan is not on this checklist.');
   if (loan.status !== RequestStatus.ASSIGNED || !loan.assigned_asset_id) throw conflict('That unit is already back.');
-  return custody.scrap(db, actor, loan.assigned_asset_id, `${LOST_PREFIX}: ${note}`);
+  return custody.scrap(db, actor, loan.assigned_asset_id, `${LOST_PREFIX}: ${note}`, { accessoriesLost: true });
 }
 
 /** Closes the offboarding once nothing is still out, and marks the person as left in the directory. */

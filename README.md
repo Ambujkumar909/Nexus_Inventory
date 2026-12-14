@@ -179,7 +179,7 @@ docker run --rm --network host -v "$PWD/load:/load" \
 docker compose exec -T db psql -U nexus -d nexus < load/invariants.sql   # every line should end in 0
 ```
 
-`PROFILE=breakpoint` ramps the request rate until it breaks, `PROFILE=soak` holds a load for a long run, and `CHAOS=1` tolerates the 502/503 answers expected while you restart the database or the API during the run. Every run fires the same change from several sessions at once and fails if two of them win. `invariants.sql` checks 29 data rules, such as one open loan per unit and unit counts matching a full recount.
+`PROFILE=breakpoint` ramps the request rate until it breaks, `PROFILE=soak` holds a load for a long run, and `CHAOS=1` tolerates the 502/503 answers expected while you restart the database or the API during the run. Every run fires the same change from several sessions at once and fails if two of them win. `invariants.sql` checks 30 data rules, such as one open loan per unit and unit counts matching a full recount.
 
 The migrations that add indexes (0004, 0005) briefly block writes to the requests table while they build: about 20 seconds with a million requests. Run them in a quiet moment.
 
