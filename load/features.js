@@ -91,11 +91,11 @@ export const options = {
 // ---------- helpers ----------
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
-const as = (session, op) => ({ headers: H, cookies: { nexus_session: session }, tags: { op } });
+const as = (session, op) => ({ headers: H, cookies: { nexus_session: session }, tags: { op, name: op } }); // name: one time series per action, not per URL
 const allow = (session, op, ...codes) => ({ ...as(session, op), responseCallback: http.expectedStatuses(...codes) });
 // A DELETE has no body, so no JSON content type either.
 const allowDelete = (session, op, ...codes) => ({ ...allow(session, op, ...codes), headers: { 'x-requested-with': 'nexus' } });
-const asEmployee = (cookie, op, ...codes) => ({ headers: H, cookies: { nexus_employee: cookie }, tags: { op }, responseCallback: http.expectedStatuses(...(codes.length ? codes : [200])) });
+const asEmployee = (cookie, op, ...codes) => ({ headers: H, cookies: { nexus_employee: cookie }, tags: { op, name: op }, responseCallback: http.expectedStatuses(...(codes.length ? codes : [200])) });
 const json = (res) => {
   try {
     return JSON.parse(res.body);
@@ -229,10 +229,10 @@ export function bulkFlow(data) {
 
 function linkFor(email) {
   for (let i = 0; i < 40; i++) {
-    const res = http.get(`${MAIL}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}&limit=1`, { tags: { op: 'mailpit' } });
+    const res = http.get(`${MAIL}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}&limit=1`, { tags: { op: 'mailpit', name: 'mailpit-search' } });
     const m = ((json(res) || {}).messages || [])[0];
     if (m) {
-      const body = json(http.get(`${MAIL}/api/v1/message/${m.ID}`, { tags: { op: 'mailpit' } })) || {};
+      const body = json(http.get(`${MAIL}/api/v1/message/${m.ID}`, { tags: { op: 'mailpit', name: 'mailpit-message' } })) || {};
       http.del(`${MAIL}/api/v1/messages`, JSON.stringify({ IDs: [m.ID] }), { tags: { op: 'mailpit' } });
       const t = /token=([A-Za-z0-9_-]+)/.exec(body.Text || '');
       if (t) return t[1];
