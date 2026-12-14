@@ -37,8 +37,10 @@ test.describe('Admin role', () => {
     await page.getByPlaceholder(/search/i).first().fill(req.employeeId);
     await page.getByTestId('queue-row').filter({ hasText: req.id }).getByRole('button', { name: 'Return' }).click();
     await confirmDialog(page);
-    const { request } = await root.ok<{ request: { status: string } }>('get', `/api/reports/requests/${req.id}`);
-    expect(request.status).toBe('RETURNED');
+    // The dialog closes as soon as the return is sent, so wait for the server to record it.
+    await expect
+      .poll(async () => (await root.ok<{ request: { status: string } }>('get', `/api/reports/requests/${req.id}`)).request.status)
+      .toBe('RETURNED');
     await root.dispose();
   });
 
