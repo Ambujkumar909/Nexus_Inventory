@@ -155,7 +155,7 @@ describe('offboarding', () => {
     c.release();
     const res = await begun;
     expect(res.statusCode).toBe(409);
-    expect(res.json().error).toBe('CONFLICT');
+    expect(res.json()).toMatchObject({ error: 'CONFLICT', message: 'This person’s employee ID was just changed. Please check it and start again.' });
     expect(await env.db.selectFrom('offboardings').select('id').where('employee_id', '=', person.employeeId).execute()).toEqual([]);
   });
 

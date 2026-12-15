@@ -43,13 +43,16 @@ describe('bulk actions', () => {
     const b = await addAsset(root, 'Laptop');
     const dup = await admin('POST', '/api/bulk/assign', { items: [{ requestId: ids[0], assetId: a.id }, { requestId: ids[1], assetId: a.id }] });
     expect(dup.statusCode).toBe(400);
+    expect(dup.json().message).toBe('The same unit is picked for two requests. Pick a different unit for each.');
     expect(await unitStatus(a.id)).toBe('AVAILABLE');
     const res = await admin('POST', '/api/bulk/assign', { items: [{ requestId: ids[0], assetId: a.id }, { requestId: ids[1], assetId: b.id }] });
     expect(res.json()).toMatchObject({ done: 2, failed: 0 });
     expect(await unitStatus(b.id)).toBe('ASSIGNED');
 
-    const back = await admin('POST', '/api/bulk/return', { requestIds: ids, toRepair: true, note: 'Batch check' });
+    const back = await admin('POST', '/api/bulk/return', { requestIds: [...ids, ids[0]], toRepair: true, note: 'Batch check' });
     expect(back.json()).toMatchObject({ done: 2, failed: 0 });
+    // Each request once, named in the answer.
+    expect(back.json().results.map((r: { id: string }) => r.id)).toEqual(ids);
     expect(await unitStatus(a.id)).toBe('MAINTENANCE');
     expect(await status(ids[0]!)).toBe('RETURNED');
   });

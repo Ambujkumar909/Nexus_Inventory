@@ -5,7 +5,9 @@
 import { createServer, type Server, type Socket } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadConfig } from '../src/config';
-import { drainOutbox, enqueueEmail, memoryMailer, messageIdFor, smtpMailer, type Mailer, type OutgoingEmail } from '../src/modules/notifications';
+import { createMailer, drainOutbox, enqueueEmail, logMailer, memoryMailer, messageIdFor, smtpMailer, type Mailer, type OutgoingEmail } from '../src/modules/notifications';
+import { sealAuditEvents } from '../src/modules/audit';
+import { retryEmail } from '../src/modules/notifications/outbox';
 import { deliverEmails, setup, type TestEnv } from './helpers';
 
 let env: TestEnv;
@@ -117,6 +119,9 @@ describe('an email sent twice after a crash', () => {
     expect(messageIdFor('a b<c>@d', 'Nexus <no-reply@mail.corp.test>')).toBe('<a-b-c--d@mail.corp.test>');
     expect(messageIdFor('k', 'no-reply@corp.test')).toBe('<k@corp.test>');
     expect(messageIdFor('k', 'nobody')).toBe('<k@nexus.invalid>');
+    // The address is the last thing in the sender, even with an @ in the name or a space after it.
+    expect(messageIdFor('k', 'it@first.test <no-reply@corp.test>')).toBe('<k@corp.test>');
+    expect(messageIdFor('k', 'Nexus <no-reply@corp.test> ')).toBe('<k@corp.test>');
   });
 });
 
@@ -197,5 +202,122 @@ describe('a big backlog', () => {
     expect(loadConfig({ DATABASE_URL: 'postgres://x@localhost/x' }).MAIL_CONCURRENCY).toBe(5);
     expect(loadConfig({ DATABASE_URL: 'postgres://x@localhost/x', MAIL_CONCURRENCY: '12' }).MAIL_CONCURRENCY).toBe(12);
     expect(() => loadConfig({ DATABASE_URL: 'postgres://x@localhost/x', MAIL_CONCURRENCY: '0' })).toThrow(/MAIL_CONCURRENCY/);
+  });
+});
+
+describe('the mail senders', () => {
+  it('SMTP uses one connection unless told otherwise', async () => {
+    const smtp = await fakeSmtp();
+    try {
+      const mailer = smtpMailer(smtp.url, 'Nexus <no-reply@corp.test>', { timeoutMs: 2_000 });
+      await Promise.all(Array.from({ length: 6 }, (_, i) => mailer.send({ to: `one${i}@corp.test`, subject: 's', text: 't' })));
+      expect(smtp.messages).toHaveLength(6);
+      expect(smtp.stats().mostOpen).toBe(1);
+      // Without a key, the mail library makes up its own Message-ID.
+      expect(header(smtp.messages[0]!, 'Message-ID')).toMatch(/^<.+@.+>$/);
+      expect(header(smtp.messages[0]!, 'From')).toBe('Nexus <no-reply@corp.test>');
+      expect(header(smtp.messages[0]!, 'To')).toBe('one0@corp.test');
+    } finally {
+      await smtp.close();
+    }
+  });
+
+  it('the log sender writes who and what, never the body', async () => {
+    const lines: Record<string, unknown>[] = [];
+    const m = logMailer((l) => lines.push(l));
+    expect(m.name).toBe('log');
+    await m.send({ to: 'a@corp.test', subject: 'Your sign-in link', text: 'https://secret' });
+    expect(lines).toEqual([{ event: 'mail.logged', to: 'a@corp.test', subject: 'Your sign-in link' }]);
+  });
+
+  it('the settings pick the sender', () => {
+    const base = { DATABASE_URL: 'postgres://x@localhost/x' };
+    expect(createMailer(loadConfig(base), () => undefined).name).toBe('log');
+    expect(createMailer(loadConfig({ ...base, MAIL_TRANSPORT: 'smtp', SMTP_URL: 'smtp://127.0.0.1:1' }), () => undefined).name).toBe('smtp');
+  });
+
+  it('the test sender fails as many times as asked, then sends', async () => {
+    const m = memoryMailer();
+    m.failNext = 2;
+    await expect(m.send({ to: 'a', subject: 's', text: 't' })).rejects.toThrow();
+    await expect(m.send({ to: 'a', subject: 's', text: 't' })).rejects.toThrow();
+    await m.send({ to: 'a', subject: 's', text: 't' });
+    expect(m.failNext).toBe(0);
+    expect(m.sent).toHaveLength(1);
+  });
+});
+
+describe('outbox details', () => {
+  const row = (to: string) => env.db.selectFrom('email_outbox').selectAll().where('to_address', '=', to).executeTakeFirstOrThrow();
+
+  it('cuts a long subject to 300 characters', async () => {
+    await enqueueEmail(env.db, { kind: 'test', to: 'long@corp.test', subject: 'x'.repeat(400), body: 'b' });
+    expect((await row('long@corp.test')).subject).toHaveLength(300);
+  });
+
+  it('a mail server error with no message is kept as “Unknown error”', async () => {
+    await deliverEmails(env);
+    await enqueueEmail(env.db, { kind: 'test', to: 'blank@corp.test', subject: 's', body: 'b' });
+    const blank: Mailer = {
+      name: 'blank',
+      send: async () => {
+        throw new Error('');
+      },
+    };
+    expect(await drainOutbox(env.db, blank, 10)).toMatchObject({ retrying: 1 });
+    expect((await row('blank@corp.test')).last_error).toBe('Unknown error');
+    const odd: Mailer = {
+      name: 'odd',
+      send: async () => {
+        throw { code: 'ECONNRESET' };
+      },
+    };
+    await env.owner.query(`update email_outbox set next_attempt_at = now() where to_address = 'blank@corp.test'`);
+    await drainOutbox(env.db, odd, 10);
+    expect((await row('blank@corp.test')).last_error).toBe('Unknown error');
+    await env.owner.query(`update email_outbox set next_attempt_at = now() where to_address = 'blank@corp.test'`);
+    await drainOutbox(env.db, memoryMailer(), 10);
+  });
+
+  it('an expired email is given up on, unsent, saying why', async () => {
+    await enqueueEmail(env.db, { kind: 'employee.sign_in', to: 'gone@corp.test', subject: 's', body: 'link', sensitive: true, expiresAt: new Date(Date.now() - 1000) });
+    const box = memoryMailer();
+    expect(await drainOutbox(env.db, box, 10)).toMatchObject({ expired: 1 });
+    expect(await row('gone@corp.test')).toMatchObject({ status: 'FAILED', last_error: 'Expired before it could be sent', body: '' });
+    expect(box.sent.find((m) => m.to === 'gone@corp.test')).toBeUndefined();
+  });
+
+  it('only a failed email can be put back in the queue', async () => {
+    await enqueueEmail(env.db, { kind: 'test', to: 'queued@corp.test', subject: 's', body: 'b' });
+    const { id } = await row('queued@corp.test');
+    expect(await retryEmail(env.db, String(id))).toBe('not_failed');
+    expect((await row('queued@corp.test')).attempts).toBe(0);
+    await drainOutbox(env.db, memoryMailer(), 100);
+  });
+
+  it('claims no more than the batch when urgent and ordinary emails are both waiting', async () => {
+    await deliverEmails(env);
+    for (let i = 0; i < 2; i++) {
+      await enqueueEmail(env.db, { kind: 'employee.sign_in', to: `urgent${i}@corp.test`, subject: 's', body: 'b', expiresAt: new Date(Date.now() + 60_000) });
+    }
+    for (let i = 0; i < 10; i++) await enqueueEmail(env.db, { kind: 'test', to: `plain${i}@corp.test`, subject: 's', body: 'b' });
+    const box = memoryMailer();
+    expect(await drainOutbox(env.db, box, 5)).toMatchObject({ sent: 5 });
+    expect(box.sent.map((m) => m.to)).toEqual(['urgent0@corp.test', 'urgent1@corp.test', 'plain0@corp.test', 'plain1@corp.test', 'plain2@corp.test']);
+    const sending = await env.db.selectFrom('email_outbox').select('id').where('status', '=', 'SENDING').execute();
+    expect(sending).toEqual([]);
+    await drainOutbox(env.db, box, 100);
+  });
+});
+
+describe('sealing in batches', () => {
+  it('seals at most the batches asked for and leaves the rest queued', async () => {
+    await sealAuditEvents(env.db);
+    for (let i = 0; i < 30; i++) await enqueueEmail(env.db, { kind: 'test', to: `seal${i}@corp.test`, subject: 's', body: 'b' });
+    await env.pool.query(`insert into asset_requests (id, employee_id, employee_name, type, reason) select 'REQ-S' || g, 'S' || g, 'S', 'PERMANENT', 'r' from generate_series(1, 25) g`);
+    expect(await sealAuditEvents(env.db, 10, 2)).toBe(20);
+    expect(Number((await env.owner.query('select count(*) from audit_unsealed')).rows[0].count)).toBeGreaterThan(0);
+    expect(await sealAuditEvents(env.db, 10, 100)).toBeGreaterThan(0);
+    expect(Number((await env.owner.query('select count(*) from audit_unsealed')).rows[0].count)).toBe(0);
   });
 });

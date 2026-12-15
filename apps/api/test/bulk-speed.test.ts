@@ -148,6 +148,23 @@ describe('eachItem', () => {
     ]);
   });
 
+  it('an item whose action returns nothing is done; a server-side AppError (500 and up) fails the call', async () => {
+    expect(await eachItem(['a'], String, async () => undefined, 2)).toEqual({ results: [{ id: 'a', ok: true }], done: 1, failed: 0 });
+    for (const status of [500, 503]) {
+      await expect(
+        eachItem(['a', 'b'], String, async () => {
+          throw new AppError(status, 'BROKEN', 'server fault');
+        }),
+      ).rejects.toThrow('server fault');
+    }
+    expect((await eachItem(['a'], String, async () => {
+      throw new AppError(499, 'CLIENT', 'client fault');
+    })).results).toEqual([{ id: 'a', ok: false, message: 'client fault' }]);
+    await expect(eachItem(['a'], String, async () => {
+      throw Object.assign(new Error('odd'), { code: undefined, statusCode: 400 });
+    })).rejects.toThrow('odd');
+  });
+
   it('an empty list is fine', async () => {
     expect(await eachItem([], String, async () => undefined, 4)).toEqual({ results: [], done: 0, failed: 0 });
   });
