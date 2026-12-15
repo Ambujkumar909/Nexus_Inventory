@@ -29,7 +29,7 @@ export interface ChainHead {
 
 /** The latest link: keep a copy of it away from the server to catch a rebuilt chain later. */
 export async function chainHead(db: Executor): Promise<ChainHead | null> {
-  const { rows } = await sql<ChainHead>`SELECT seq::text AS seq, encode(hash, 'hex') AS hash FROM audit_chain ORDER BY seq DESC LIMIT 1`.execute(db);
+  const { rows } = await sql<ChainHead>`SELECT seq::text AS seq, encode(hash, 'hex') AS hash FROM audit_chain ORDER BY audit_chain.seq DESC LIMIT 1`.execute(db);
   return rows[0] ?? null;
 }
 

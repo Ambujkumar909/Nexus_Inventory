@@ -137,6 +137,22 @@ describe('edits made with the owner’s rights are caught', () => {
 });
 
 describe('cutting the newest events off the end', () => {
+  it('reports the newest link as the latest, also past link 9, 99 and so on', async () => {
+    const env = await setup();
+    try {
+      const root = await signInRoot(env);
+      for (let i = 0; i < 12; i++) await addAsset(root);
+      await sealAuditEvents(env.db);
+      const { rows } = await env.owner.query<{ seq: string; hash: string }>(
+        `select seq::text as seq, encode(hash, 'hex') as hash from audit_chain order by audit_chain.seq desc limit 1`,
+      );
+      expect(Number(rows[0].seq)).toBeGreaterThanOrEqual(10);
+      expect(await chainHead(env.db)).toEqual({ seq: rows[0].seq, hash: rows[0].hash });
+    } finally {
+      await env.close();
+    }
+  });
+
   it('is caught by checking against a latest link saved earlier', async () => {
     const env = await setup();
     try {
