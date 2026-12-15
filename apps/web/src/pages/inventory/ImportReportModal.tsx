@@ -27,7 +27,7 @@ export function ImportReportModal({ report, onClose }: { report: ImportReport; o
 
   return (
     <Modal
-      title="Bulk Import Report"
+      title="Import report"
       subtitle={`${report.total} rows read`}
       wide
       onClose={onClose}

@@ -166,12 +166,12 @@ export function AssetProfileModal({ asset, onClose }: { asset: AssetDto; onClose
           <span className="text-xs bg-slate-100 px-2 py-0.5 rounded font-semibold text-slate-500">{a.category}</span>
         </div>
         <div className="grid grid-cols-2 md:grid-cols-3 gap-5 p-5 bg-slate-50 rounded-2xl border border-slate-100">
-          <Fact label="Serial Number" value={a.serial_number} />
+          <Fact label="Serial number" value={a.serial_number} />
           <Fact label="Asset tag" value={a.service_id} />
           <Fact label="Purchased" value={a.purchase_date ? formatDay(a.purchase_date) : null} />
           <Fact label="Specs" value={a.specs} />
-          <Fact label="Registered By" value={a.registered_by_name} />
-          <Fact label="Last Assigned To" value={a.last_assigned_to} />
+          <Fact label="Added by" value={a.registered_by_name} />
+          <Fact label="Last assigned to" value={a.last_assigned_to} />
         </div>
         {a.maintenance_note && (
           <div className="p-4 bg-amber-50 rounded-2xl border border-amber-100">

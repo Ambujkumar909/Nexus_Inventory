@@ -79,7 +79,7 @@ export default function Scrap() {
       <PageHeader title="Scrapped" />
       <FilterBar>
         <SearchBox label="Search scrapped devices" placeholder="Search model, serial or tag…" value={filters.q} onChange={(v) => set('q', v)} />
-        <FilterSelect label="Category" allLabel="All Categories" value={filters.category} onChange={(v) => set('category', v)} options={ASSET_CATEGORIES} />
+        <FilterSelect label="Device type" allLabel="All types" value={filters.category} onChange={(v) => set('category', v)} options={ASSET_CATEGORIES} />
         <DateRange label="Scrapped" from={filters.from} to={filters.to} onFrom={(v) => set('from', v)} onTo={(v) => set('to', v)} />
       </FilterBar>
       {badRange && <p className="text-xs font-bold text-rose-600 px-2">The start date is after the end date, so the date filter is off.</p>}

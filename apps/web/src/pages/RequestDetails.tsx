@@ -61,12 +61,12 @@ export function RequestDetails({ request: r, title, onClose }: { request: Reques
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {r.rejected_at ? (
-            <Box tone="text-rose-600" icon={Icons.X} label="Rejected By" who={r.rejected_by_name} when={r.rejected_at} empty="" />
+            <Box tone="text-rose-600" icon={Icons.X} label="Rejected by" who={r.rejected_by_name} when={r.rejected_at} empty="" />
           ) : (
-            <Box tone="text-emerald-600" icon={Icons.Check} label="Approved By" who={r.approved_by_name} when={r.approved_at} empty="Not yet approved" />
+            <Box tone="text-emerald-600" icon={Icons.Check} label="Approved by" who={r.approved_by_name} when={r.approved_at} empty="Not yet approved" />
           )}
-          <Box tone="text-slate-700" icon={Icons.Laptop} label="Assigned By" who={r.assigned_by_name} when={r.assigned_at} empty="Not yet assigned" />
-          <Box tone="text-amber-600" icon={Icons.History} label="Return Accepted By" who={r.return_approved_by_name} when={r.actual_return_date} empty="Not returned" />
+          <Box tone="text-slate-700" icon={Icons.Laptop} label="Assigned by" who={r.assigned_by_name} when={r.assigned_at} empty="Not yet assigned" />
+          <Box tone="text-amber-600" icon={Icons.History} label="Return accepted by" who={r.return_approved_by_name} when={r.actual_return_date} empty="Not returned" />
         </div>
 
         {r.rejection_reason && (

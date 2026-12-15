@@ -91,7 +91,7 @@ export default function Revisions() {
         {view === 'history' && (
           <FilterSelect
             label="Outcome"
-            allLabel="All Outcomes"
+            allLabel="All outcomes"
             value={filters.status}
             onChange={(v) => set('status', v)}
             options={[

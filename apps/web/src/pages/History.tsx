@@ -83,8 +83,8 @@ export default function History() {
       <FilterBar>
         <SearchBox label="Search history" placeholder="Search employee, serial, model or request ID…" value={filters.q} onChange={(v) => set('q', v)} />
         <FilterSelect
-          label="Category"
-          allLabel="All Categories"
+          label="Device type"
+          allLabel="All types"
           value={filters.category}
           onChange={(v) => {
             set('category', v);
@@ -92,7 +92,7 @@ export default function History() {
           }}
           options={ASSET_CATEGORIES}
         />
-        <FilterSelect label="Brand" allLabel="All Brands" value={filters.brand} onChange={(v) => set('brand', v)} options={brands} />
+        <FilterSelect label="Brand" allLabel="All brands" value={filters.brand} onChange={(v) => set('brand', v)} options={brands} />
         <FilterSelect label="Status" allLabel="Active & Returned" value={filters.status} onChange={(v) => set('status', v)} options={[{ value: RequestStatus.ASSIGNED, label: 'Active' }, { value: RequestStatus.RETURNED, label: 'Returned' }]} />
         <DateRange label="Assigned or returned" from={filters.from} to={filters.to} onFrom={(v) => set('from', v)} onTo={(v) => set('to', v)} />
       </FilterBar>

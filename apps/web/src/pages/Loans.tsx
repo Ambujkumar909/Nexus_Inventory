@@ -45,7 +45,7 @@ export default function Loans() {
       <PageHeader title="On loan" />
       <FilterBar>
         <SearchBox label="Search loans" placeholder="Search employee, ID, request ID or device…" value={filters.q} onChange={(v) => set('q', v)} />
-        <FilterSelect label="Category" allLabel="All Categories" value={filters.category} onChange={(v) => set('category', v)} options={ASSET_CATEGORIES} />
+        <FilterSelect label="Device type" allLabel="All types" value={filters.category} onChange={(v) => set('category', v)} options={ASSET_CATEGORIES} />
       </FilterBar>
       <BulkBar count={sel.ids.length} onClear={sel.clear}>
         <button type="button" className={bulkButton} onClick={() => void returnSelected()}>
@@ -112,7 +112,7 @@ export default function Loans() {
                         }}
                         className="px-4 py-2 bg-[#2C2C2C] text-white rounded-xl text-xs font-semibold hover:bg-black disabled:opacity-40"
                       >
-                        Process Return
+                        Accept return
                       </button>
                     </td>
                   </tr>

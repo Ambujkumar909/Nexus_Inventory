@@ -56,10 +56,10 @@ export default function Queue({ onAssign }: { onAssign: (r: RequestRow) => void 
       <PageHeader title="Requests" />
       <FilterBar>
         <SearchBox label="Search the queue" placeholder="Search employee, ID, request ID or device…" value={filters.q} onChange={(v) => set('q', v)} />
-        <FilterSelect label="Category" allLabel="All Categories" value={filters.category} onChange={(v) => set('category', v)} options={ASSET_CATEGORIES} />
+        <FilterSelect label="Device type" allLabel="All types" value={filters.category} onChange={(v) => set('category', v)} options={ASSET_CATEGORIES} />
         <FilterSelect
           label="Status"
-          allLabel="All Statuses"
+          allLabel="All statuses"
           value={filters.status}
           onChange={(v) => set('status', v)}
           options={[RequestStatus.PENDING, RequestStatus.APPROVED, RequestStatus.ASSIGNED, RequestStatus.REJECTED, RequestStatus.CANCELLED].map((s) => ({ value: s, label: s[0] + s.slice(1).toLowerCase() }))}

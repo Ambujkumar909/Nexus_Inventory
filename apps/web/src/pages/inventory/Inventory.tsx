@@ -248,8 +248,8 @@ export default function Inventory({ assigning, onAssigned, onCancelAssign }: { a
           <span className={`${selectClass} cursor-default`}>{lockedCategory}</span>
         ) : (
           <FilterSelect
-            label="Category"
-            allLabel="All Categories"
+            label="Device type"
+            allLabel="All types"
             value={filters.category}
             onChange={(v) => {
               set('category', v);
@@ -258,7 +258,7 @@ export default function Inventory({ assigning, onAssigned, onCancelAssign }: { a
             options={ASSET_CATEGORIES}
           />
         )}
-        <FilterSelect label="Brand" allLabel="All Brands" value={filters.brand} onChange={(v) => set('brand', v)} options={brands} />
+        <FilterSelect label="Brand" allLabel="All brands" value={filters.brand} onChange={(v) => set('brand', v)} options={brands} />
         {!assigning && (
           <select aria-label="Status" className={selectClass} value={filters.status} onChange={(e) => set('status', e.target.value)}>
             <option value="IN_SERVICE">All in service</option>
@@ -274,7 +274,7 @@ export default function Inventory({ assigning, onAssigned, onCancelAssign }: { a
           </>
         )}
         {showCompute && <FilterSelect label="CPU" allLabel="CPU" value={filters.cpu} onChange={(v) => set('cpu', v)} options={CPU} />}
-        {showScreen && <FilterSelect label="Screen size" allLabel="Screen Size" value={filters.screen} onChange={(v) => set('screen', v)} options={SCREEN} />}
+        {showScreen && <FilterSelect label="Screen size" allLabel="All sizes" value={filters.screen} onChange={(v) => set('screen', v)} options={SCREEN} />}
         <DateRange label="Purchased" from={filters.from} to={filters.to} onFrom={(v) => set('from', v)} onTo={(v) => set('to', v)} />
         <select aria-label="Sort" className={selectClass} value={filters.sort} onChange={(e) => set('sort', e.target.value)}>
           <option value="newest">Newest added</option>
