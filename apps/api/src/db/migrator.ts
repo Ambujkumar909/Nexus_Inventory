@@ -29,11 +29,18 @@ export async function migrate(pool: pg.Pool, dir = defaultMigrationsDir(), log: 
     // Migrations can build indexes on big tables: no statement time limit here.
     await client.query('SET statement_timeout = 0');
     await client.query('SELECT pg_advisory_lock($1)', [LOCK_KEY]);
-    await client.query(`CREATE TABLE IF NOT EXISTS schema_migrations (
-      version text PRIMARY KEY,
-      checksum text NOT NULL,
-      applied_at timestamptz NOT NULL DEFAULT now()
-    )`);
+    // Create the table only when it's missing: the API's own login (nexus_app) may
+    // read it but not create tables, and the CLIs check migrations with that login.
+    const { rows: table } = await client.query<{ t: string | null }>(`SELECT to_regclass('schema_migrations')::text AS t`);
+    if (!table[0].t) {
+      await client.query(`CREATE TABLE schema_migrations (
+        version text PRIMARY KEY,
+        checksum text NOT NULL,
+        applied_at timestamptz NOT NULL DEFAULT now()
+      )`).catch((err: unknown) => {
+        throw notOwner(err, 'the first migration') ?? err;
+      });
+    }
     const { rows } = await client.query<{ version: string; checksum: string }>('SELECT version, checksum FROM schema_migrations');
     const done = new Map(rows.map((r) => [r.version, r.checksum]));
     const applied: string[] = [];
@@ -56,7 +63,7 @@ export async function migrate(pool: pg.Pool, dir = defaultMigrationsDir(), log: 
         await client.query('COMMIT');
       } catch (err) {
         await client.query('ROLLBACK');
-        throw new Error(`Migration ${file} failed: ${(err as Error).message}`, { cause: err });
+        throw notOwner(err, file) ?? new Error(`Migration ${file} failed: ${(err as Error).message}`, { cause: err });
       }
       applied.push(file);
     }
@@ -67,4 +74,13 @@ export async function migrate(pool: pg.Pool, dir = defaultMigrationsDir(), log: 
     const reset = await client.query('RESET statement_timeout').then(() => true, () => false);
     client.release(!reset);
   }
+}
+
+/** A permission error means this login isn't the database owner: say how to migrate instead. */
+function notOwner(err: unknown, what: string): Error | undefined {
+  if ((err as { code?: string }).code !== '42501') return undefined;
+  return new Error(
+    `Can't apply ${what} with this database login (${(err as Error).message}). Run the migrate service first (docker compose run --rm migrate), which signs in as the owner.`,
+    { cause: err },
+  );
 }
