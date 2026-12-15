@@ -14,7 +14,7 @@ test('an admin proposes an edit, and it changes the unit only after Root applies
   const dialog = admin.getByRole('dialog');
   await dialog.getByLabel('Model').fill(newModel);
   await dialog.getByLabel(/Purchase date/).fill('2023-03-03');
-  await dialog.getByRole('button', { name: 'Send for Review' }).click();
+  await dialog.getByRole('button', { name: 'Send for approval' }).click();
   await expect(dialog).toBeHidden();
   await adminCtx.close();
 

@@ -104,7 +104,7 @@ test.describe('Root: directory, offboarding, accessories, bulk actions and the a
 
     await openTab(page, 'inventory');
     await page.getByPlaceholder(/search/i).first().fill(laptop.service_id);
-    await page.getByTestId('asset-row').filter({ hasText: laptop.service_id }).getByRole('button', { name: `Profile of ${laptop.service_id}` }).click();
+    await page.getByTestId('asset-row').filter({ hasText: laptop.service_id }).getByRole('button', { name: `Details of ${laptop.service_id}` }).click();
     const profile = page.getByTestId('asset-profile');
     await profile.getByLabel('Find an accessory to link').fill(charger.service_id);
     await profile.getByRole('button', { name: 'Find' }).click();
@@ -119,7 +119,7 @@ test.describe('Root: directory, offboarding, accessories, bulk actions and the a
     expect((await api.ok<{ asset: { status: string } }>('get', `/api/assets/${charger.id}`)).asset.status).toBe('ASSIGNED');
 
     await page.getByPlaceholder(/search/i).first().fill(charger.service_id);
-    await page.getByTestId('asset-row').filter({ hasText: charger.service_id }).getByRole('button', { name: `Profile of ${charger.service_id}` }).click();
+    await page.getByTestId('asset-row').filter({ hasText: charger.service_id }).getByRole('button', { name: `Details of ${charger.service_id}` }).click();
     await expect(page.getByTestId('timeline')).toContainText('Linked to a main device');
     await expect(page.getByTestId('timeline')).toContainText(/Handed out/);
     await page.keyboard.press('Escape');

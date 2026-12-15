@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { typeLabel } from '../lib/format';
 import { ASSET_CATEGORIES, RequestStatus, RequestType, type RequestRow } from '@nexus/shared/browser';
 import { bulk, requests } from '../api/endpoints';
 import { BulkBar, SelectBox } from '../ui/bulk';
@@ -63,7 +64,7 @@ export default function Queue({ onAssign }: { onAssign: (r: RequestRow) => void 
           onChange={(v) => set('status', v)}
           options={[RequestStatus.PENDING, RequestStatus.APPROVED, RequestStatus.ASSIGNED, RequestStatus.REJECTED, RequestStatus.CANCELLED].map((s) => ({ value: s, label: s[0] + s.slice(1).toLowerCase() }))}
         />
-        <FilterSelect label="Type" allLabel="All Types" value={filters.type} onChange={(v) => set('type', v)} options={[RequestType.PERMANENT, RequestType.TEMPORARY, RequestType.REPLACEMENT]} />
+        <FilterSelect label="Type" allLabel="All types" value={filters.type} onChange={(v) => set('type', v)} options={[RequestType.PERMANENT, RequestType.TEMPORARY, RequestType.REPLACEMENT].map((t) => ({ value: t, label: typeLabel(t) }))} />
         <label className="flex items-center gap-2 px-4 py-3 text-xs font-bold text-slate-600 cursor-pointer select-none">
           <input type="checkbox" checked={filters.includeRejected} onChange={(e) => set('includeRejected', e.target.checked)} className="w-4 h-4 accent-[#2C2C2C]" />
           Show rejected and cancelled
@@ -117,7 +118,7 @@ export default function Queue({ onAssign }: { onAssign: (r: RequestRow) => void 
                   <td data-label="Type" className="px-4 py-3">
                     <div className="flex flex-col items-start gap-2">
                       <span className="text-xs font-semibold px-2 py-1 bg-slate-100 rounded text-slate-500">
-                        {r.type}
+                        {typeLabel(r.type)}
                         {r.category ? ` · ${r.category}` : ''}
                       </span>
                       {r.type === RequestType.REPLACEMENT && r.replacement_service_id && (

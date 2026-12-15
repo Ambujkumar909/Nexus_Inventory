@@ -3,7 +3,7 @@ import { ASSET_CATEGORIES, RequestStatus, type AssetFacet, type RequestRow } fro
 import { ApiError } from '../api/client';
 import { assets, requests } from '../api/endpoints';
 import { downloadText, toCsv } from '../lib/csv';
-import { formatDateTime } from '../lib/format';
+import { formatDateTime, typeLabel } from '../lib/format';
 import { brandsFor } from '../lib/analytics';
 import { useLiveVersion } from '../state/live';
 import { useDebounced, useFilters, usePaged } from '../state/usePaged';
@@ -45,7 +45,7 @@ export default function History() {
         { header: 'Request ID', value: (r) => r.id },
         { header: 'Assigned to', value: (r) => r.employee_name },
         { header: 'Employee ID', value: (r) => r.employee_id },
-        { header: 'Request type', value: (r) => r.type },
+        { header: 'Request type', value: (r) => typeLabel(r.type) },
         { header: 'Type', value: (r) => r.asset?.category ?? r.category ?? '' },
         { header: 'Brand and model', value: (r) => (r.asset ? `${r.asset.brand} ${r.asset.model}` : '') },
         { header: 'Asset tag', value: (r) => r.asset?.service_id ?? '' },

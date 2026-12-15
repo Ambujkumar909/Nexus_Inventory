@@ -7,7 +7,7 @@ test('the portal and the admin pages work on a phone', async ({ browser }) => {
   await openTab(page, 'requests');
   await expect(page.getByRole('heading', { name: 'Requests', exact: true })).toBeVisible();
   await openTab(page, 'inventory');
-  await expect(page.getByRole('heading', { name: 'Asset Registry' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Devices' })).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);
   await ctx.close();

@@ -6,7 +6,7 @@ import { BulkBar, SelectBox } from '../../ui/bulk';
 import { useBulkRunner, useSelection } from '../../state/useSelection';
 import { brandsFor } from '../../lib/analytics';
 import { downloadText, toCsv } from '../../lib/csv';
-import { ageTone, formatDay } from '../../lib/format';
+import { ageTone, formatDay, typeLabel } from '../../lib/format';
 import { useLiveVersion } from '../../state/live';
 import { useSession } from '../../state/session';
 import { useDebounced, useFilters, usePaged } from '../../state/usePaged';
@@ -231,7 +231,7 @@ export default function Inventory({ assigning, onAssigned, onCancelAssign }: { a
           <div>
             <p className="text-xs font-semibold text-emerald-700">Assigning a device</p>
             <p className="text-sm font-bold text-emerald-900">
-              {assigning.employee_name} ({assigning.employee_id}) · {assigning.id} · {assigning.type}
+              {assigning.employee_name} ({assigning.employee_id}) · {assigning.id} · {typeLabel(assigning.type)}
               {assigning.category ? ` · ${assigning.category}` : ''}
             </p>
             {assigning.replacement_service_id && <p className="text-xs font-bold text-emerald-700">Replaces {assigning.replacement_service_id}</p>}

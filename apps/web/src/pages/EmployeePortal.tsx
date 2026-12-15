@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { ASSET_CATEGORIES, localToday, RequestStatus, RequestType, type AssetCategory, type EmployeeMe, type EmployeeRequestView } from '@nexus/shared/browser';
 import { ApiError } from '../api/client';
 import { employeePortal } from '../api/endpoints';
-import { formatDay } from '../lib/format';
+import { formatDay, typeLabel } from '../lib/format';
 import { goHash } from '../state/useHash';
 import { StatusBadge } from '../ui/bits';
 import { useConfirm } from '../ui/Confirm';
@@ -86,7 +86,7 @@ function RequestForm({ initial, editingId, onDone, onCancel }: { initial: Draft;
               onClick={() => set('type', t)}
               className={`py-4 rounded-2xl text-xs font-semibold border ${d.type === t ? 'bg-[#2C2C2C] text-white border-[#2C2C2C]' : 'bg-white text-slate-400 border-[#EAE3D5]'}`}
             >
-              {t}
+              {typeLabel(t)}
             </button>
           ))}
         </div>
@@ -158,7 +158,7 @@ function RequestCard({ r, onChanged }: { r: EmployeeRequestView; onChanged: () =
         <div>
           <p className="font-mono text-sm font-semibold text-slate-900">{r.id}</p>
           <p className="text-xs font-bold text-slate-400 mt-1">
-            {r.type}
+            {typeLabel(r.type)}
             {r.category ? ` · ${r.category}` : ''} · sent {formatDay(r.requested_at.slice(0, 10))}
           </p>
         </div>

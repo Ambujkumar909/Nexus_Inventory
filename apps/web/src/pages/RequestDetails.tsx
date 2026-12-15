@@ -1,5 +1,5 @@
 import { RequestType, type RequestRow } from '@nexus/shared/browser';
-import { formatDateTime, formatDay } from '../lib/format';
+import { formatDateTime, formatDay, typeLabel } from '../lib/format';
 import { AssetLabel, StatusBadge } from '../ui/bits';
 import { Icons } from '../ui/icons';
 import { Modal } from '../ui/Modal';
@@ -34,7 +34,7 @@ export function RequestDetails({ request: r, title, onClose }: { request: Reques
       <div className="space-y-6" data-testid="request-details">
         <div className="flex flex-wrap items-center gap-2">
           <StatusBadge status={r.status} />
-          <span className="text-xs font-semibold px-2 py-1 bg-slate-100 rounded text-slate-500">{r.type}</span>
+          <span className="text-xs font-semibold px-2 py-1 bg-slate-100 rounded text-slate-500">{typeLabel(r.type)}</span>
           {r.category && <span className="text-xs font-semibold px-2 py-1 bg-slate-100 rounded text-slate-500">{r.category}</span>}
           <span className="text-xs font-bold text-slate-400">Sent {formatDateTime(r.requested_at)}</span>
         </div>

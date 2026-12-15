@@ -14,7 +14,7 @@ test.describe('Root: request to return to scrap', () => {
     await dialog.getByLabel('Model').fill(`UltraFine ${id}`);
     await dialog.getByLabel('Serial number').fill(`SN-${id}`);
     await dialog.getByLabel('Asset tag').fill(`TAG-${id}`);
-    await dialog.getByLabel(/Specification/).fill('27 inch, 4K');
+    await dialog.getByLabel(/Specs/).fill('27 inch, 4K');
     await dialog.getByLabel(/Purchase date/).fill('2025-01-15');
     await dialog.getByRole('button', { name: 'Save device' }).click();
     await expect(dialog).toBeHidden();
@@ -62,8 +62,8 @@ test.describe('Root: request to return to scrap', () => {
     const pub = await browser.newContext({ storageState: { cookies: [], origins: [] } });
     const pubPage = await pub.newPage();
     await pubPage.goto('/');
-    await pubPage.getByLabel('Request ID').fill(req.id);
-    await pubPage.getByLabel('Employee ID').fill(req.employeeId);
+    await pubPage.getByRole('form', { name: 'Track a request' }).getByLabel('Request ID').fill(req.id);
+    await pubPage.getByRole('form', { name: 'Track a request' }).getByLabel('Employee ID').fill(req.employeeId);
     await pubPage.getByRole('button', { name: 'Track', exact: true }).click();
     await expect(pubPage.getByTestId('tracked-request')).toContainText(/assigned/i);
     // The public page shows the status only: no unit tag, no full name (L3).
@@ -129,7 +129,7 @@ test.describe('Root: request to return to scrap', () => {
     await confirmDialog(page, { text: 'Budget freeze' });
     await expect(page.getByTestId('queue-row').filter({ hasText: req.id })).toHaveCount(0);
     await page.getByLabel(/Show rejected/).check();
-    await expect(page.getByTestId('queue-row').filter({ hasText: req.id })).toContainText(/denied/i);
+    await expect(page.getByTestId('queue-row').filter({ hasText: req.id })).toContainText(/rejected/i);
     await api.dispose();
   });
 

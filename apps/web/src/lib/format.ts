@@ -67,3 +67,8 @@ export function pageGroup(current: number, total: number): (number | null)[] {
   });
   return out;
 }
+
+/** "PERMANENT" → "Permanent", for request types shown to people. */
+export function typeLabel(type: string | null | undefined): string {
+  return type ? type.charAt(0) + type.slice(1).toLowerCase() : '';
+}

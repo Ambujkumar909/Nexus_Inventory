@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { ASSET_CATEGORIES, RequestType, localToday, type AssetCategory, type TrackResult } from '@nexus/shared/browser';
 import { ApiError } from '../api/client';
 import { publicApi } from '../api/endpoints';
-import { formatDay } from '../lib/format';
+import { formatDay, typeLabel } from '../lib/format';
 import { goHash } from '../state/useHash';
 import { StatusBadge } from '../ui/bits';
 import { Icons } from '../ui/icons';
@@ -119,7 +119,7 @@ export function PublicPortal({ onAdmin }: { onAdmin: () => void }) {
               </div>
             )}
 
-            <form onSubmit={submit} className="space-y-8" noValidate>
+            <form onSubmit={submit} className="space-y-8" noValidate aria-label="Request a device">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div>
                   <label className={labelClass} htmlFor="pr-emp">Employee ID</label>
@@ -160,7 +160,7 @@ export function PublicPortal({ onAdmin }: { onAdmin: () => void }) {
                     onClick={() => set('type', t)}
                     className={`py-4 rounded-3xl text-xs font-semibold border transition-all ${form.type === t ? 'bg-[#2C2C2C] text-white border-[#2C2C2C] shadow-lg' : 'bg-white text-slate-400 border-[#EAE3D5] hover:border-slate-300'}`}
                   >
-                    {t}
+                    {typeLabel(t)}
                   </button>
                 ))}
               </div>
@@ -202,7 +202,7 @@ export function PublicPortal({ onAdmin }: { onAdmin: () => void }) {
           <div className="lg:col-span-5 bg-[#2C2C2C] rounded-[48px] p-8 md:p-12 text-white shadow-2xl">
             <h3 className="text-2xl font-black mb-2 tracking-tight">Track a request</h3>
             <p className="text-xs font-bold text-white/40 mb-8">Enter the request ID you were given and your employee ID.</p>
-            <form onSubmit={doTrack} className="space-y-4 mb-8">
+            <form onSubmit={doTrack} className="space-y-4 mb-8" aria-label="Track a request">
               <input
                 aria-label="Request ID"
                 placeholder="Request ID (REQ-…)"
@@ -232,7 +232,7 @@ export function PublicPortal({ onAdmin }: { onAdmin: () => void }) {
                 </div>
                 <dl className="space-y-1 text-xs font-bold text-white/60">
                   <div>Requested by: {tracked.first_name}</div>
-                  <div>Type: {tracked.type}{tracked.category ? ` · ${tracked.category}` : ''}</div>
+                  <div>Type: {typeLabel(tracked.type)}{tracked.category ? ` · ${tracked.category}` : ''}</div>
                   <div>Sent: {formatDay(tracked.requested_at.slice(0, 10))}</div>
                   {tracked.return_date && <div>Return by: {formatDay(tracked.return_date)}</div>}
                 </dl>

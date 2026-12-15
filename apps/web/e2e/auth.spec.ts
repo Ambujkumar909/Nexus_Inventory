@@ -22,14 +22,14 @@ test.describe('sign-in and accounts', () => {
     const password = 'Fresh-Admin-2026';
 
     await openSignIn(page);
-    await page.getByRole('button', { name: 'Apply for Admin Role' }).click();
-    await page.getByLabel('Full Name').fill(`Neel ${id}`);
+    await page.getByRole('button', { name: 'Request staff access' }).click();
+    await page.getByLabel('Full name').fill(`Neel ${id}`);
     await page.getByLabel('Employee ID').fill(`N-${id}`);
     await page.getByLabel('Email', { exact: true }).fill(email);
-    await page.getByLabel('Mobile Number').fill('+91 98765 43210');
+    await page.getByLabel('Mobile number').fill('+91 98765 43210');
     await page.getByLabel('Password', { exact: true }).fill(password);
-    await page.getByLabel('Confirm Password').fill(password);
-    await page.getByRole('button', { name: 'Send Application' }).click();
+    await page.getByLabel('Confirm password').fill(password);
+    await page.getByRole('button', { name: 'Send request' }).click();
     await expect(page.getByRole('status').filter({ hasText: /approve/i })).toBeVisible();
 
     // The form switches back to sign-in. Signing in before approval says why, and only after the password is right.

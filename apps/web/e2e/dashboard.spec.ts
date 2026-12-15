@@ -5,7 +5,7 @@ test.use({ storageState: STATE.root });
 
 test('the dashboard shows the counts and updates live when a request arrives (M5)', async ({ page }) => {
   await page.goto('/');
-  const open = page.getByTestId('metric-Open Reqs').getByTestId('metric-value');
+  const open = page.getByTestId('metric-Open requests').getByTestId('metric-value');
   await expect(open).toHaveText(/\d+/);
   for (const t of ['Total Fleet', 'Active Pool', 'Deployed', 'In Repair', 'Scrapped', 'Revisions']) {
     await expect(page.getByTestId(`metric-${t}`)).toBeVisible();

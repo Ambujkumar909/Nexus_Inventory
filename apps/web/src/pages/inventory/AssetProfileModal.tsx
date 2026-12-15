@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ACCESSORY_CATEGORIES, AssetStatus, describeAuditEvent, MAIN_UNIT_CATEGORIES, type AssetDto, type AssetProfile, type AuditEventDto } from '@nexus/shared/browser';
 import { ApiError } from '../../api/client';
 import { assets } from '../../api/endpoints';
-import { formatDateTime, formatDay } from '../../lib/format';
+import { formatDateTime, formatDay, typeLabel } from '../../lib/format';
 import { useLiveVersion } from '../../state/live';
 import { LoadingBar, StatusBadge } from '../../ui/bits';
 import { useRunner } from '../useActions';
@@ -202,7 +202,7 @@ export function AssetProfileModal({ asset, onClose }: { asset: AssetDto; onClose
                       {l.employee_name} <span className="font-mono text-xs text-slate-400">{l.employee_id}</span>
                     </p>
                     <p className="text-xs font-medium text-slate-500">
-                      {l.type} · {l.id}
+                      {typeLabel(l.type)} · {l.id}
                     </p>
                   </div>
                   <div className="text-right text-xs font-bold text-slate-500">
