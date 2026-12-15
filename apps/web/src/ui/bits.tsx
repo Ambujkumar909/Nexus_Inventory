@@ -18,12 +18,16 @@ const BADGE: Record<string, string> = {
   OPEN: 'bg-amber-50 text-amber-700 border-amber-200',
   COMPLETED: 'bg-emerald-50 text-emerald-700 border-emerald-200',
 };
-const LABEL: Record<string, string> = { [AssetStatus.MAINTENANCE]: 'In repair', [RevisionStatus.STALE]: 'Out of date' };
+const LABEL: Record<string, string> = { [AssetStatus.MAINTENANCE]: 'In repair', [AssetStatus.SCRAP]: 'Scrapped', [RevisionStatus.STALE]: 'Out of date' };
+
+export function statusLabel(status: string): string {
+  return LABEL[status] ?? status.charAt(0) + status.slice(1).toLowerCase();
+}
 
 export function StatusBadge({ status }: { status: string }) {
   return (
-    <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold border uppercase tracking-wider whitespace-nowrap ${BADGE[status] ?? 'bg-slate-100 text-slate-600 border-slate-300'}`}>
-      {LABEL[status] ?? status}
+    <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold border whitespace-nowrap ${BADGE[status] ?? 'bg-slate-100 text-slate-600 border-slate-300'}`}>
+      {statusLabel(status)}
     </span>
   );
 }
@@ -40,10 +44,10 @@ export function MetricCard({ title, value, icon: I, tone = 'default', hint }: { 
         <div className={`p-2.5 md:p-3 rounded-xl shadow-sm ${tones.icon}`}>
           <I className="w-5 h-5 md:w-6 md:h-6" />
         </div>
-        {hint && <span className="text-[10px] md:text-xs font-medium px-2 py-1 rounded-full bg-emerald-50 text-emerald-600">{hint}</span>}
+        {hint && <span className="text-xs font-medium px-2 py-1 rounded-full bg-emerald-50 text-emerald-600">{hint}</span>}
       </div>
       <div>
-        <p className={`text-[10px] font-black uppercase tracking-widest mb-1 ${tones.title}`}>{title}</p>
+        <p className={`text-xs font-semibold mb-1 ${tones.title}`}>{title}</p>
         <p className={`text-2xl md:text-3xl font-black leading-none ${tones.value}`} data-testid="metric-value">
           {value}
         </p>
@@ -52,12 +56,12 @@ export function MetricCard({ title, value, icon: I, tone = 'default', hint }: { 
   );
 }
 
-export function PageHeader({ title, subtitle, actions }: { title: string; subtitle: string; actions?: ReactNode }) {
+export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
   return (
     <header className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-4">
       <div>
         <h2 className="text-3xl md:text-4xl font-black text-slate-900 tracking-tight">{title}</h2>
-        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-2">{subtitle}</p>
+        {subtitle && <p className="text-sm text-slate-500 mt-2">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-3">{actions}</div>}
     </header>
@@ -104,7 +108,7 @@ export function DateRange({ label, from, to, onFrom, onTo }: { label: string; fr
   const invalid = Boolean(from && to && from > to);
   return (
     <div className={`flex items-center gap-2 px-4 py-2 bg-slate-50 border rounded-2xl ${invalid ? 'border-rose-300' : 'border-slate-200'}`}>
-      <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest whitespace-nowrap">{label}</span>
+      <span className="text-xs font-semibold text-slate-400 whitespace-nowrap">{label}</span>
       <input type="date" aria-label={`${label} from`} className="bg-transparent text-xs font-bold text-slate-600 focus:outline-none" value={from} max={to || undefined} onChange={(e) => onFrom(e.target.value)} />
       <span className="text-slate-300">–</span>
       <input type="date" aria-label={`${label} to`} className="bg-transparent text-xs font-bold text-slate-600 focus:outline-none" value={to} min={from || undefined} onChange={(e) => onTo(e.target.value)} />
@@ -134,10 +138,10 @@ export function Pagination({
   if (total === 0) return null;
   const first = (page - 1) * pageSize + 1;
   const last = Math.min(total, page * pageSize);
-  const btn = 'min-w-9 h-9 px-3 rounded-xl text-xs font-black transition-colors disabled:opacity-40';
+  const btn = 'min-w-9 h-9 px-3 rounded-xl text-xs font-semibold transition-colors disabled:opacity-40';
   return (
     <nav className="flex flex-col sm:flex-row items-center justify-between gap-3 px-2" aria-label="Pages">
-      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest" data-testid="page-summary">
+      <p className="text-xs font-semibold text-slate-400" data-testid="page-summary">
         {first}–{last} of {total.toLocaleString('en-IN')}
         {capped ? '+ (narrow the filters to see the rest)' : ''}
       </p>
@@ -173,7 +177,7 @@ export function Pagination({
 export function EmptyRow({ colSpan, text }: { colSpan: number; text: string }) {
   return (
     <tr>
-      <td colSpan={colSpan} className="p-12 text-center text-slate-300 font-bold uppercase text-[10px] tracking-[0.4em]">
+      <td colSpan={colSpan} className="p-12 text-center text-slate-300 font-bold text-xs">
         {text}
       </td>
     </tr>
@@ -184,7 +188,7 @@ export function ListError({ message, onRetry }: { message: string; onRetry: () =
   return (
     <div className="bg-rose-50 border border-rose-200 rounded-2xl p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3" role="alert">
       <p className="text-sm font-bold text-rose-700">{message}</p>
-      <button type="button" onClick={onRetry} className="px-4 py-2 bg-white border border-rose-200 rounded-xl text-[10px] font-black uppercase tracking-widest text-rose-700">
+      <button type="button" onClick={onRetry} className="px-4 py-2 bg-white border border-rose-200 rounded-xl text-xs font-semibold text-rose-700">
         Try again
       </button>
     </div>
@@ -196,14 +200,14 @@ export function LoadingBar({ show }: { show: boolean }) {
 }
 
 export function AssetLabel({ asset }: { asset: { category: string; brand: string; model: string; service_id: string } | null }) {
-  if (!asset) return <span className="text-[9px] text-slate-300 font-bold uppercase tracking-widest">No unit</span>;
+  if (!asset) return <span className="text-xs text-slate-300 font-bold">No device</span>;
   return (
     <div className="leading-tight">
-      <span className="bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded text-[8px] font-black uppercase mr-1">{asset.category}</span>
-      <span className="text-[10px] font-bold text-slate-800">
+      <span className="bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded text-xs font-semibold mr-1">{asset.category}</span>
+      <span className="text-xs font-bold text-slate-800">
         {asset.brand} {asset.model}
       </span>
-      <p className="text-[9px] font-bold text-slate-400 uppercase mt-0.5">{asset.service_id}</p>
+      <p className="text-xs font-bold text-slate-400 mt-0.5">{asset.service_id}</p>
     </div>
   );
 }

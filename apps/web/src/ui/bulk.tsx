@@ -9,9 +9,9 @@ export function BulkBar({ count, onClear, children }: { count: number; onClear: 
   if (count === 0) return null;
   return (
     <div className="sticky top-2 z-20 flex flex-wrap items-center gap-3 bg-[#2C2C2C] text-white px-5 py-3 rounded-2xl shadow-lg" role="region" aria-label="Bulk actions" data-testid="bulk-bar">
-      <span className="text-xs font-black uppercase tracking-widest">{count} selected</span>
+      <span className="text-xs font-semibold">{count} selected</span>
       <div className="flex flex-wrap gap-2">{children}</div>
-      <button type="button" onClick={onClear} className="ml-auto text-[10px] font-black uppercase tracking-widest text-white/70 hover:text-white">
+      <button type="button" onClick={onClear} className="ml-auto text-xs font-semibold text-white/70 hover:text-white">
         Clear
       </button>
     </div>

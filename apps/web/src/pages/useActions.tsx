@@ -58,13 +58,13 @@ export function useRequestActions() {
   // Any admin can accept a return (issue M1, decision 2). Optional repair hand-off (issue M10).
   const acceptReturn = useCallback(
     async (r: RequestRow) => {
-      const unit = r.asset ? `${r.asset.brand} ${r.asset.model} (${r.asset.service_id})` : 'the unit';
+      const unit = r.asset ? `${r.asset.brand} ${r.asset.model} (${r.asset.service_id})` : 'the device';
       const ok = await confirm({
         title: 'Accept return',
         message: `Mark ${unit} as returned by ${r.employee_name}?`,
         confirmLabel: 'Accept return',
         input: { label: 'Condition note (optional)', placeholder: 'e.g. scratched lid, charger missing' },
-        checkbox: { label: 'Send the unit to repair instead of back to stock' },
+        checkbox: { label: 'Send the device to repair instead of back to stock' },
       });
       if (!ok) return false;
       return run(() => requests.acceptReturn(r.id, { toRepair: ok.checked, note: ok.text || undefined }), `Return recorded for ${r.id}.`, notesOf);
@@ -107,7 +107,7 @@ export function useAssetActions() {
     async (a: AssetDto) => {
       const assigned = a.status === 'ASSIGNED';
       const ok = await confirm({
-        title: 'Scrap unit',
+        title: 'Scrap device',
         danger: true,
         confirmLabel: 'Scrap',
         message: assigned

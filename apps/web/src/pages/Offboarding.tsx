@@ -51,7 +51,6 @@ function StartForm({ onClose, onStarted }: { onClose: () => void; onStarted: (o:
   return (
     <Modal
       title="Start offboarding"
-      subtitle="Collect everything before someone leaves"
       onClose={onClose}
       footer={
         <>
@@ -131,7 +130,7 @@ function Detail({ id, onClose }: { id: string; onClose: () => void }) {
         title: 'Mark as lost',
         danger: true,
         confirmLabel: 'Mark as lost',
-        message: `Close the loan for ${item.unit?.service_id ?? 'this unit'} and scrap the unit as lost? This can't be undone.`,
+        message: `Close the loan for ${item.unit?.service_id ?? 'this device'} and scrap the unit as lost? This can't be undone.`,
         input: { label: 'What happened', required: true, multiline: true },
       });
       if (!ok || !o) return false;
@@ -190,45 +189,45 @@ function Detail({ id, onClose }: { id: string; onClose: () => void }) {
         <div className="space-y-5" data-testid="offboarding-detail">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-5 bg-slate-50 rounded-2xl border border-slate-100 text-xs font-bold text-slate-700">
             <div>
-              <p className="text-[9px] font-black uppercase text-slate-400 tracking-widest mb-1">Last day</p>
+              <p className="text-xs font-semibold text-slate-400 mb-1">Last day</p>
               {formatDay(o.last_day)}
             </div>
             <div>
-              <p className="text-[9px] font-black uppercase text-slate-400 tracking-widest mb-1">Started</p>
+              <p className="text-xs font-semibold text-slate-400 mb-1">Started</p>
               {formatDateTime(o.started_at)}
               <span className="block text-slate-400">{o.started_by_name}</span>
             </div>
             <div>
-              <p className="text-[9px] font-black uppercase text-slate-400 tracking-widest mb-1">Still out</p>
+              <p className="text-xs font-semibold text-slate-400 mb-1">Still out</p>
               {outCount}
             </div>
             <div>
-              <p className="text-[9px] font-black uppercase text-slate-400 tracking-widest mb-1">Closed</p>
+              <p className="text-xs font-semibold text-slate-400 mb-1">Closed</p>
               {o.closed_at ? formatDateTime(o.closed_at) : '—'}
               {o.closed_by_name && <span className="block text-slate-400">{o.closed_by_name}</span>}
             </div>
           </div>
           {o.note && <p className="text-sm text-slate-600 whitespace-pre-wrap">{o.note}</p>}
-          <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400">Checklist</h4>
-          {data.items.length === 0 && <p className="text-xs font-bold text-slate-400">This person holds no units.</p>}
+          <h4 className="text-xs font-semibold text-slate-400">Checklist</h4>
+          {data.items.length === 0 && <p className="text-xs font-bold text-slate-400">This person has no devices.</p>}
           <ul className="space-y-2">
             {data.items.map((item) => (
               <li key={item.request_id} className="p-4 rounded-xl border border-[#EAE3D5] flex flex-wrap items-center justify-between gap-3" data-testid="checklist-item">
                 <div className="min-w-0">
                   <AssetLabel asset={item.unit} />
-                  {item.accessories.length > 0 && <p className="text-[10px] font-bold text-slate-500 mt-1">With: {item.accessories.map((a) => `${a.category} ${a.service_id}`).join(', ')}</p>}
-                  <p className="text-[9px] font-mono text-slate-400 mt-1">{item.request_id}</p>
-                  {item.return_note && <p className="text-[10px] font-bold text-slate-500 mt-1">{item.return_note}</p>}
+                  {item.accessories.length > 0 && <p className="text-xs font-bold text-slate-500 mt-1">With: {item.accessories.map((a) => `${a.category} ${a.service_id}`).join(', ')}</p>}
+                  <p className="text-xs font-mono text-slate-400 mt-1">{item.request_id}</p>
+                  {item.return_note && <p className="text-xs font-bold text-slate-500 mt-1">{item.return_note}</p>}
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border ${STATE_TONE[item.state]}`}>{STATE_LABEL[item.state]}</span>
+                  <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold border ${STATE_TONE[item.state]}`}>{STATE_LABEL[item.state]}</span>
                   {open && item.state === 'OUT' && (
                     <>
-                      <button type="button" disabled={busy} onClick={() => void takeReturn(item)} className="px-3 py-1.5 bg-[#2C2C2C] text-white rounded-lg text-[9px] font-black uppercase tracking-widest disabled:opacity-40">
+                      <button type="button" disabled={busy} onClick={() => void takeReturn(item)} className="px-3 py-1.5 bg-[#2C2C2C] text-white rounded-lg text-xs font-semibold disabled:opacity-40">
                         Take return
                       </button>
                       {isRoot && (
-                        <button type="button" disabled={busy} onClick={() => void markLost(item)} className="px-3 py-1.5 bg-white border border-rose-200 text-rose-600 rounded-lg text-[9px] font-black uppercase tracking-widest disabled:opacity-40">
+                        <button type="button" disabled={busy} onClick={() => void markLost(item)} className="px-3 py-1.5 bg-white border border-rose-200 text-rose-600 rounded-lg text-xs font-semibold disabled:opacity-40">
                           Mark lost
                         </button>
                       )}
@@ -258,7 +257,7 @@ export default function Offboarding() {
     <div className="space-y-6 animate-fadeIn">
       <PageHeader
         title="Offboarding"
-        subtitle="Get every unit back before someone leaves"
+        subtitle="Get every device back before someone leaves"
         actions={
           isRoot && (
             <button type="button" className={primaryButton} onClick={() => setStarting(true)}>
@@ -290,7 +289,7 @@ export default function Offboarding() {
               <th className="px-6 py-4">Last day</th>
               <th className="px-6 py-4">Still out</th>
               <th className="px-6 py-4">Status</th>
-              <th className="px-6 py-4 text-right">Control</th>
+              <th className="px-6 py-4 text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#EAE3D5]">
@@ -301,15 +300,15 @@ export default function Offboarding() {
                 <tr key={o.id} className="hover:bg-slate-50" data-testid="offboarding-row">
                   <td data-label="Person" className="px-6 py-4">
                     <p className="font-bold text-xs text-slate-900">{o.employee_name}</p>
-                    <p className="text-[9px] font-mono text-slate-400">{o.employee_id}</p>
+                    <p className="text-xs font-mono text-slate-400">{o.employee_id}</p>
                   </td>
                   <td data-label="Last day" className="px-6 py-4 text-xs font-bold text-slate-600">{formatDay(o.last_day)}</td>
-                  <td data-label="Still out" className="px-6 py-4 text-xs font-black text-slate-700">{o.status === 'OPEN' ? (o.open_items ?? 0) : '—'}</td>
+                  <td data-label="Still out" className="px-6 py-4 text-xs font-semibold text-slate-700">{o.status === 'OPEN' ? (o.open_items ?? 0) : '—'}</td>
                   <td data-label="Status" className="px-6 py-4">
                     <StatusBadge status={o.status} />
                   </td>
-                  <td data-label="Control" className="px-6 py-4 text-left md:text-right">
-                    <button type="button" onClick={() => setViewing(o.id)} className="px-3 py-1.5 bg-white border border-[#EAE3D5] text-slate-700 rounded-lg text-[9px] font-black uppercase tracking-widest">
+                  <td data-label="Actions" className="px-6 py-4 text-left md:text-right">
+                    <button type="button" onClick={() => setViewing(o.id)} className="px-3 py-1.5 bg-white border border-[#EAE3D5] text-slate-700 rounded-lg text-xs font-semibold">
                       Open checklist
                     </button>
                   </td>

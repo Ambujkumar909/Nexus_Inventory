@@ -8,9 +8,9 @@ export async function downloadImportPdf(report: ImportReport, adminName: string)
   const [{ jsPDF }, { default: autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')]);
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const reportId = `REP-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
-  const header = () => `Nexus IT Audit Report | ID: ${reportId} | Page ${doc.getNumberOfPages()}`;
+  const header = () => `Nexus Inventory import report | ID: ${reportId} | Page ${doc.getNumberOfPages()}`;
 
-  doc.setFontSize(20).setFont('helvetica', 'bold').setTextColor(15, 23, 42).text('NEXUS IT | ENTERPRISE ERP', 14, 20);
+  doc.setFontSize(20).setFont('helvetica', 'bold').setTextColor(15, 23, 42).text('Nexus Inventory', 14, 20);
   doc.setFontSize(12).setFont('helvetica', 'normal').setTextColor(100, 116, 139).text('ASSET REGISTRY: BULK IMPORT AUDIT REPORT', 14, 27);
   doc.setFontSize(9).setTextColor(0, 0, 0);
   doc.text(`Report ID: ${reportId}`, 14, 40);
@@ -67,5 +67,5 @@ export async function downloadImportPdf(report: ImportReport, adminName: string)
     doc.setPage(i);
     doc.setFontSize(7).setTextColor(150).text('End of Report | Confidential.', 14, 285);
   }
-  doc.save(`Nexus_Import_Audit_${new Date().toISOString().slice(0, 10)}.pdf`);
+  doc.save(`Nexus_Import_Report_${new Date().toISOString().slice(0, 10)}.pdf`);
 }

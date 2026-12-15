@@ -93,7 +93,7 @@ export function AuthScreen({ onClose }: { onClose: () => void }) {
       if (err instanceof ApiError) {
         setFieldErrors(err.fieldErrors());
         setError(err.message);
-      } else setError('Could not send the application. Please try again.');
+      } else setError('Could not send the request. Please try again.');
     } finally {
       setBusy(false);
     }
@@ -115,7 +115,7 @@ export function AuthScreen({ onClose }: { onClose: () => void }) {
           <div className="w-20 h-20 bg-[#2C2C2C] rounded-[28px] flex items-center justify-center mx-auto mb-6 text-white shadow-2xl rotate-3">
             <Icons.Users className="w-10 h-10" />
           </div>
-          <h2 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">{mode === 'signin' ? 'System Auth' : mode === 'forgot' ? 'Reset Password' : 'Admin Application'}</h2>
+          <h2 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">{mode === 'signin' ? 'Staff sign in' : mode === 'forgot' ? 'Reset password' : 'Request staff access'}</h2>
         </div>
 
         {notice && mode === 'signin' && (
@@ -137,15 +137,15 @@ export function AuthScreen({ onClose }: { onClose: () => void }) {
         {mode === 'signin' ? (
           <form onSubmit={doSignIn} className="space-y-6">
             <div>
-              <label className={labelClass} htmlFor="si-email">User Email</label>
+              <label className={labelClass} htmlFor="si-email">Email</label>
               <input id="si-email" type="email" required autoComplete="username" maxLength={254} className={inputClass} value={login.email} onChange={(e) => setLogin({ ...login, email: e.target.value })} />
             </div>
             <div>
               <label className={labelClass} htmlFor="si-pass">Password</label>
               <PasswordInput id="si-pass" autoComplete="current-password" value={login.password} onChange={(v) => setLogin({ ...login, password: v })} />
             </div>
-            <button type="submit" disabled={busy} className="w-full py-5 bg-[#2C2C2C] text-white font-black rounded-[28px] shadow-2xl hover:bg-black transition-all uppercase text-sm tracking-widest disabled:opacity-60">
-              {busy ? 'Signing in…' : 'Authorize Access'}
+            <button type="submit" disabled={busy} className="w-full py-5 bg-[#2C2C2C] text-white font-semibold rounded-[28px] shadow-2xl hover:bg-black transition-all text-sm disabled:opacity-60">
+              {busy ? 'Signing in…' : 'Sign in'}
             </button>
             <p className="text-center text-[11px] text-slate-400 font-bold">
               <button type="button" onClick={() => switchMode('forgot')} className="text-slate-900 underline">
@@ -155,18 +155,18 @@ export function AuthScreen({ onClose }: { onClose: () => void }) {
             <p className="text-center text-[11px] text-slate-400 font-bold">
               Missing access?{' '}
               <button type="button" onClick={() => switchMode('signup')} className="text-slate-900 underline">
-                Apply for Admin Role
+                Request staff access
               </button>
             </p>
           </form>
         ) : mode === 'forgot' ? (
           <form onSubmit={doForgot} className="space-y-6">
-            <p className="text-xs font-bold text-slate-500">Enter the email you sign in with. If it has an approved account, we send a link to set a new password. It works once, for 30 minutes.</p>
+            <p className="text-xs font-bold text-slate-500">Enter the email you sign in with. We will send a link to set a new password. The link works once, for 30 minutes.</p>
             <div>
-              <label className={labelClass} htmlFor="fp-email">User Email</label>
+              <label className={labelClass} htmlFor="fp-email">Email</label>
               <input id="fp-email" type="email" required autoComplete="username" maxLength={254} className={inputClass} value={login.email} onChange={(e) => setLogin({ ...login, email: e.target.value })} />
             </div>
-            <button type="submit" disabled={busy} className="w-full py-5 bg-[#2C2C2C] text-white font-black rounded-[28px] shadow-2xl hover:bg-black transition-all uppercase text-sm tracking-widest disabled:opacity-60">
+            <button type="submit" disabled={busy} className="w-full py-5 bg-[#2C2C2C] text-white font-semibold rounded-[28px] shadow-2xl hover:bg-black transition-all text-sm disabled:opacity-60">
               {busy ? 'Sending…' : 'Email me a link'}
             </button>
             <p className="text-center text-[11px] text-slate-400 font-bold">
@@ -179,7 +179,7 @@ export function AuthScreen({ onClose }: { onClose: () => void }) {
           <form onSubmit={doSignUp} className="space-y-5" noValidate>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
-                <label className={labelClass} htmlFor="su-name">Full Name</label>
+                <label className={labelClass} htmlFor="su-name">Full name</label>
                 <input id="su-name" required autoComplete="name" maxLength={120} className={inputClass} value={form.name} onChange={(e) => setF('name', e.target.value)} />
                 {fe('name')}
               </div>
@@ -196,7 +196,7 @@ export function AuthScreen({ onClose }: { onClose: () => void }) {
                 {fe('email')}
               </div>
               <div>
-                <label className={labelClass} htmlFor="su-mobile">Mobile Number</label>
+                <label className={labelClass} htmlFor="su-mobile">Mobile number</label>
                 {/* International numbers: optional +, 8 to 15 digits (issue L5). */}
                 <input
                   id="su-mobile"
@@ -220,22 +220,22 @@ export function AuthScreen({ onClose }: { onClose: () => void }) {
                 {fe('password')}
               </div>
               <div>
-                <label className={labelClass} htmlFor="su-pass2">Confirm Password</label>
+                <label className={labelClass} htmlFor="su-pass2">Confirm password</label>
                 <PasswordInput id="su-pass2" autoComplete="new-password" value={form.confirmPassword} onChange={(v) => setF('confirmPassword', v)} />
                 {fe('confirmPassword')}
               </div>
             </div>
             <p className="text-[11px] font-bold text-slate-400">At least 12 characters, and not a common password.</p>
             <div className="p-4 bg-amber-50 rounded-xl border border-amber-100 text-center">
-              <p className="text-[10px] font-black uppercase text-amber-700 tracking-widest">New accounts are Admins and need a Root admin's approval.</p>
+              <p className="text-xs font-semibold text-amber-700">A Root admin approves new accounts.</p>
             </div>
-            <button type="submit" disabled={busy} className="w-full py-4 bg-[#2C2C2C] text-white font-black rounded-2xl shadow-xl hover:bg-black transition-all uppercase text-[11px] tracking-widest disabled:opacity-50">
-              {busy ? 'Sending…' : 'Send Application'}
+            <button type="submit" disabled={busy} className="w-full py-4 bg-[#2C2C2C] text-white font-black rounded-2xl shadow-xl hover:bg-black transition-all text-[11px] disabled:opacity-50">
+              {busy ? 'Sending…' : 'Send request'}
             </button>
             <p className="text-center text-[11px] text-slate-400 font-bold">
               Already have access?{' '}
               <button type="button" onClick={() => switchMode('signin')} className="text-slate-900 underline">
-                Sign In
+                Sign in
               </button>
             </p>
           </form>

@@ -33,7 +33,7 @@ export function Modal({ title, subtitle, onClose, children, footer, wide, tone =
             <h3 id={titleId} className={`font-black text-xl truncate ${tone === 'danger' ? 'text-rose-900' : 'text-slate-900'}`}>
               {title}
             </h3>
-            {subtitle && <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest truncate">{subtitle}</p>}
+            {subtitle && <p className="text-xs font-bold text-slate-400 truncate">{subtitle}</p>}
           </div>
           <button type="button" onClick={onClose} aria-label="Close" className="p-2 hover:bg-slate-100 rounded-full transition-colors shrink-0">
             <Icons.X className="w-5 h-5 text-slate-500" />

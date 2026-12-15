@@ -22,16 +22,16 @@ const Layout = ({ user, onLogout, onChangePassword, children, activeTab, setActi
 
   const navItems: { id: Tab; label: string; icon: typeof Icons.Laptop; visible: boolean }[] = [
     { id: 'dashboard', label: 'Dashboard', icon: Icons.Clipboard, visible: true },
-    { id: 'inventory', label: 'Asset Hub', icon: Icons.Laptop, visible: isAdmin },
-    { id: 'requests', label: 'Deployment Queue', icon: Icons.Clipboard, visible: isAdmin },
-    { id: 'loans', label: 'Active Loans', icon: Icons.History, visible: isAdmin },
-    { id: 'history', label: 'History Ledger', icon: Icons.History, visible: isAdmin },
-    { id: 'scrap', label: 'Scrap Ledger', icon: Icons.Trash, visible: isAdmin },
+    { id: 'inventory', label: 'Devices', icon: Icons.Laptop, visible: isAdmin },
+    { id: 'requests', label: 'Requests', icon: Icons.Clipboard, visible: isAdmin },
+    { id: 'loans', label: 'On loan', icon: Icons.History, visible: isAdmin },
+    { id: 'history', label: 'History', icon: Icons.History, visible: isAdmin },
+    { id: 'scrap', label: 'Scrapped', icon: Icons.Trash, visible: isAdmin },
     { id: 'employees', label: 'Employees', icon: Icons.Users, visible: isAdmin },
     { id: 'offboarding', label: 'Offboarding', icon: Icons.Return, visible: isAdmin },
-    { id: 'revisions', label: 'Revision Queue', icon: Icons.History, visible: isRoot },
-    { id: 'users', label: 'Identity Access', icon: Icons.Key, visible: isRoot },
-    { id: 'activity', label: 'Audit Log', icon: Icons.Eye, visible: isRoot },
+    { id: 'revisions', label: 'Edit approvals', icon: Icons.History, visible: isRoot },
+    { id: 'users', label: 'Staff accounts', icon: Icons.Key, visible: isRoot },
+    { id: 'activity', label: 'Activity log', icon: Icons.Eye, visible: isRoot },
   ];
 
   const rootBg = isDark
@@ -120,10 +120,10 @@ const Layout = ({ user, onLogout, onChangePassword, children, activeTab, setActi
           </div>
           <div className="hidden group-hover:block group-focus-within:block whitespace-nowrap pr-4">
             <h1 className="text-xl font-extrabold tracking-tight">
-              Nexus Asset
+              Nexus Inventory
             </h1>
-            <p className={`text-[10px] font-bold uppercase tracking-[0.2em] ${subtleText}`}>
-              Enterprise ERP
+            <p className={`text-xs font-bold ${subtleText}`}>
+              IT asset management
             </p>
           </div>
         </div>
@@ -178,7 +178,7 @@ const Layout = ({ user, onLogout, onChangePassword, children, activeTab, setActi
           <div className="hidden group-hover:flex group-focus-within:flex flex-1 items-center gap-2 pr-4 min-w-0">
             <div className="flex-1 overflow-hidden whitespace-nowrap">
               <p className="text-xs font-bold truncate">{user.name}</p>
-              <p className={`text-[10px] font-bold uppercase tracking-wider ${subtleText}`}>
+              <p className={`text-xs font-bold ${subtleText}`}>
                 {user.role}
               </p>
             </div>
@@ -233,8 +233,8 @@ const Layout = ({ user, onLogout, onChangePassword, children, activeTab, setActi
             <Icons.Laptop className="w-4 h-4" />
           </div>
           <div>
-            <h1 className="text-sm font-extrabold tracking-tight leading-none">Nexus Asset</h1>
-            <p className={`text-[8px] font-bold uppercase tracking-[0.2em] mt-0.5 ${subtleText}`}>Enterprise ERP</p>
+            <h1 className="text-sm font-extrabold tracking-tight leading-none">Nexus Inventory</h1>
+            <p className={`text-xs font-bold mt-0.5 ${subtleText}`}>IT asset management</p>
           </div>
         </div>
         <button
@@ -268,7 +268,7 @@ const Layout = ({ user, onLogout, onChangePassword, children, activeTab, setActi
                 </div>
                 <div>
                   <h2 className="text-base font-extrabold tracking-tight leading-none">Menu</h2>
-                  <p className={`text-[9px] font-bold uppercase tracking-[0.2em] mt-1 ${subtleText}`}>Navigation</p>
+                  <p className={`text-xs font-bold mt-1 ${subtleText}`}>Navigation</p>
                 </div>
               </div>
               <button
@@ -331,7 +331,7 @@ const Layout = ({ user, onLogout, onChangePassword, children, activeTab, setActi
                   </div>
                   <div className="min-w-0 text-left">
                     <p className="text-[13px] font-black tracking-tight">{isDark ? 'Light Mode' : 'Dark Mode'}</p>
-                    <p className={`text-[9px] font-bold uppercase tracking-[0.18em] ${subtleText}`}>Theme</p>
+                    <p className={`text-xs font-bold ${subtleText}`}>Theme</p>
                   </div>
                 </div>
                 <div className={`w-6 h-3 rounded-full flex items-center px-[2px] transition-colors shrink-0 ${isDark ? 'bg-indigo-500 justify-end' : 'bg-slate-300 justify-start'}`}>
@@ -348,7 +348,7 @@ const Layout = ({ user, onLogout, onChangePassword, children, activeTab, setActi
                 </div>
                 <div className="flex-1 overflow-hidden">
                   <p className="text-xs font-bold truncate">{user.name}</p>
-                  <p className={`text-[10px] font-bold uppercase tracking-wider ${subtleText}`}>{user.role}</p>
+                  <p className={`text-xs font-bold ${subtleText}`}>{user.role}</p>
                 </div>
                 <button
                   type="button"

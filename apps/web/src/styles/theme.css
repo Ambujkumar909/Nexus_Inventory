@@ -611,7 +611,7 @@ body:not(.dark) .fixed.inset-0 textarea:focus {
     .min-h-screen.bg-\[\#FDFBF7\] .grid.grid-cols-3.gap-4 { gap: 8px !important; }
     .min-h-screen.bg-\[\#FDFBF7\] .grid.grid-cols-3.gap-4 button { padding: 12px 4px !important; font-size: 9px !important; letter-spacing: 0.1em !important; }
 
-    /* Big "Transmit Request" / submit button — keep prominent but trim */
+    /* Big "Send request" / submit button — keep prominent but trim */
     .min-h-screen.bg-\[\#FDFBF7\] button.w-full.py-6 { padding-top: 16px !important; padding-bottom: 16px !important; font-size: 12px !important; border-radius: 22px !important; }
 
     /* Inputs on home page — reduce huge px-6 py-4 to comfortable mobile size */

@@ -54,9 +54,9 @@ export default function Queue({ onAssign }: { onAssign: (r: RequestRow) => void 
 
   return (
     <div className="space-y-6 animate-fadeIn">
-      <PageHeader title="Deployment Queue" subtitle="Active Operations & Approvals" />
+      <PageHeader title="Requests" />
       <FilterBar>
-        <SearchBox label="Search the queue" placeholder="Search employee, ID, request ID or unit…" value={filters.q} onChange={(v) => set('q', v)} />
+        <SearchBox label="Search the queue" placeholder="Search employee, ID, request ID or device…" value={filters.q} onChange={(v) => set('q', v)} />
         <FilterSelect label="Category" allLabel="All Categories" value={filters.category} onChange={(v) => set('category', v)} options={ASSET_CATEGORIES} />
         <FilterSelect
           label="Status"
@@ -89,11 +89,11 @@ export default function Queue({ onAssign }: { onAssign: (r: RequestRow) => void 
                   <SelectBox label="Select all pending on this page" checked={sel.allOn} disabled={pendingIds.length === 0} onChange={sel.toggleAll} />
                 </th>
               )}
-              <th className="px-4 py-3">Applicant</th>
+              <th className="px-4 py-3">Employee</th>
               <th className="px-4 py-3">Type</th>
-              <th className="px-4 py-3">Assigned Unit</th>
+              <th className="px-4 py-3">Device</th>
               <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3 text-right">Control</th>
+              <th className="px-4 py-3 text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#EAE3D5]">
@@ -107,43 +107,43 @@ export default function Queue({ onAssign }: { onAssign: (r: RequestRow) => void 
                       {r.status === RequestStatus.PENDING && <SelectBox label={`Select ${r.id}`} checked={sel.picked.has(r.id)} onChange={() => sel.toggle(r.id)} />}
                     </td>
                   )}
-                  <td data-label="Applicant" className="px-4 py-3">
+                  <td data-label="Employee" className="px-4 py-3">
                     <p className="font-bold text-xs text-slate-900">
                       {r.employee_name}
                       {r.verified && (
-                        <span className="ml-2 align-middle inline-block px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-[8px] font-black uppercase tracking-widest text-emerald-700" title="Sent by the employee after signing in with their work email">
+                        <span className="ml-2 align-middle inline-block px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-700" title="Sent by the employee after signing in with their work email">
                           Verified
                         </span>
                       )}
                     </p>
-                    <p className="text-[9px] text-slate-400 font-mono mt-0.5">
+                    <p className="text-xs text-slate-400 font-mono mt-0.5">
                       {r.id} · {r.employee_id}
                     </p>
                   </td>
                   <td data-label="Type" className="px-4 py-3">
                     <div className="flex flex-col items-start gap-2">
-                      <span className="text-[9px] font-black uppercase px-2 py-1 bg-slate-100 rounded text-slate-500">
+                      <span className="text-xs font-semibold px-2 py-1 bg-slate-100 rounded text-slate-500">
                         {r.type}
                         {r.category ? ` · ${r.category}` : ''}
                       </span>
                       {r.type === RequestType.REPLACEMENT && r.replacement_service_id && (
-                        <span className="inline-flex items-center gap-1.5 bg-rose-50 border border-rose-100 px-2 py-1 rounded-md text-[8px] font-black text-rose-600 uppercase tracking-widest whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1.5 bg-rose-50 border border-rose-100 px-2 py-1 rounded-md text-xs font-semibold text-rose-600 whitespace-nowrap">
                           <Icons.Laptop className="w-3 h-3" /> Return: {r.replacement_service_id}
                         </span>
                       )}
                     </div>
                   </td>
-                  <td data-label="Assigned Unit" className="px-4 py-3">
+                  <td data-label="Device" className="px-4 py-3">
                     {r.asset ? (
                       <AssetLabel asset={r.asset} />
                     ) : (
-                      <span className="text-[9px] text-slate-300 font-bold uppercase tracking-widest">{r.status === RequestStatus.REJECTED ? 'Request Denied' : 'Pending Match'}</span>
+                      <span className="text-xs text-slate-300 font-bold">{r.status === RequestStatus.REJECTED ? 'Request Denied' : 'Pending Match'}</span>
                     )}
                   </td>
                   <td data-label="Status" className="px-4 py-3">
                     <StatusBadge status={r.status} />
                   </td>
-                  <td data-label="Control" className="px-4 py-3 text-left md:text-right">
+                  <td data-label="Actions" className="px-4 py-3 text-left md:text-right">
                     <div className="flex justify-start md:justify-end items-center gap-2">
                       <button type="button" onClick={() => setViewing(r)} className={`${iconBtn} text-slate-400 hover:text-indigo-600 hover:bg-indigo-50`} aria-label={`Details of ${r.id}`} title="Details">
                         <Icons.Clipboard className="w-4 h-4" />
@@ -159,12 +159,12 @@ export default function Queue({ onAssign }: { onAssign: (r: RequestRow) => void 
                         </>
                       )}
                       {r.status === RequestStatus.APPROVED && (
-                        <button type="button" onClick={() => onAssign(r)} className="px-3 py-1.5 bg-[#2C2C2C] text-white rounded-lg text-[9px] font-black uppercase tracking-widest hover:bg-black">
+                        <button type="button" onClick={() => onAssign(r)} className="px-3 py-1.5 bg-[#2C2C2C] text-white rounded-lg text-xs font-semibold hover:bg-black">
                           Assign
                         </button>
                       )}
                       {r.status === RequestStatus.ASSIGNED && (
-                        <button type="button" disabled={busy === r.id} onClick={() => void act(r.id, () => actions.acceptReturn(r))} className="px-3 py-1.5 bg-white border border-[#EAE3D5] text-slate-700 rounded-lg text-[9px] font-black uppercase tracking-widest hover:bg-slate-50 disabled:opacity-40">
+                        <button type="button" disabled={busy === r.id} onClick={() => void act(r.id, () => actions.acceptReturn(r))} className="px-3 py-1.5 bg-white border border-[#EAE3D5] text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-50 disabled:opacity-40">
                           Return
                         </button>
                       )}

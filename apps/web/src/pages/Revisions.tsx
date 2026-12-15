@@ -24,12 +24,12 @@ const show = (field: EditableAssetField, v: unknown) => (v === null || v === und
 /** Only the fields this edit changes, old value then new (issue H7). */
 function Changes({ r }: { r: RevisionRow }) {
   const fields = EDITABLE_ASSET_FIELDS.filter((f) => f in r.new_values);
-  if (fields.length === 0) return <span className="text-[10px] text-slate-300 font-bold">No changes</span>;
+  if (fields.length === 0) return <span className="text-xs text-slate-300 font-bold">No changes</span>;
   return (
     <ul className="space-y-1">
       {fields.map((f) => (
-        <li key={f} className="text-[10px] leading-snug">
-          <span className="font-black uppercase tracking-widest text-slate-400 mr-1">{FIELD_LABEL[f]}:</span>
+        <li key={f} className="text-xs leading-snug">
+          <span className="font-black text-slate-400 mr-1">{FIELD_LABEL[f]}:</span>
           <span className="line-through text-rose-500 break-all">{show(f, r.old_values[f])}</span>
           <span className="mx-1 text-slate-300">→</span>
           <span className="font-bold text-emerald-700 break-all">{show(f, r.new_values[f])}</span>
@@ -51,7 +51,7 @@ export default function Revisions() {
   const [busy, setBusy] = useState<string | null>(null);
 
   async function decide(r: RevisionRow, approve: boolean) {
-    const label = r.asset ? `${r.asset.brand} ${r.asset.model} (${r.asset.service_id})` : 'this unit';
+    const label = r.asset ? `${r.asset.brand} ${r.asset.model} (${r.asset.service_id})` : 'this device';
     const ok = approve
       ? await confirm({ title: 'Apply edit', message: `Apply ${r.proposed_by_name ?? 'this'}'s edit to ${label}?`, confirmLabel: 'Apply' })
       : await confirm({ title: 'Reject edit', danger: true, confirmLabel: 'Reject', message: `Reject the edit to ${label}?`, input: { label: 'Reason', required: true, multiline: true } });
@@ -68,8 +68,8 @@ export default function Revisions() {
 
   return (
     <div className="space-y-6 animate-fadeIn">
-      <PageHeader title="Revision Queue" subtitle="Edits proposed by admins, applied only after review" />
-      <div className="flex gap-2" role="tablist" aria-label="Revision view">
+      <PageHeader title="Edit approvals" />
+      <div className="flex gap-2" role="tablist" aria-label="Edit approvals view">
         {(['pending', 'history'] as const).map((v) => (
           <button
             key={v}
@@ -80,14 +80,14 @@ export default function Revisions() {
               setView(v);
               setPage(1);
             }}
-            className={`px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest border ${view === v ? 'bg-[#2C2C2C] text-white border-[#2C2C2C]' : 'bg-white text-slate-500 border-[#EAE3D5]'}`}
+            className={`px-5 py-2.5 rounded-xl text-xs font-semibold border ${view === v ? 'bg-[#2C2C2C] text-white border-[#2C2C2C]' : 'bg-white text-slate-500 border-[#EAE3D5]'}`}
           >
             {v === 'pending' ? 'Pending' : 'Reviewed'}
           </button>
         ))}
       </div>
       <FilterBar>
-        <SearchBox label="Search edits" placeholder="Search unit, serial, tag or admin…" value={filters.q} onChange={(v) => set('q', v)} />
+        <SearchBox label="Search edits" placeholder="Search device, serial, tag or admin…" value={filters.q} onChange={(v) => set('q', v)} />
         {view === 'history' && (
           <FilterSelect
             label="Outcome"
@@ -108,7 +108,7 @@ export default function Revisions() {
         <table className="w-full text-left mobile-stack-table">
           <thead className={theadClass}>
             <tr>
-              <th className="px-6 py-4">Unit</th>
+              <th className="px-6 py-4">Device</th>
               <th className="px-6 py-4">Changes</th>
               <th className="px-6 py-4">Proposed</th>
               <th className="px-6 py-4 text-right">{view === 'pending' ? 'Decision' : 'Outcome'}</th>
@@ -120,22 +120,22 @@ export default function Revisions() {
             ) : (
               data?.items.map((r) => (
                 <tr key={r.id} className="hover:bg-slate-50 align-top" data-testid="revision-row">
-                  <td data-label="Unit" className="px-6 py-4">
+                  <td data-label="Device" className="px-6 py-4">
                     {r.asset ? (
                       <>
                         <p className="text-xs font-bold text-slate-800">
                           {r.asset.brand} {r.asset.model}
                         </p>
-                        <p className="text-[9px] font-mono text-slate-400">{r.asset.service_id}</p>
+                        <p className="text-xs font-mono text-slate-400">{r.asset.service_id}</p>
                       </>
                     ) : (
-                      <span className="text-[10px] text-slate-300 font-bold">Unit removed</span>
+                      <span className="text-xs text-slate-300 font-bold">Device removed</span>
                     )}
                   </td>
                   <td data-label="Changes" className="px-6 py-4 max-w-md">
                     <Changes r={r} />
                   </td>
-                  <td data-label="Proposed" className="px-6 py-4 text-[10px] font-bold text-slate-500">
+                  <td data-label="Proposed" className="px-6 py-4 text-xs font-bold text-slate-500">
                     {r.proposed_by_name ?? 'Unknown'}
                     <br />
                     {formatDateTime(r.requested_at)}
@@ -143,20 +143,20 @@ export default function Revisions() {
                   <td data-label={view === 'pending' ? 'Decision' : 'Outcome'} className="px-6 py-4 text-left md:text-right">
                     {view === 'pending' ? (
                       <div className="flex md:justify-end gap-2">
-                        <button type="button" disabled={busy === r.id} onClick={() => void decide(r, true)} className="px-3 py-1.5 bg-emerald-600 text-white rounded-lg text-[9px] font-black uppercase tracking-widest hover:bg-emerald-700 disabled:opacity-40">
+                        <button type="button" disabled={busy === r.id} onClick={() => void decide(r, true)} className="px-3 py-1.5 bg-emerald-600 text-white rounded-lg text-xs font-semibold hover:bg-emerald-700 disabled:opacity-40">
                           Apply
                         </button>
-                        <button type="button" disabled={busy === r.id} onClick={() => void decide(r, false)} className="px-3 py-1.5 bg-white border border-rose-200 text-rose-600 rounded-lg text-[9px] font-black uppercase tracking-widest hover:bg-rose-50 disabled:opacity-40">
+                        <button type="button" disabled={busy === r.id} onClick={() => void decide(r, false)} className="px-3 py-1.5 bg-white border border-rose-200 text-rose-600 rounded-lg text-xs font-semibold hover:bg-rose-50 disabled:opacity-40">
                           Reject
                         </button>
                       </div>
                     ) : (
                       <div className="space-y-1">
                         <StatusBadge status={r.status} />
-                        <p className="text-[10px] font-bold text-slate-400">
+                        <p className="text-xs font-bold text-slate-400">
                           {r.reviewed_by_name ?? ''} {r.reviewed_at ? formatDateTime(r.reviewed_at) : ''}
                         </p>
-                        {r.rejection_reason && <p className="text-[10px] text-rose-600 break-words">{r.rejection_reason}</p>}
+                        {r.rejection_reason && <p className="text-xs text-rose-600 break-words">{r.rejection_reason}</p>}
                       </div>
                     )}
                   </td>

@@ -23,10 +23,10 @@ function Changes({ e }: { e: AuditEventDto }) {
   if (keys.length === 0) return null;
   const show = (v: unknown) => (v === null || v === undefined || v === '' ? '—' : typeof v === 'object' ? JSON.stringify(v) : String(v));
   return (
-    <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[10px]">
+    <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
       {keys.slice(0, 12).map((k) => (
         <div key={k} className="contents">
-          <dt className="font-black uppercase tracking-widest text-slate-400">{k.replace(/_/g, ' ')}</dt>
+          <dt className="font-black text-slate-400">{k.replace(/_/g, ' ')}</dt>
           <dd className="font-bold text-slate-600 break-all">
             {e.action === 'update' ? `${show(e.before?.[k])} → ${show(e.after?.[k])}` : show((e.after ?? e.before)?.[k])}
           </dd>
@@ -74,10 +74,10 @@ function AuditLog() {
             ) : (
               data?.items.map((e) => (
                 <tr key={e.id} className="hover:bg-slate-50 align-top cursor-pointer" data-testid="audit-row" onClick={() => setOpen(open === e.id ? null : e.id)}>
-                  <td data-label="When" className="px-6 py-4 text-[10px] font-bold text-slate-500 whitespace-nowrap">{formatDateTime(e.at)}</td>
+                  <td data-label="When" className="px-6 py-4 text-xs font-bold text-slate-500 whitespace-nowrap">{formatDateTime(e.at)}</td>
                   <td data-label="Who" className="px-6 py-4">
                     <p className="text-xs font-bold text-slate-800">{e.actor_name ?? ACTOR_LABELS[e.actor_type]}</p>
-                    <p className="text-[9px] font-bold text-slate-400">
+                    <p className="text-xs font-bold text-slate-400">
                       {ACTOR_LABELS[e.actor_type]}
                       {e.ip ? ` · ${e.ip}` : ''}
                     </p>
@@ -87,8 +87,8 @@ function AuditLog() {
                     {open === e.id && <Changes e={e} />}
                   </td>
                   <td data-label="Record" className="px-6 py-4">
-                    <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">{AUDIT_ENTITY_LABELS[e.entity_type as keyof typeof AUDIT_ENTITY_LABELS] ?? e.entity_type}</p>
-                    {e.record_label && <p className="text-[10px] font-semibold text-slate-600 break-all">{e.record_label}</p>}
+                    <p className="text-xs font-semibold text-slate-400">{AUDIT_ENTITY_LABELS[e.entity_type as keyof typeof AUDIT_ENTITY_LABELS] ?? e.entity_type}</p>
+                    {e.record_label && <p className="text-xs font-semibold text-slate-600 break-all">{e.record_label}</p>}
                   </td>
                 </tr>
               ))
@@ -112,7 +112,7 @@ function EmailOutbox() {
     <>
       <FilterBar>
         <FilterSelect label="Email status" allLabel="All emails" value={filters.status} onChange={(v) => set('status', v)} options={Object.values(EmailStatus).map((s) => ({ value: s, label: s[0] + s.slice(1).toLowerCase() }))} />
-        <p className="text-[10px] font-bold text-slate-400">Sign-in and password emails are not kept after sending, so they can't be sent again.</p>
+        <p className="text-xs font-bold text-slate-400">Sign-in and password emails are not kept after sending, so they can't be sent again.</p>
       </FilterBar>
       <LoadingBar show={loading} />
       {error && <ListError message={error} onRetry={reload} />}
@@ -124,7 +124,7 @@ function EmailOutbox() {
               <th className="px-6 py-4">To</th>
               <th className="px-6 py-4">Subject</th>
               <th className="px-6 py-4">Status</th>
-              <th className="px-6 py-4 text-right">Control</th>
+              <th className="px-6 py-4 text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#EAE3D5]">
@@ -133,17 +133,17 @@ function EmailOutbox() {
             ) : (
               data?.items.map((m) => (
                 <tr key={m.id} className="hover:bg-slate-50" data-testid="email-row">
-                  <td data-label="Queued" className="px-6 py-4 text-[10px] font-bold text-slate-500">{formatDateTime(m.created_at)}</td>
-                  <td data-label="To" className="px-6 py-4 text-[10px] font-bold text-slate-600 break-all">{m.to_address}</td>
+                  <td data-label="Queued" className="px-6 py-4 text-xs font-bold text-slate-500">{formatDateTime(m.created_at)}</td>
+                  <td data-label="To" className="px-6 py-4 text-xs font-bold text-slate-600 break-all">{m.to_address}</td>
                   <td data-label="Subject" className="px-6 py-4">
                     <p className="text-xs font-bold text-slate-700">{m.subject}</p>
-                    {m.last_error && <p className="text-[10px] font-bold text-rose-600 mt-1">{m.last_error}</p>}
+                    {m.last_error && <p className="text-xs font-bold text-rose-600 mt-1">{m.last_error}</p>}
                   </td>
                   <td data-label="Status" className="px-6 py-4">
-                    <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold border uppercase tracking-wider ${EMAIL_TONE[m.status]}`}>{m.status}</span>
-                    {m.attempts > 0 && <p className="text-[9px] font-bold text-slate-400 mt-1">{`${m.attempts} tr${m.attempts === 1 ? 'y' : 'ies'}`}</p>}
+                    <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold border ${EMAIL_TONE[m.status]}`}>{m.status}</span>
+                    {m.attempts > 0 && <p className="text-xs font-bold text-slate-400 mt-1">{`${m.attempts} tr${m.attempts === 1 ? 'y' : 'ies'}`}</p>}
                   </td>
-                  <td data-label="Control" className="px-6 py-4 text-left md:text-right">
+                  <td data-label="Actions" className="px-6 py-4 text-left md:text-right">
                     {m.status === 'FAILED' && m.kind.startsWith('request') && (
                       <button
                         type="button"
@@ -156,7 +156,7 @@ function EmailOutbox() {
                             setBusy(null);
                           }
                         }}
-                        className="px-3 py-1.5 bg-white border border-[#EAE3D5] rounded-lg text-[9px] font-black uppercase tracking-widest text-slate-700 disabled:opacity-40"
+                        className="px-3 py-1.5 bg-white border border-[#EAE3D5] rounded-lg text-xs font-semibold text-slate-700 disabled:opacity-40"
                       >
                         Send again
                       </button>
@@ -182,14 +182,14 @@ export default function Activity() {
       role="tab"
       aria-selected={view === v}
       onClick={() => setView(v)}
-      className={`px-5 py-3 rounded-2xl text-xs font-black uppercase tracking-widest ${view === v ? 'bg-[#2C2C2C] text-white' : 'bg-white border border-[#EAE3D5] text-slate-600'}`}
+      className={`px-5 py-3 rounded-2xl text-xs font-semibold ${view === v ? 'bg-[#2C2C2C] text-white' : 'bg-white border border-[#EAE3D5] text-slate-600'}`}
     >
       {label}
     </button>
   );
   return (
     <div className="space-y-6 animate-fadeIn">
-      <PageHeader title="Audit Log" subtitle="Every change, who made it and when" actions={<div role="tablist" className="flex gap-2">{tab('log', 'Changes')}{tab('emails', 'Emails')}</div>} />
+      <PageHeader title="Activity log" actions={<div role="tablist" className="flex gap-2">{tab('log', 'Changes')}{tab('emails', 'Emails')}</div>} />
       {view === 'log' ? <AuditLog /> : <EmailOutbox />}
     </div>
   );

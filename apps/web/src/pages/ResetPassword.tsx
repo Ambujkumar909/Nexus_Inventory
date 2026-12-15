@@ -48,7 +48,7 @@ export function ResetPassword({ token }: { token: string }) {
             <p className="p-4 bg-emerald-50 border border-emerald-100 text-emerald-700 rounded-2xl text-xs font-bold" role="status">
               Your password is set. Every other session was signed out.
             </p>
-            <button type="button" onClick={() => goHash('', true)} className="w-full py-5 bg-[#2C2C2C] text-white font-black rounded-[28px] uppercase text-sm tracking-widest">
+            <button type="button" onClick={() => goHash('', true)} className="w-full py-5 bg-[#2C2C2C] text-white font-semibold rounded-[28px] text-sm">
               Go to sign in
             </button>
           </div>
@@ -68,7 +68,7 @@ export function ResetPassword({ token }: { token: string }) {
               <input id="rp-pass2" type="password" required autoComplete="new-password" maxLength={200} className={inputClass} value={confirm} onChange={(e) => setConfirm(e.target.value)} />
             </div>
             <p className="text-[11px] font-bold text-slate-400">At least 12 characters, and not a common password. The link works once, for 30 minutes.</p>
-            <button type="submit" disabled={busy} className="w-full py-5 bg-[#2C2C2C] text-white font-black rounded-[28px] shadow-2xl hover:bg-black transition-all uppercase text-sm tracking-widest disabled:opacity-60">
+            <button type="submit" disabled={busy} className="w-full py-5 bg-[#2C2C2C] text-white font-semibold rounded-[28px] shadow-2xl hover:bg-black transition-all text-sm disabled:opacity-60">
               {busy ? 'Saving…' : 'Set password'}
             </button>
             <p className="text-center">

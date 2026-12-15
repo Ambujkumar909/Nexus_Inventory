@@ -101,7 +101,7 @@ export default function Inventory({ assigning, onAssigned, onCancelAssign }: { a
   const runBulk = useBulkRunner();
   const scrapSelected = async () => {
     const ok = await confirm({
-      title: 'Scrap units',
+      title: 'Scrap devices',
       danger: true,
       confirmLabel: 'Scrap all',
       message: `Scrap ${sel.ids.length} unit${sel.ids.length === 1 ? '' : 's'}? This can't be undone.`,
@@ -136,7 +136,7 @@ export default function Inventory({ assigning, onAssigned, onCancelAssign }: { a
   async function assign(a: AssetDto) {
     if (!assigning) return;
     const ok = await confirm({
-      title: 'Assign unit',
+      title: 'Assign device',
       message: `Give ${a.brand} ${a.model} (${a.service_id}) to ${assigning.employee_name} for ${assigning.id}?`,
       confirmLabel: 'Assign',
     });
@@ -156,18 +156,18 @@ export default function Inventory({ assigning, onAssigned, onCancelAssign }: { a
     try {
       const { items, truncated } = await assets.export(base);
       const csv = toCsv(items, [
-        { header: 'Asset Category', value: (a) => a.category },
+        { header: 'Type', value: (a) => a.category },
         { header: 'Brand', value: (a) => a.brand },
         { header: 'Model Name', value: (a) => a.model },
         { header: 'Serial Number', value: (a) => a.serial_number },
-        { header: 'Service Tag', value: (a) => a.service_id },
+        { header: 'Asset tag', value: (a) => a.service_id },
         { header: 'Technical Specs', value: (a) => a.specs },
         { header: 'Current Status', value: (a) => a.status },
         { header: 'Last Assigned To', value: (a) => a.last_assigned_to ?? '' },
         { header: 'Purchase Date', value: (a) => a.purchase_date ?? '' },
       ]);
       downloadText(`Inventory_Report_${new Date().toISOString().slice(0, 10)}.csv`, csv);
-      if (truncated) toast.info('The file holds the first 50,000 units. Narrow the filters to export the rest.');
+      if (truncated) toast.info('The file holds the first 50,000 devices. Narrow the filters to export the rest.');
       else toast.success(`Exported ${items.length} units.`);
     } catch (e) {
       toast.error(e instanceof ApiError ? e.message : 'Could not export.');
@@ -202,8 +202,8 @@ export default function Inventory({ assigning, onAssigned, onCancelAssign }: { a
   return (
     <div className="space-y-6 animate-fadeIn">
       <PageHeader
-        title="Asset Registry"
-        subtitle={data ? `${data.total.toLocaleString('en-IN')}${data.capped ? '+' : ''} matching units` : 'Loading units'}
+        title="Devices"
+        subtitle={data ? `${data.total.toLocaleString('en-IN')}${data.capped ? '+' : ''} matching devices` : 'Loading'}
         actions={
           <>
             {isRoot && (
@@ -219,7 +219,7 @@ export default function Inventory({ assigning, onAssigned, onCancelAssign }: { a
             </button>
             {isRoot && (
               <button type="button" className={primaryButton} onClick={() => setAdding(true)}>
-                <Icons.Plus className="w-4 h-4" /> Register Asset
+                <Icons.Plus className="w-4 h-4" /> Add device
               </button>
             )}
           </>
@@ -229,7 +229,7 @@ export default function Inventory({ assigning, onAssigned, onCancelAssign }: { a
       {assigning && (
         <div className="p-5 rounded-[24px] bg-emerald-50 border border-emerald-200 flex flex-col md:flex-row md:items-center justify-between gap-4" role="status" data-testid="assign-banner">
           <div>
-            <p className="text-[10px] font-black uppercase tracking-widest text-emerald-700">Assigning a unit</p>
+            <p className="text-xs font-semibold text-emerald-700">Assigning a device</p>
             <p className="text-sm font-bold text-emerald-900">
               {assigning.employee_name} ({assigning.employee_id}) · {assigning.id} · {assigning.type}
               {assigning.category ? ` · ${assigning.category}` : ''}
@@ -243,7 +243,7 @@ export default function Inventory({ assigning, onAssigned, onCancelAssign }: { a
       )}
 
       <FilterBar>
-        <SearchBox label="Search units" placeholder="Search brand, model, serial, tag or custodian…" value={filters.q} onChange={(v) => set('q', v)} />
+        <SearchBox label="Search devices" placeholder="Search brand, model, serial, tag or person…" value={filters.q} onChange={(v) => set('q', v)} />
         {lockedCategory ? (
           <span className={`${selectClass} cursor-default`}>{lockedCategory}</span>
         ) : (
@@ -294,8 +294,8 @@ export default function Inventory({ assigning, onAssigned, onCancelAssign }: { a
 
       <div className="bg-white rounded-[32px] border border-[#EAE3D5] overflow-hidden shadow-sm">
         <div className="bg-[#FDFBF7] border-b border-[#EAE3D5] px-8 py-3 flex flex-col md:flex-row gap-3 items-center justify-between">
-          <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Hardware age (left edge)</span>
-          <div className="flex flex-wrap justify-center gap-4 text-[8px] font-black uppercase tracking-widest text-slate-500">
+          <span className="text-xs font-semibold text-slate-400">Age (left edge)</span>
+          <div className="flex flex-wrap justify-center gap-4 text-xs font-semibold text-slate-500">
             {LEGEND.map(([c, l]) => (
               <span key={l} className="flex items-center gap-1.5">
                 <span className={`w-2.5 h-2.5 rounded ${c}`} /> {l}
@@ -307,7 +307,7 @@ export default function Inventory({ assigning, onAssigned, onCancelAssign }: { a
           <table className="w-full text-left border-collapse mobile-stack-table asset-mobile-table">
             <thead className={theadClass}>
               <tr>
-                <th className="px-6 py-4">Asset Identity</th>
+                <th className="px-6 py-4">Device</th>
                 <th className="px-6 py-4">Serial & Tag</th>
                 <th className="px-6 py-4">Specifications</th>
                 <th className="px-6 py-4">Status</th>
@@ -316,22 +316,22 @@ export default function Inventory({ assigning, onAssigned, onCancelAssign }: { a
             </thead>
             <tbody className="divide-y divide-[#EAE3D5]">
               {data && data.items.length === 0 ? (
-                <EmptyRow colSpan={5} text={assigning ? 'No available units of this type' : 'No matching assets found'} />
+                <EmptyRow colSpan={5} text={assigning ? 'No available devices of this type' : 'No matching assets found'} />
               ) : (
                 data?.items.map((a) => (
                   <tr key={a.id} className="transition-colors hover:bg-slate-50/80" data-testid="asset-row">
-                    <td data-label="Asset Identity" className={`px-6 py-4 border-l-[6px] ${ageTone(a.purchase_date)}`} title={a.purchase_date ? `Purchased ${formatDay(a.purchase_date)}` : 'Purchase date not recorded'}>
+                    <td data-label="Device" className={`px-6 py-4 border-l-[6px] ${ageTone(a.purchase_date)}`} title={a.purchase_date ? `Purchased ${formatDay(a.purchase_date)}` : 'Purchase date not recorded'}>
                       {scrappable.includes(a.id) && (
                         <span className="mr-2 align-middle">
                           <SelectBox label={`Select ${a.service_id}`} checked={sel.picked.has(a.id)} onChange={() => sel.toggle(a.id)} />
                         </span>
                       )}
-                      <span className="bg-white border border-slate-200 text-slate-500 px-2 py-0.5 rounded text-[8px] font-black uppercase mb-1 inline-block shadow-sm">{a.category}</span>
+                      <span className="bg-white border border-slate-200 text-slate-500 px-2 py-0.5 rounded text-xs font-semibold mb-1 inline-block shadow-sm">{a.category}</span>
                       <p className="font-black text-slate-700">
                         {a.brand} {a.model}
                       </p>
                     </td>
-                    <td data-label="Serial & Tag" className="px-6 py-4 font-mono text-[10px] text-slate-500">
+                    <td data-label="Serial & Tag" className="px-6 py-4 font-mono text-xs text-slate-500">
                       {a.serial_number}
                       <br />
                       {a.service_id}
@@ -343,16 +343,16 @@ export default function Inventory({ assigning, onAssigned, onCancelAssign }: { a
                     </td>
                     <td data-label="Status" className="px-6 py-4">
                       <StatusBadge status={a.status} />
-                      {a.status === AssetStatus.ASSIGNED && a.last_assigned_to && <p className="text-[9px] font-bold text-slate-400 mt-1">{a.last_assigned_to}</p>}
+                      {a.status === AssetStatus.ASSIGNED && a.last_assigned_to && <p className="text-xs font-bold text-slate-400 mt-1">{a.last_assigned_to}</p>}
                     </td>
                     <td data-label="Actions" className="px-6 py-4 text-left md:text-right">
                       {assigning ? (
-                        <button type="button" disabled={busy === a.id} onClick={() => void assign(a)} className="px-4 py-2 bg-emerald-600 text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-emerald-700 disabled:opacity-40">
+                        <button type="button" disabled={busy === a.id} onClick={() => void assign(a)} className="px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-semibold hover:bg-emerald-700 disabled:opacity-40">
                           Assign
                         </button>
                       ) : (
                         <div className="flex justify-start md:justify-end gap-2 flex-wrap">
-                          <button type="button" onClick={() => setViewing(a)} className={`${iconBtn} border-slate-200 bg-slate-50 text-slate-500 hover:text-indigo-500`} aria-label={`Profile of ${a.service_id}`} title="Asset profile">
+                          <button type="button" onClick={() => setViewing(a)} className={`${iconBtn} border-slate-200 bg-slate-50 text-slate-500 hover:text-indigo-500`} aria-label={`Details of ${a.service_id}`} title="Device details">
                             <Icons.Eye className="w-4 h-4" />
                           </button>
                           <button type="button" onClick={() => setEditing(a)} className={`${iconBtn} border-slate-200 bg-slate-50 text-slate-500 hover:text-slate-900`} aria-label={`Edit ${a.service_id}`} title="Propose an edit">

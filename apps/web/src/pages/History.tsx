@@ -43,12 +43,12 @@ export default function History() {
       const { items, truncated } = await requests.export(base);
       const csv = toCsv(items, [
         { header: 'Request ID', value: (r) => r.id },
-        { header: 'Custodian Name', value: (r) => r.employee_name },
+        { header: 'Assigned to', value: (r) => r.employee_name },
         { header: 'Employee ID', value: (r) => r.employee_id },
         { header: 'Request Type', value: (r) => r.type },
-        { header: 'Asset Category', value: (r) => r.asset?.category ?? r.category ?? '' },
+        { header: 'Type', value: (r) => r.asset?.category ?? r.category ?? '' },
         { header: 'Brand & Model', value: (r) => (r.asset ? `${r.asset.brand} ${r.asset.model}` : '') },
-        { header: 'Service Tag', value: (r) => r.asset?.service_id ?? '' },
+        { header: 'Asset tag', value: (r) => r.asset?.service_id ?? '' },
         { header: 'Serial Number', value: (r) => r.asset?.serial_number ?? '' },
         { header: 'Status', value: (r) => r.status },
         { header: 'Assigned At', value: (r) => formatDateTime(r.assigned_at) },
@@ -57,9 +57,9 @@ export default function History() {
         { header: 'Returned At', value: (r) => (r.actual_return_date ? formatDateTime(r.actual_return_date) : 'Active deployment') },
         { header: 'Return Accepted By', value: (r) => r.return_approved_by_name ?? '' },
         { header: 'Return Note', value: (r) => r.return_note ?? '' },
-        { header: 'Justification', value: (r) => r.reason },
+        { header: 'Reason', value: (r) => r.reason },
       ]);
-      downloadText(`Deployment_History_${new Date().toISOString().slice(0, 10)}.csv`, csv);
+      downloadText(`Nexus_History_${new Date().toISOString().slice(0, 10)}.csv`, csv);
       if (truncated) toast.info('The file holds the first 50,000 records. Narrow the filters to export the rest.');
       else toast.success(`Exported ${items.length} records.`);
     } catch (e) {
@@ -72,7 +72,7 @@ export default function History() {
   return (
     <div className="space-y-6 animate-fadeIn">
       <PageHeader
-        title="Deployment History"
+        title="History"
         subtitle="Every assignment and return"
         actions={
           <button type="button" className={secondaryButton} disabled={exporting || !data?.total} onClick={() => void exportCsv()}>
@@ -103,8 +103,8 @@ export default function History() {
         <table className="w-full text-left mobile-stack-table">
           <thead className={theadClass}>
             <tr>
-              <th className="px-6 py-4">Custodian</th>
-              <th className="px-6 py-4">Unit</th>
+              <th className="px-6 py-4">Assigned to</th>
+              <th className="px-6 py-4">Device</th>
               <th className="px-6 py-4">Assigned</th>
               <th className="px-6 py-4">Returned</th>
               <th className="px-6 py-4">Status</th>
@@ -117,17 +117,17 @@ export default function History() {
             ) : (
               data?.items.map((r) => (
                 <tr key={r.id} className="hover:bg-slate-50 transition-colors" data-testid="history-row">
-                  <td data-label="Custodian" className="px-6 py-4">
+                  <td data-label="Assigned to" className="px-6 py-4">
                     <p className="font-bold text-xs text-slate-900">{r.employee_name}</p>
-                    <p className="text-[9px] text-slate-400 font-mono mt-0.5">
+                    <p className="text-xs text-slate-400 font-mono mt-0.5">
                       {r.employee_id} · {r.id}
                     </p>
                   </td>
-                  <td data-label="Unit" className="px-6 py-4">
+                  <td data-label="Device" className="px-6 py-4">
                     <AssetLabel asset={r.asset} />
                   </td>
-                  <td data-label="Assigned" className="px-6 py-4 text-[10px] font-bold text-slate-500">{formatDateTime(r.assigned_at)}</td>
-                  <td data-label="Returned" className="px-6 py-4 text-[10px] font-bold text-slate-500">{r.actual_return_date ? formatDateTime(r.actual_return_date) : '—'}</td>
+                  <td data-label="Assigned" className="px-6 py-4 text-xs font-bold text-slate-500">{formatDateTime(r.assigned_at)}</td>
+                  <td data-label="Returned" className="px-6 py-4 text-xs font-bold text-slate-500">{r.actual_return_date ? formatDateTime(r.actual_return_date) : '—'}</td>
                   <td data-label="Status" className="px-6 py-4">
                     <StatusBadge status={r.status} />
                   </td>

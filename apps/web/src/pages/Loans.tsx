@@ -42,9 +42,9 @@ export default function Loans() {
 
   return (
     <div className="space-y-6 animate-fadeIn">
-      <PageHeader title="Active Temporary Loans" subtitle="Units out on loan, soonest due first" />
+      <PageHeader title="On loan" />
       <FilterBar>
-        <SearchBox label="Search loans" placeholder="Search employee, ID, request ID or unit…" value={filters.q} onChange={(v) => set('q', v)} />
+        <SearchBox label="Search loans" placeholder="Search employee, ID, request ID or device…" value={filters.q} onChange={(v) => set('q', v)} />
         <FilterSelect label="Category" allLabel="All Categories" value={filters.category} onChange={(v) => set('category', v)} options={ASSET_CATEGORIES} />
       </FilterBar>
       <BulkBar count={sel.ids.length} onClear={sel.clear}>
@@ -61,11 +61,11 @@ export default function Loans() {
               <th className="pl-6 py-4 w-8">
                 <SelectBox label="Select all loans on this page" checked={sel.allOn} disabled={ids.length === 0} onChange={sel.toggleAll} />
               </th>
-              <th className="px-6 py-4">Custodian</th>
+              <th className="px-6 py-4">Assigned to</th>
               <th className="px-6 py-4">Loan Details</th>
-              <th className="px-6 py-4">Assigned Unit</th>
+              <th className="px-6 py-4">Device</th>
               <th className="px-6 py-4">Return Date</th>
-              <th className="px-6 py-4 text-right">Control</th>
+              <th className="px-6 py-4 text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#EAE3D5]">
@@ -79,26 +79,26 @@ export default function Loans() {
                     <td data-label="Select" className="pl-6 py-4">
                       <SelectBox label={`Select ${r.id}`} checked={sel.picked.has(r.id)} onChange={() => sel.toggle(r.id)} />
                     </td>
-                    <td data-label="Custodian" className="px-6 py-4">
+                    <td data-label="Assigned to" className="px-6 py-4">
                       <p className="font-bold text-xs text-slate-900">{r.employee_name}</p>
-                      <p className="text-[9px] text-slate-400 font-mono mt-0.5">{r.employee_id}</p>
+                      <p className="text-xs text-slate-400 font-mono mt-0.5">{r.employee_id}</p>
                     </td>
                     <td data-label="Loan Details" className="px-6 py-4">
-                      <p className="text-[10px] font-mono text-slate-500">{r.id}</p>
-                      <p className="text-[10px] font-bold text-slate-400">Since {formatDay(r.assigned_at?.slice(0, 10))}</p>
+                      <p className="text-xs font-mono text-slate-500">{r.id}</p>
+                      <p className="text-xs font-bold text-slate-400">Since {formatDay(r.assigned_at?.slice(0, 10))}</p>
                     </td>
-                    <td data-label="Assigned Unit" className="px-6 py-4">
+                    <td data-label="Device" className="px-6 py-4">
                       <AssetLabel asset={r.asset} />
                     </td>
                     <td data-label="Return Date" className="px-6 py-4">
                       <p className="text-xs font-bold text-slate-700">{formatDay(r.return_date)}</p>
                       {due && (
-                        <span className={`inline-block mt-1 px-2 py-0.5 rounded text-[8px] font-black uppercase tracking-widest ${due.overdue ? 'bg-rose-600 text-white' : due.hoursLeft < 48 ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-500'}`}>
+                        <span className={`inline-block mt-1 px-2 py-0.5 rounded text-xs font-semibold ${due.overdue ? 'bg-rose-600 text-white' : due.hoursLeft < 48 ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-500'}`}>
                           {due.label}
                         </span>
                       )}
                     </td>
-                    <td data-label="Control" className="px-6 py-4 text-left md:text-right">
+                    <td data-label="Actions" className="px-6 py-4 text-left md:text-right">
                       <button
                         type="button"
                         disabled={busy === r.id}
@@ -110,7 +110,7 @@ export default function Loans() {
                             setBusy(null);
                           }
                         }}
-                        className="px-4 py-2 bg-[#2C2C2C] text-white rounded-xl text-[9px] font-black uppercase tracking-widest hover:bg-black disabled:opacity-40"
+                        className="px-4 py-2 bg-[#2C2C2C] text-white rounded-xl text-xs font-semibold hover:bg-black disabled:opacity-40"
                       >
                         Process Return
                       </button>

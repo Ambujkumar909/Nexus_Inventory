@@ -92,27 +92,27 @@ export function PublicPortal({ onAdmin }: { onAdmin: () => void }) {
               <Icons.Laptop className="w-7 h-7 md:w-9 md:h-9" />
             </div>
             <div>
-              <h1 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">Nexus IT</h1>
-              <p className="text-slate-400 text-xs font-bold uppercase tracking-[0.3em] mt-1">Resource Planning</p>
+              <h1 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">Nexus Inventory</h1>
+              <p className="text-slate-400 text-xs font-bold mt-1">IT asset management</p>
             </div>
           </div>
           <div className="flex flex-wrap justify-end gap-3">
-            <button type="button" onClick={() => goHash('/employee')} className="px-6 md:px-8 py-4 bg-[#2C2C2C] text-white rounded-full text-sm font-black hover:shadow-xl transition-all">
-              My Requests
+            <button type="button" onClick={() => goHash('/employee')} className="px-6 md:px-8 py-4 bg-[#2C2C2C] text-white rounded-full text-sm font-semibold hover:shadow-xl transition-all">
+              My requests
             </button>
-            <button type="button" onClick={onAdmin} className="px-6 md:px-10 py-4 bg-white border border-[#EAE3D5] rounded-full text-slate-600 text-sm font-black hover:shadow-xl transition-all">
-              Admin Gateway
+            <button type="button" onClick={onAdmin} className="px-6 md:px-10 py-4 bg-white border border-[#EAE3D5] rounded-full text-slate-600 text-sm font-semibold hover:shadow-xl transition-all">
+              Staff sign in
             </button>
           </div>
         </header>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-20 items-start">
           <div className="lg:col-span-7 bg-white rounded-[48px] p-8 md:p-12 border border-[#EAE3D5] shadow-sm">
-            <h2 className="text-3xl md:text-4xl font-black mb-10 text-slate-900">Asset Application</h2>
+            <h2 className="text-3xl md:text-4xl font-black mb-10 text-slate-900">Request a device</h2>
 
             {submitted && (
               <div className="mb-8 p-6 rounded-3xl bg-emerald-50 border border-emerald-200" role="status" data-testid="request-submitted">
-                <p className="text-sm font-black text-emerald-800">
+                <p className="text-sm font-semibold text-emerald-800">
                   Request sent. Your request ID is <span className="font-mono">{submitted}</span>.
                 </p>
                 <p className="text-xs font-bold text-emerald-700 mt-1">Keep it: you need it with your employee ID to track the request.</p>
@@ -122,25 +122,25 @@ export function PublicPortal({ onAdmin }: { onAdmin: () => void }) {
             <form onSubmit={submit} className="space-y-8" noValidate>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div>
-                  <label className={labelClass} htmlFor="pr-emp">Corporate ID</label>
-                  <input id="pr-emp" required maxLength={40} placeholder="EMP-XXXX" className={inputClass} value={form.employeeId} onChange={(e) => set('employeeId', e.target.value)} />
+                  <label className={labelClass} htmlFor="pr-emp">Employee ID</label>
+                  <input id="pr-emp" required maxLength={40} className={inputClass} value={form.employeeId} onChange={(e) => set('employeeId', e.target.value)} />
                   {fieldError('employeeId')}
                 </div>
                 <div>
-                  <label className={labelClass} htmlFor="pr-name">Authorized Name</label>
-                  <input id="pr-name" required maxLength={120} placeholder="James Sterling" className={inputClass} value={form.name} onChange={(e) => set('name', e.target.value)} />
+                  <label className={labelClass} htmlFor="pr-name">Name</label>
+                  <input id="pr-name" required maxLength={120} className={inputClass} value={form.name} onChange={(e) => set('name', e.target.value)} />
                   {fieldError('name')}
                 </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div>
-                  <label className={labelClass} htmlFor="pr-email">Corporate Email</label>
-                  <input id="pr-email" required type="email" maxLength={254} placeholder="james@nexus.com" className={inputClass} value={form.email} onChange={(e) => set('email', e.target.value)} />
+                  <label className={labelClass} htmlFor="pr-email">Work email</label>
+                  <input id="pr-email" required type="email" maxLength={254} className={inputClass} value={form.email} onChange={(e) => set('email', e.target.value)} />
                   {fieldError('email')}
                 </div>
                 <div>
-                  <label className={labelClass} htmlFor="pr-cat">Asset Category</label>
+                  <label className={labelClass} htmlFor="pr-cat">Device type</label>
                   <select id="pr-cat" className={inputClass} value={form.category} onChange={(e) => set('category', e.target.value as AssetCategory)}>
                     {ASSET_CATEGORIES.map((c) => (
                       <option key={c} value={c}>{c}</option>
@@ -158,7 +158,7 @@ export function PublicPortal({ onAdmin }: { onAdmin: () => void }) {
                     role="radio"
                     aria-checked={form.type === t}
                     onClick={() => set('type', t)}
-                    className={`py-4 rounded-3xl text-[10px] font-black tracking-widest border transition-all ${form.type === t ? 'bg-[#2C2C2C] text-white border-[#2C2C2C] shadow-lg' : 'bg-white text-slate-400 border-[#EAE3D5] hover:border-slate-300'}`}
+                    className={`py-4 rounded-3xl text-xs font-semibold border transition-all ${form.type === t ? 'bg-[#2C2C2C] text-white border-[#2C2C2C] shadow-lg' : 'bg-white text-slate-400 border-[#EAE3D5] hover:border-slate-300'}`}
                   >
                     {t}
                   </button>
@@ -167,8 +167,8 @@ export function PublicPortal({ onAdmin }: { onAdmin: () => void }) {
 
               {form.type === RequestType.REPLACEMENT && (
                 <div>
-                  <label className={labelClass} htmlFor="pr-repl">Current Service Tag / Serial Number to Replace</label>
-                  <input id="pr-repl" required maxLength={80} placeholder="e.g., SV-9942" className={inputClass} value={form.replacementServiceId} onChange={(e) => set('replacementServiceId', e.target.value)} />
+                  <label className={labelClass} htmlFor="pr-repl">Asset tag or serial number of the device to replace</label>
+                  <input id="pr-repl" required maxLength={80} className={inputClass} value={form.replacementServiceId} onChange={(e) => set('replacementServiceId', e.target.value)} />
                   {fieldError('replacementServiceId')}
                 </div>
               )}
@@ -182,8 +182,8 @@ export function PublicPortal({ onAdmin }: { onAdmin: () => void }) {
               )}
 
               <div>
-                <label className={labelClass} htmlFor="pr-reason">Justification</label>
-                <textarea id="pr-reason" required rows={4} maxLength={2000} placeholder="Business rationale..." className={inputClass} value={form.reason} onChange={(e) => set('reason', e.target.value)} />
+                <label className={labelClass} htmlFor="pr-reason">Reason</label>
+                <textarea id="pr-reason" required rows={4} maxLength={2000} className={inputClass} value={form.reason} onChange={(e) => set('reason', e.target.value)} />
                 {fieldError('reason')}
               </div>
 
@@ -193,14 +193,14 @@ export function PublicPortal({ onAdmin }: { onAdmin: () => void }) {
                 </p>
               )}
 
-              <button type="submit" disabled={submitting} className="w-full py-6 bg-[#2C2C2C] text-white font-black rounded-[32px] shadow-2xl hover:bg-black transition-all uppercase text-sm tracking-widest disabled:opacity-60">
-                {submitting ? 'Sending…' : 'Transmit Request'}
+              <button type="submit" disabled={submitting} className="w-full py-6 bg-[#2C2C2C] text-white font-semibold rounded-[32px] shadow-2xl hover:bg-black transition-all text-sm disabled:opacity-60">
+                {submitting ? 'Sending…' : 'Send request'}
               </button>
             </form>
           </div>
 
           <div className="lg:col-span-5 bg-[#2C2C2C] rounded-[48px] p-8 md:p-12 text-white shadow-2xl">
-            <h3 className="text-2xl font-black mb-2 tracking-tight">Ledger Tracking</h3>
+            <h3 className="text-2xl font-black mb-2 tracking-tight">Track a request</h3>
             <p className="text-xs font-bold text-white/40 mb-8">Enter the request ID you were given and your employee ID.</p>
             <form onSubmit={doTrack} className="space-y-4 mb-8">
               <input
@@ -219,8 +219,8 @@ export function PublicPortal({ onAdmin }: { onAdmin: () => void }) {
                 value={track.employeeId}
                 onChange={(e) => setTrack((t) => ({ ...t, employeeId: e.target.value }))}
               />
-              <button type="submit" disabled={tracking || !track.requestId.trim() || !track.employeeId.trim()} className="w-full py-4 bg-white text-black rounded-[24px] text-xs font-black uppercase tracking-widest hover:scale-[1.01] transition-all disabled:opacity-40">
-                {tracking ? 'Checking…' : 'Track Request'}
+              <button type="submit" disabled={tracking || !track.requestId.trim() || !track.employeeId.trim()} className="w-full py-4 bg-white text-black rounded-[24px] text-xs font-semibold hover:scale-[1.01] transition-all disabled:opacity-40">
+                {tracking ? 'Checking…' : 'Track'}
               </button>
             </form>
 
@@ -240,11 +240,11 @@ export function PublicPortal({ onAdmin }: { onAdmin: () => void }) {
             ) : trackError ? (
               <div className="py-12 px-6 text-center border-2 border-dashed border-rose-500/30 bg-rose-500/10 rounded-[32px]" role="alert">
                 <Icons.Alert className="w-8 h-8 text-rose-400 mx-auto mb-3" />
-                <p className="text-rose-300 font-black uppercase text-[10px] tracking-widest">Not Found</p>
+                <p className="text-rose-300 font-semibold text-xs">Not Found</p>
                 <p className="text-rose-200/80 text-xs font-bold mt-2">{trackError}</p>
               </div>
             ) : (
-              <div className="py-12 text-center text-white/20 font-black text-[10px] uppercase tracking-widest border-2 border-dashed border-white/10 rounded-[32px]">No Active Query</div>
+              <div className="py-12 text-center text-white/20 font-semibold text-xs border-2 border-dashed border-white/10 rounded-[32px]">No request shown</div>
             )}
           </div>
         </div>

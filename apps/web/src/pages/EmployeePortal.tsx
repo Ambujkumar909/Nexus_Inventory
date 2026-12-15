@@ -68,7 +68,7 @@ function RequestForm({ initial, editingId, onDone, onCancel }: { initial: Draft;
     <form onSubmit={(e) => void submit(e)} className="space-y-5" noValidate data-testid={editingId ? 'edit-request-form' : 'new-request-form'}>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
         <div>
-          <label className={labelClass} htmlFor={`ep-cat-${editingId ?? 'new'}`}>Asset Category</label>
+          <label className={labelClass} htmlFor={`ep-cat-${editingId ?? 'new'}`}>Device type</label>
           <select id={`ep-cat-${editingId ?? 'new'}`} className={inputClass} value={d.category} onChange={(e) => set('category', e.target.value as AssetCategory)}>
             {ASSET_CATEGORIES.map((c) => (
               <option key={c} value={c}>{c}</option>
@@ -84,7 +84,7 @@ function RequestForm({ initial, editingId, onDone, onCancel }: { initial: Draft;
               role="radio"
               aria-checked={d.type === t}
               onClick={() => set('type', t)}
-              className={`py-4 rounded-2xl text-[9px] font-black tracking-widest border ${d.type === t ? 'bg-[#2C2C2C] text-white border-[#2C2C2C]' : 'bg-white text-slate-400 border-[#EAE3D5]'}`}
+              className={`py-4 rounded-2xl text-xs font-semibold border ${d.type === t ? 'bg-[#2C2C2C] text-white border-[#2C2C2C]' : 'bg-white text-slate-400 border-[#EAE3D5]'}`}
             >
               {t}
             </button>
@@ -100,7 +100,7 @@ function RequestForm({ initial, editingId, onDone, onCancel }: { initial: Draft;
       )}
       {d.type === RequestType.REPLACEMENT && (
         <div>
-          <label className={labelClass} htmlFor={`ep-repl-${editingId ?? 'new'}`}>Service Tag or Serial to Replace</label>
+          <label className={labelClass} htmlFor={`ep-repl-${editingId ?? 'new'}`}>Asset tag or serial number of the device to replace</label>
           <input id={`ep-repl-${editingId ?? 'new'}`} maxLength={80} className={inputClass} value={d.replacementServiceId} onChange={(e) => set('replacementServiceId', e.target.value)} />
           {fe('replacementServiceId')}
         </div>
@@ -156,8 +156,8 @@ function RequestCard({ r, onChanged }: { r: EmployeeRequestView; onChanged: () =
     <li className="p-5 rounded-3xl border border-[#EAE3D5] bg-white" data-testid="my-request">
       <div className="flex flex-wrap justify-between items-start gap-3">
         <div>
-          <p className="font-mono text-sm font-black text-slate-900">{r.id}</p>
-          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">
+          <p className="font-mono text-sm font-semibold text-slate-900">{r.id}</p>
+          <p className="text-xs font-bold text-slate-400 mt-1">
             {r.type}
             {r.category ? ` · ${r.category}` : ''} · sent {formatDay(r.requested_at.slice(0, 10))}
           </p>
@@ -188,12 +188,12 @@ function RequestCard({ r, onChanged }: { r: EmployeeRequestView; onChanged: () =
         (r.status === RequestStatus.PENDING || canCancel) && (
           <div className="flex gap-2 mt-4">
             {r.status === RequestStatus.PENDING && (
-              <button type="button" onClick={() => setEditing(true)} className="px-4 py-2 bg-white border border-[#EAE3D5] rounded-xl text-[10px] font-black uppercase tracking-widest text-slate-700">
+              <button type="button" onClick={() => setEditing(true)} className="px-4 py-2 bg-white border border-[#EAE3D5] rounded-xl text-xs font-semibold text-slate-700">
                 Edit
               </button>
             )}
             {canCancel && (
-              <button type="button" disabled={busy} onClick={() => void cancel()} className="px-4 py-2 bg-white border border-rose-200 rounded-xl text-[10px] font-black uppercase tracking-widest text-rose-600 disabled:opacity-40">
+              <button type="button" disabled={busy} onClick={() => void cancel()} className="px-4 py-2 bg-white border border-rose-200 rounded-xl text-xs font-semibold text-rose-600 disabled:opacity-40">
                 Cancel request
               </button>
             )}
@@ -311,7 +311,7 @@ export function EmployeePortal({ token }: { token: string | null }) {
             </div>
             <div>
               <h1 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">My Requests</h1>
-              <p className="text-slate-400 text-xs font-bold uppercase tracking-[0.3em] mt-1">{me ? `${me.employee.name} · ${me.employee.employeeId}` : 'Employee sign-in'}</p>
+              <p className="text-slate-400 text-xs font-bold mt-1">{me ? `${me.employee.name} · ${me.employee.employeeId}` : 'Employee sign-in'}</p>
             </div>
           </div>
           <div className="flex gap-2">
@@ -331,7 +331,7 @@ export function EmployeePortal({ token }: { token: string | null }) {
             {linkError}
           </p>
         )}
-        {state === 'loading' && <p className="text-xs font-black uppercase tracking-widest text-slate-300">Loading…</p>}
+        {state === 'loading' && <p className="text-xs font-semibold text-slate-300">Loading…</p>}
         {state === 'signed-out' && (
           <div className="bg-white rounded-[40px] p-8 md:p-12 border border-[#EAE3D5]">
             <AskForLink />
@@ -349,7 +349,7 @@ export function EmployeePortal({ token }: { token: string | null }) {
             <section>
               <h2 className="text-2xl font-black text-slate-900 mb-4">Your requests</h2>
               {me.requests.length === 0 ? (
-                <p className="text-xs font-black uppercase tracking-widest text-slate-300">Nothing sent yet</p>
+                <p className="text-xs font-semibold text-slate-300">Nothing sent yet</p>
               ) : (
                 <ul className="space-y-3">
                   {me.requests.map((r) => (

@@ -17,7 +17,7 @@ const tick = { fontSize: 10, fontWeight: 'bold', fill: '#94A3B8' } as const;
 const chartCard = 'bg-white p-4 md:p-8 rounded-[28px] md:rounded-[40px] border border-[#EAE3D5] shadow-sm h-[340px] md:h-[400px] flex flex-col';
 
 function EmptyChart() {
-  return <div className="flex-1 flex items-center justify-center text-[10px] font-black uppercase tracking-widest text-slate-300">No data yet</div>;
+  return <div className="flex-1 flex items-center justify-center text-xs font-semibold text-slate-300">No data yet</div>;
 }
 
 export default function Dashboard() {
@@ -70,25 +70,25 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-8 md:space-y-12 animate-fadeIn">
-      <PageHeader title="Executive Overview" subtitle="Live Enterprise Telemetry" />
+      <PageHeader title="Dashboard" />
       <LoadingBar show={loading} />
 
       <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-4 md:gap-6">
-        <MetricCard title="Total Fleet" value={c.totalAssets} icon={Icons.Laptop} />
-        <MetricCard title="Active Pool" value={c.availableAssets} icon={Icons.Check} hint="Ready" />
-        <MetricCard title="Deployed" value={c.assignedAssets} icon={Icons.Users} />
-        <MetricCard title="In Repair" value={c.maintenanceAssets} icon={Icons.Wrench} tone="amber" />
+        <MetricCard title="All devices" value={c.totalAssets} icon={Icons.Laptop} />
+        <MetricCard title="Available" value={c.availableAssets} icon={Icons.Check} />
+        <MetricCard title="In use" value={c.assignedAssets} icon={Icons.Users} />
+        <MetricCard title="In repair" value={c.maintenanceAssets} icon={Icons.Wrench} tone="amber" />
         <MetricCard title="Scrapped" value={c.scrappedAssets} icon={Icons.Trash} tone="rose" />
-        <MetricCard title="Open Reqs" value={c.pendingRequests} icon={Icons.Clipboard} />
-        <MetricCard title="Revisions" value={c.pendingRevisions} icon={Icons.History} tone="amber" />
+        <MetricCard title="Open requests" value={c.pendingRequests} icon={Icons.Clipboard} />
+        <MetricCard title="Edits to review" value={c.pendingRevisions} icon={Icons.History} tone="amber" />
       </div>
 
       {data.dueLoans.length > 0 && (
         <section className="bg-rose-50 border border-rose-200 rounded-[24px] md:rounded-[32px] p-4 md:p-8 shadow-sm" aria-labelledby="due-loans">
           <div className="flex items-start md:items-center gap-3 mb-6 text-rose-700">
             <Icons.Alert className="w-5 h-5 md:w-6 md:h-6 shrink-0" />
-            <h3 id="due-loans" className="text-sm md:text-lg font-black uppercase tracking-[0.18em] md:tracking-widest">
-              Action Required: Expiring Loans
+            <h3 id="due-loans" className="text-sm md:text-lg font-black">
+              Loans due back
             </h3>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -99,16 +99,16 @@ export default function Dashboard() {
                   <div className="flex justify-between items-start gap-2 mb-3">
                     <div className="min-w-0">
                       <p className="font-black text-slate-900 truncate">{loan.employee_name}</p>
-                      <p className="text-[10px] text-slate-400 uppercase tracking-widest">{loan.employee_id}</p>
+                      <p className="text-xs text-slate-400">{loan.employee_id}</p>
                     </div>
-                    <span className={`px-2 py-1 rounded text-[8px] font-black uppercase tracking-widest whitespace-nowrap ${due.overdue ? 'bg-rose-600 text-white' : 'bg-amber-100 text-amber-700'}`}>{due.label}</span>
+                    <span className={`px-2 py-1 rounded text-xs font-semibold whitespace-nowrap ${due.overdue ? 'bg-rose-600 text-white' : 'bg-amber-100 text-amber-700'}`}>{due.label}</span>
                   </div>
                   <div className="mb-4 flex-1">
-                    <p className="text-xs font-bold text-slate-600">{loan.asset ? `${loan.asset.brand} ${loan.asset.model}` : 'Unit not found'}</p>
-                    <p className="text-[9px] font-bold text-slate-400 uppercase">Tag: {loan.asset?.service_id ?? 'Unknown'}</p>
+                    <p className="text-xs font-bold text-slate-600">{loan.asset ? `${loan.asset.brand} ${loan.asset.model}` : 'Device not found'}</p>
+                    <p className="text-xs font-bold text-slate-400">Tag: {loan.asset?.service_id ?? 'Unknown'}</p>
                   </div>
-                  <button type="button" onClick={() => void acceptReturn(loan)} className="w-full py-3 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-colors">
-                    Process Return
+                  <button type="button" onClick={() => void acceptReturn(loan)} className="w-full py-3 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-semibold transition-colors">
+                    Take return
                   </button>
                 </div>
               );
@@ -119,7 +119,7 @@ export default function Dashboard() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-8">
         <div className={`${chartCard} lg:col-span-1`}>
-          <h3 className="text-xs md:text-sm font-black text-slate-900 uppercase tracking-widest mb-4 md:mb-6">Fleet Distribution</h3>
+          <h3 className="text-xs md:text-sm font-semibold text-slate-900 mb-4 md:mb-6">Devices by type</h3>
           {charts.fleet.length === 0 ? (
             <EmptyChart />
           ) : (
@@ -141,7 +141,7 @@ export default function Dashboard() {
 
         <div className={`${chartCard} lg:col-span-2`}>
           <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-3 mb-4 md:mb-6">
-            <h3 className="text-xs md:text-sm font-black text-slate-900 uppercase tracking-widest">Brand Ecosystem</h3>
+            <h3 className="text-xs md:text-sm font-semibold text-slate-900">Devices by brand</h3>
             <select aria-label="Brand chart category" className={smallSelectClass} value={brandCategory} onChange={(e) => setBrandCategory(e.target.value)}>
               <option value="ALL">All Categories</option>
               {ASSET_CATEGORIES.map((cat) => (
@@ -159,7 +159,7 @@ export default function Dashboard() {
                   <XAxis dataKey="name" axisLine={false} tickLine={false} tick={tick} />
                   <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={tick} />
                   <Tooltip cursor={{ fill: '#F8FAFC' }} contentStyle={tooltipStyle} />
-                  <Bar dataKey="count" name="Units" fill="#2C2C2C" radius={[6, 6, 0, 0]} maxBarSize={40} />
+                  <Bar dataKey="count" name="Devices" fill="#2C2C2C" radius={[6, 6, 0, 0]} maxBarSize={40} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -169,7 +169,7 @@ export default function Dashboard() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-8">
         <div className={chartCard}>
-          <h3 className="text-xs md:text-sm font-black text-slate-900 uppercase tracking-widest mb-4 md:mb-6">Operational Matrix</h3>
+          <h3 className="text-xs md:text-sm font-semibold text-slate-900 mb-4 md:mb-6">Status by type</h3>
           {charts.matrix.length === 0 ? (
             <EmptyChart />
           ) : (
@@ -193,14 +193,14 @@ export default function Dashboard() {
 
         <div className={chartCard}>
           <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center mb-4 md:mb-6 gap-4">
-            <h3 className="text-xs md:text-sm font-black text-slate-900 uppercase tracking-widest shrink-0">Acquisition Lifecycle</h3>
+            <h3 className="text-xs md:text-sm font-semibold text-slate-900 shrink-0">Devices bought</h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 w-full xl:w-auto">
               <select aria-label="Timeframe" className={smallSelectClass} value={timeframe} onChange={(e) => setTimeframe(e.target.value as 'YEAR' | 'MONTH')}>
                 <option value="YEAR">Yearly</option>
                 <option value="MONTH">Monthly</option>
               </select>
               <select
-                aria-label="Acquisition category"
+                aria-label="Devices bought: type"
                 className={smallSelectClass}
                 value={agingCategory}
                 onChange={(e) => {
@@ -213,7 +213,7 @@ export default function Dashboard() {
                   <option key={cat} value={cat}>{cat}</option>
                 ))}
               </select>
-              <select aria-label="Acquisition brand" className={smallSelectClass} value={agingBrand} onChange={(e) => setAgingBrand(e.target.value)}>
+              <select aria-label="Devices bought: brand" className={smallSelectClass} value={agingBrand} onChange={(e) => setAgingBrand(e.target.value)}>
                 <option value="ALL">All Brands</option>
                 {agingBrands.map((b) => (
                   <option key={b} value={b}>{b}</option>
@@ -237,7 +237,7 @@ export default function Dashboard() {
                   <XAxis dataKey="time" axisLine={false} tickLine={false} tick={tick} />
                   <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={tick} />
                   <Tooltip contentStyle={tooltipStyle} />
-                  <Area type="monotone" dataKey="count" name="Units bought" stroke="#6366F1" strokeWidth={3} fillOpacity={1} fill="url(#acqFill)" />
+                  <Area type="monotone" dataKey="count" name="Devices bought" stroke="#6366F1" strokeWidth={3} fillOpacity={1} fill="url(#acqFill)" />
                 </AreaChart>
               </ResponsiveContainer>
             </div>

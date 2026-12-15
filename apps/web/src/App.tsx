@@ -100,7 +100,7 @@ export default function App() {
     return (
       <FullScreen>
         <Icons.History className="w-12 h-12 animate-spin text-slate-900 mb-6" />
-        <p className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-400">Loading Nexus</p>
+        <p className="text-xs font-semibold text-slate-400">Loading</p>
       </FullScreen>
     );
   }
@@ -111,7 +111,7 @@ export default function App() {
           <Icons.Alert className="w-10 h-10 text-rose-500 mx-auto mb-6" />
           <h2 className="text-2xl font-black text-slate-900 mb-3">Can't reach the server</h2>
           <p className="text-sm text-slate-500 mb-6">{bootError}</p>
-          <button type="button" onClick={retry} className="px-8 py-3 bg-[#2C2C2C] text-white rounded-2xl text-xs font-black uppercase tracking-widest">
+          <button type="button" onClick={retry} className="px-8 py-3 bg-[#2C2C2C] text-white rounded-2xl text-xs font-semibold">
             Try again
           </button>
         </div>

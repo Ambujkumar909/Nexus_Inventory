@@ -143,7 +143,7 @@ export default function Employees() {
   const setStatus = async (p: EmployeeDto, status: 'ACTIVE' | 'LEFT') => {
     const ok = await confirm(
       status === 'LEFT'
-        ? { title: 'Mark as left', danger: true, confirmLabel: 'Mark as left', message: `Mark ${p.name} as left? They are signed out and can't sign in to send requests. Use Offboarding to get their units back.` }
+        ? { title: 'Mark as left', danger: true, confirmLabel: 'Mark as left', message: `Mark ${p.name} as left? They are signed out and can't sign in to send requests. Use Offboarding to get their devices back.` }
         : { title: 'Mark as active', confirmLabel: 'Mark as active', message: `Mark ${p.name} as working here again?` },
     );
     if (!ok) return;
@@ -188,7 +188,7 @@ export default function Employees() {
               <th className="px-6 py-4">Email</th>
               <th className="px-6 py-4">Department</th>
               <th className="px-6 py-4">Status</th>
-              {isRoot && <th className="px-6 py-4 text-right">Control</th>}
+              {isRoot && <th className="px-6 py-4 text-right">Actions</th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-[#EAE3D5]">
@@ -199,27 +199,27 @@ export default function Employees() {
                 <tr key={p.id} className="hover:bg-slate-50" data-testid="employee-row">
                   <td data-label="Person" className="px-6 py-4">
                     <p className="font-bold text-xs text-slate-900">{p.name}</p>
-                    <p className="text-[9px] font-mono text-slate-400">{p.employee_id}</p>
+                    <p className="text-xs font-mono text-slate-400">{p.employee_id}</p>
                   </td>
-                  <td data-label="Email" className="px-6 py-4 text-[10px] font-bold text-slate-500 break-all">{p.email}</td>
+                  <td data-label="Email" className="px-6 py-4 text-xs font-bold text-slate-500 break-all">{p.email}</td>
                   <td data-label="Department" className="px-6 py-4 text-xs font-bold text-slate-600">{p.department ?? '—'}</td>
                   <td data-label="Status" className="px-6 py-4">
-                    <span className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border ${p.status === 'ACTIVE' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-500 border-slate-200'}`}>
+                    <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold border ${p.status === 'ACTIVE' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-500 border-slate-200'}`}>
                       {p.status === 'ACTIVE' ? 'Working here' : 'Left'}
                     </span>
-                    {p.left_at && <p className="text-[9px] font-bold text-slate-400 mt-1">{formatDateTime(p.left_at)}</p>}
+                    {p.left_at && <p className="text-xs font-bold text-slate-400 mt-1">{formatDateTime(p.left_at)}</p>}
                   </td>
                   {isRoot && (
-                    <td data-label="Control" className="px-6 py-4 text-left md:text-right">
+                    <td data-label="Actions" className="px-6 py-4 text-left md:text-right">
                       <div className="flex md:justify-end gap-2 flex-wrap">
-                        <button type="button" onClick={() => setForm({ editing: p })} className="px-3 py-1.5 bg-white border border-[#EAE3D5] text-slate-700 rounded-lg text-[9px] font-black uppercase tracking-widest">
+                        <button type="button" onClick={() => setForm({ editing: p })} className="px-3 py-1.5 bg-white border border-[#EAE3D5] text-slate-700 rounded-lg text-xs font-semibold">
                           Edit
                         </button>
                         <button
                           type="button"
                           disabled={busy === p.id}
                           onClick={() => void setStatus(p, p.status === 'ACTIVE' ? 'LEFT' : 'ACTIVE')}
-                          className="px-3 py-1.5 bg-white border border-amber-200 text-amber-700 rounded-lg text-[9px] font-black uppercase tracking-widest disabled:opacity-40"
+                          className="px-3 py-1.5 bg-white border border-amber-200 text-amber-700 rounded-lg text-xs font-semibold disabled:opacity-40"
                         >
                           {p.status === 'ACTIVE' ? 'Mark as left' : 'Mark as active'}
                         </button>

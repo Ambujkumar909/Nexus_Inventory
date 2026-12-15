@@ -51,7 +51,7 @@ function Fields({ v, set, errors, requireDate }: { v: Values; set: (k: keyof Val
         {fe('serialNumber', 'serial_number')}
       </div>
       <div>
-        <label className={labelClass} htmlFor="af-tag">Service Tag</label>
+        <label className={labelClass} htmlFor="af-tag">Asset tag</label>
         <input id="af-tag" required maxLength={80} className={inputClass} value={v.serviceId} onChange={(e) => set('serviceId', e.target.value)} />
         {fe('serviceId', 'service_id')}
       </div>
@@ -110,13 +110,13 @@ export function AddAssetModal({ onClose, onSaved }: { onClose: () => void; onSav
     });
   };
   return (
-    <Modal title="Asset Registration" subtitle="Add one unit to the registry" onClose={onClose}>
+    <Modal title="Add device" onClose={onClose}>
       <form onSubmit={save} className="space-y-6" noValidate>
         <Fields v={f.v} set={f.set} errors={f.errors} requireDate />
         {f.error && <p className="text-sm font-bold text-rose-600" role="alert">{f.error}</p>}
         <div className="flex gap-3 justify-end">
           <button type="button" className={secondaryButton} onClick={onClose}>Cancel</button>
-          <button type="submit" className={primaryButton} disabled={f.busy}>{f.busy ? 'Saving…' : 'Confirm Entry'}</button>
+          <button type="submit" className={primaryButton} disabled={f.busy}>{f.busy ? 'Saving…' : 'Save device'}</button>
         </div>
       </form>
     </Modal>
@@ -150,12 +150,12 @@ export function EditAssetModal({ asset: a, onClose }: { asset: AssetDto; onClose
         specs: f.v.specs,
         purchase_date: f.v.purchaseDate || null,
       });
-      toast.success('Edit sent to the Revision Queue for review.');
+      toast.success('Edit sent for approval.');
       onClose();
     });
   };
   return (
-    <Modal title="Asset Revision" subtitle={`${a.service_id} · changes are applied after a Root admin reviews them`} onClose={onClose}>
+    <Modal title="Edit device" subtitle={`${a.service_id} · applied after approval`} onClose={onClose}>
       <form onSubmit={save} className="space-y-6" noValidate>
         <Fields v={f.v} set={f.set} errors={f.errors} requireDate={false} />
         {f.error && <p className="text-sm font-bold text-rose-600" role="alert">{f.error}</p>}

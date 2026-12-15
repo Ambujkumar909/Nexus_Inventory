@@ -10,10 +10,10 @@ function Box({ tone, icon: I, label, who, when, empty }: { tone: string; icon: t
     <div className="border border-[#EAE3D5] rounded-2xl p-5">
       <div className={`flex items-center gap-2 mb-3 ${tone}`}>
         <I className="w-4 h-4" />
-        <span className="text-[9px] font-black uppercase tracking-widest">{label}</span>
+        <span className="text-xs font-semibold">{label}</span>
       </div>
       <p className="font-bold text-slate-900">{who ?? '—'}</p>
-      <p className={`text-[10px] font-bold uppercase tracking-widest ${when ? 'text-slate-400' : 'text-slate-300'}`}>{when ? formatDateTime(when) : empty}</p>
+      <p className={`text-xs font-bold ${when ? 'text-slate-400' : 'text-slate-300'}`}>{when ? formatDateTime(when) : empty}</p>
     </div>
   );
 }
@@ -34,20 +34,20 @@ export function RequestDetails({ request: r, title, onClose }: { request: Reques
       <div className="space-y-6" data-testid="request-details">
         <div className="flex flex-wrap items-center gap-2">
           <StatusBadge status={r.status} />
-          <span className="text-[9px] font-black uppercase px-2 py-1 bg-slate-100 rounded text-slate-500">{r.type}</span>
-          {r.category && <span className="text-[9px] font-black uppercase px-2 py-1 bg-slate-100 rounded text-slate-500">{r.category}</span>}
-          <span className="text-[10px] font-bold text-slate-400">Sent {formatDateTime(r.requested_at)}</span>
+          <span className="text-xs font-semibold px-2 py-1 bg-slate-100 rounded text-slate-500">{r.type}</span>
+          {r.category && <span className="text-xs font-semibold px-2 py-1 bg-slate-100 rounded text-slate-500">{r.category}</span>}
+          <span className="text-xs font-bold text-slate-400">Sent {formatDateTime(r.requested_at)}</span>
         </div>
 
         <div className="bg-slate-50 p-6 rounded-2xl border border-slate-100 space-y-4">
           {r.type === RequestType.REPLACEMENT && r.replacement_service_id && (
             <div className="pb-4 border-b border-slate-200">
-              <h4 className="text-[9px] font-black uppercase tracking-widest text-rose-500 mb-1">Unit to be replaced</h4>
+              <h4 className="text-xs font-semibold text-rose-500 mb-1">Device to replace</h4>
               <p className="font-mono text-sm font-bold text-slate-800">{r.replacement_service_id}</p>
             </div>
           )}
           <div>
-            <h4 className="text-[9px] font-black uppercase text-slate-400 tracking-widest mb-2">Justification</h4>
+            <h4 className="text-xs font-semibold text-slate-400 mb-2">Reason</h4>
             <p className="text-sm font-medium text-slate-700 whitespace-pre-wrap break-words">{r.reason}</p>
           </div>
           {r.employee_email && <p className="text-xs font-bold text-slate-500 break-all">{r.employee_email}</p>}
@@ -55,7 +55,7 @@ export function RequestDetails({ request: r, title, onClose }: { request: Reques
         </div>
 
         <div>
-          <h4 className="text-[9px] font-black uppercase text-slate-400 tracking-widest mb-2">Unit</h4>
+          <h4 className="text-xs font-semibold text-slate-400 mb-2">Device</h4>
           <AssetLabel asset={r.asset} />
         </div>
 
@@ -71,13 +71,13 @@ export function RequestDetails({ request: r, title, onClose }: { request: Reques
 
         {r.rejection_reason && (
           <div className="bg-rose-50 p-4 rounded-2xl border border-rose-100">
-            <h4 className="text-[9px] font-black uppercase text-rose-500 tracking-widest mb-1">Reason for rejection</h4>
+            <h4 className="text-xs font-semibold text-rose-500 mb-1">Reason for rejection</h4>
             <p className="text-sm text-rose-800 whitespace-pre-wrap break-words">{r.rejection_reason}</p>
           </div>
         )}
         {r.return_note && (
           <div className="bg-amber-50 p-4 rounded-2xl border border-amber-100">
-            <h4 className="text-[9px] font-black uppercase text-amber-600 tracking-widest mb-1">Return note</h4>
+            <h4 className="text-xs font-semibold text-amber-600 mb-1">Return note</h4>
             <p className="text-sm text-amber-900 whitespace-pre-wrap break-words">{r.return_note}</p>
           </div>
         )}
