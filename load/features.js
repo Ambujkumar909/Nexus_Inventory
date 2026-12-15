@@ -39,6 +39,8 @@ const doubleAssign = new Counter('unit_out_twice');
 const doubleApprove = new Counter('approved_twice_or_lost');
 const doubleReturn = new Counter('returned_twice');
 const badLinkWorked = new Counter('bad_link_worked');
+// Rounds skipped because the shelf had no free units left (test data, not an app fault).
+const noStock = new Counter('skipped_no_stock');
 const otherPersonReached = new Counter('other_persons_request_reached');
 const earlyComplete = new Counter('offboarding_closed_with_items_out');
 const bulkItems = new Counter('bulk_items_done');
@@ -184,7 +186,10 @@ export function bulkFlow(data) {
 
   // Two Admins assign the same 100 to crossed units, while singles race them.
   const units = shelf(data, data.admins[0], 'Laptop', N);
-  if (units.length < N) return;
+  if (units.length < N) {
+    noStock.add(1);
+    return;
+  }
   const itemsA = ids.map((requestId, i) => ({ requestId, assetId: units[i] }));
   const itemsB = ids.map((requestId, i) => ({ requestId, assetId: units[(i + 50) % N] })).reverse();
   const singles = [];
@@ -319,6 +324,10 @@ export function offboarding(data) {
   const email = `${id.toLowerCase()}@example.test`;
   const loans = [];
   const units = shelf(data, admin, 'Laptop', 30);
+  if (!units.length) {
+    noStock.add(1);
+    return;
+  }
   for (let k = 0; k < 3; k++) {
     const res = http.post(`${BASE}/api/public/requests`, JSON.stringify({ employeeId: id, name: 'Leaving Person', email, type: 'PERMANENT', category: 'Laptop', reason: 'Load test request' }), { headers: H, tags: { op: 'public-create' } });
     if (!ok(res, 'public create', 201)) return;
