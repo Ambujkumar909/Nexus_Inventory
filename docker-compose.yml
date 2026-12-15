@@ -61,6 +61,7 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-info}
       TZ: ${APP_TIME_ZONE:-Asia/Kolkata}
       DB_POOL_MAX: ${DB_POOL_MAX:-10}
+      BULK_CONCURRENCY: ${BULK_CONCURRENCY:-4}
       # Leave on. Only the browser tests turn it off, since they send many requests from one address.
       RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
       APP_TIME_ZONE: ${APP_TIME_ZONE:-Asia/Kolkata}
@@ -70,6 +71,7 @@ services:
       MAIL_TRANSPORT: ${MAIL_TRANSPORT:-log}
       SMTP_URL: ${SMTP_URL:-}
       MAIL_FROM: ${MAIL_FROM:-Nexus IT <no-reply@localhost>}
+      MAIL_CONCURRENCY: ${MAIL_CONCURRENCY:-5}
       NOTIFY_EMPLOYEES: ${NOTIFY_EMPLOYEES:-true}
       REMINDER_DAYS_BEFORE: ${REMINDER_DAYS_BEFORE:-2}
       REQUIRE_EMPLOYEE_SIGN_IN: ${REQUIRE_EMPLOYEE_SIGN_IN:-false}
