@@ -106,7 +106,7 @@ describe('email outbox', () => {
       if (attempt < MAX_ATTEMPTS) {
         expect(r).toMatchObject({ retrying: 2, failed: 0, sent: 0 });
         const row = await box(env).where('to_address', '=', 'fail@corp.test').executeTakeFirstOrThrow();
-        expect(row).toMatchObject({ status: 'QUEUED', body: 'secret link', last_error: 'SMTP said no' });
+        expect(row).toMatchObject({ status: 'QUEUED', body: 'secret link', last_error: 'The email could not be sent.' });
         expect(new Date(row.next_attempt_at).getTime()).toBeGreaterThan(Date.now());
       } else {
         expect(r).toMatchObject({ retrying: 0, failed: 2, sent: 0 });
@@ -122,7 +122,7 @@ describe('email outbox', () => {
     const r = await drainOutbox(env.db, mail, 100);
     expect(r.expired).toBe(1);
     expect(mail.sent.some((m) => m.to === 'expired@corp.test')).toBe(false);
-    expect(await box(env).where('to_address', '=', 'expired@corp.test').executeTakeFirstOrThrow()).toMatchObject({ status: 'FAILED', body: '', last_error: 'Expired before it could be sent' });
+    expect(await box(env).where('to_address', '=', 'expired@corp.test').executeTakeFirstOrThrow()).toMatchObject({ status: 'FAILED', body: '', last_error: 'Not sent in time, so it was dropped.' });
   });
 
   it('Root can retry a failed ordinary email, not a sign-in link, and gets 404 for a missing one', async () => {

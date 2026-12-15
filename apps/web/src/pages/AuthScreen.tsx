@@ -106,7 +106,7 @@ export function AuthScreen({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#FDFBF7] px-4 py-10">
+    <main className="min-h-screen flex items-center justify-center bg-[#FDFBF7] px-4 py-10">
       <div className="relative w-full max-w-[480px] bg-white p-8 sm:p-10 rounded-[32px] border border-[#EAE3D5] shadow-2xl">
         <button type="button" onClick={onClose} aria-label="Back to the request portal" className="absolute top-8 right-8 text-slate-300 hover:text-slate-900">
           <Icons.X className="w-8 h-8" />
@@ -241,6 +241,6 @@ export function AuthScreen({ onClose }: { onClose: () => void }) {
           </form>
         )}
       </div>
-    </div>
+    </main>
   );
 }

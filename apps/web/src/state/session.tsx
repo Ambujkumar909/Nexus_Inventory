@@ -43,7 +43,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         if (e instanceof ApiError && (e.status === 401 || e.status === 403)) {
           setUser(null);
           setBootError(null);
-        } else setBootError(e instanceof Error ? e.message : 'Could not reach the server.');
+        } else setBootError(e instanceof ApiError ? e.message : 'Could not reach the server. Check your connection and try again.');
       })
       .finally(() => !cancelled && setDoneAttempt(attempt));
     return () => {

@@ -44,7 +44,11 @@ async function main() {
     if (draining) return;
     draining = true;
     // Batches of 50, a few at a time, for up to 4 s, then the next tick.
-    drainOutbox(db, mailer, 50, undefined, { concurrency: config.MAIL_CONCURRENCY, budgetMs: 4_000 })
+    drainOutbox(db, mailer, 50, undefined, {
+      concurrency: config.MAIL_CONCURRENCY,
+      budgetMs: 4_000,
+      onSendError: (err, emailId) => app.log.warn({ err, emailId }, 'mail server refused an email'),
+    })
       .then((r) => {
         if (r.failed) app.log.warn({ event: 'mail.failed', count: r.failed }, 'emails failed for good');
         if (r.retrying) app.log.warn({ event: 'mail.retrying', count: r.retrying }, 'emails will be retried');

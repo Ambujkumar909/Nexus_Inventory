@@ -18,7 +18,8 @@ const ACTOR_LABELS: Record<string, string> = { user: 'Admin', employee: 'Employe
 
 /** The changed fields of an update, as "field: old → new", for the expanded row. */
 function Changes({ e }: { e: AuditEventDto }) {
-  const keys = Object.keys(e.after ?? e.before ?? {}).filter((k) => !k.endsWith('_id') || k === 'employee_id' || k === 'service_id');
+  const hidden = new Set(['id', 'password_hash', 'created_at', 'updated_at']);
+  const keys = Object.keys(e.after ?? e.before ?? {}).filter((k) => !hidden.has(k) && (!k.endsWith('_id') || k === 'employee_id' || k === 'service_id'));
   if (keys.length === 0) return null;
   const show = (v: unknown) => (v === null || v === undefined || v === '' ? '—' : typeof v === 'object' ? JSON.stringify(v) : String(v));
   return (
@@ -87,7 +88,7 @@ function AuditLog() {
                   </td>
                   <td data-label="Record" className="px-6 py-4">
                     <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">{AUDIT_ENTITY_LABELS[e.entity_type as keyof typeof AUDIT_ENTITY_LABELS] ?? e.entity_type}</p>
-                    <p className="text-[9px] font-mono text-slate-400 break-all">{e.entity_id}</p>
+                    {e.record_label && <p className="text-[10px] font-semibold text-slate-600 break-all">{e.record_label}</p>}
                   </td>
                 </tr>
               ))

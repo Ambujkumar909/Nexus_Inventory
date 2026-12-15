@@ -302,7 +302,7 @@ export function EmployeePortal({ token }: { token: string | null }) {
   const open = me?.requests.filter((r) => r.status === RequestStatus.PENDING || r.status === RequestStatus.APPROVED).length ?? 0;
 
   return (
-    <div className="min-h-screen bg-[#FDFBF7] p-6 md:p-12 lg:p-20">
+    <main className="min-h-screen bg-[#FDFBF7] p-6 md:p-12 lg:p-20">
       <div className="max-w-5xl mx-auto w-full space-y-10">
         <header className="flex justify-between items-center gap-4">
           <div className="flex items-center gap-4">
@@ -361,6 +361,6 @@ export function EmployeePortal({ token }: { token: string | null }) {
           </>
         )}
       </div>
-    </div>
+    </main>
   );
 }

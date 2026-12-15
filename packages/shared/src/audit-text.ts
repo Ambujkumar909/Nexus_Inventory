@@ -20,6 +20,8 @@ export interface AuditEventDto {
   action: AuditAction;
   entity_type: string;
   entity_id: string;
+  /** A name people recognise for the record: a service tag, request number or person's name. */
+  record_label?: string | null;
   before: Record<string, unknown> | null;
   after: Record<string, unknown> | null;
 }

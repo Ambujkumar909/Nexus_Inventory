@@ -35,7 +35,7 @@ export function ResetPassword({ token }: { token: string }) {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#FDFBF7] px-4 py-10">
+    <main className="min-h-screen flex items-center justify-center bg-[#FDFBF7] px-4 py-10">
       <div className="w-full max-w-[480px] bg-white p-8 sm:p-10 rounded-[32px] border border-[#EAE3D5] shadow-2xl">
         <div className="text-center mb-8">
           <div className="w-16 h-16 bg-[#2C2C2C] rounded-[24px] flex items-center justify-center mx-auto mb-5 text-white shadow-2xl rotate-3">
@@ -79,6 +79,6 @@ export function ResetPassword({ token }: { token: string }) {
           </form>
         )}
       </div>
-    </div>
+    </main>
   );
 }

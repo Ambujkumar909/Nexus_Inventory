@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Page } from '@nexus/shared/browser';
-import type { Query } from '../api/client';
+import { ApiError, type Query } from '../api/client';
 
 interface PagedState<T> {
   data: Page<T> | null;
@@ -31,7 +31,7 @@ export function usePaged<T>(fetcher: (q: Query, signal: AbortSignal) => Promise<
       })
       .catch((e: unknown) => {
         if ((e as Error).name === 'AbortError') return;
-        setError(e instanceof Error ? e.message : 'Could not load this list.');
+        setError(e instanceof ApiError ? e.message : 'Could not load this list. Please try again.');
         setDoneKey(requestKey);
       });
     return () => ctrl.abort();

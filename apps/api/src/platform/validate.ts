@@ -14,6 +14,6 @@ function hasNul(value: unknown, depth = 0): boolean {
 
 /** Parse a request body, query or params with a zod schema; a ZodError becomes a 400. */
 export function parse<S extends z.ZodType>(schema: S, value: unknown, options: { allowNul?: boolean } = {}): z.output<S> {
-  if (!options.allowNul && hasNul(value)) throw badRequest('The input contains a character that cannot be saved (a NUL byte).');
+  if (!options.allowNul && hasNul(value)) throw badRequest('The text contains a character that cannot be saved. Please remove it and try again.');
   return schema.parse(value ?? {});
 }

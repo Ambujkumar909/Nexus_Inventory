@@ -4,6 +4,8 @@ import { ADMIN_PASSWORD, Api, BASE_URL, ROOT_EMAIL, ROOT_PASSWORD, STATE, uid } 
 
 /** Signs the Root admin in through the real form, and creates and approves one Admin account. */
 export default async function globalSetup() {
+  // The demo walkthrough signs in on its own and must not add accounts to the demo data.
+  if (process.env.DEMO_WALKTHROUGH === '1') return;
   mkdirSync('e2e/.auth', { recursive: true });
   const browser = await chromium.launch();
 

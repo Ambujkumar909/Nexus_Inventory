@@ -265,7 +265,7 @@ describe('outbox details', () => {
       },
     };
     expect(await drainOutbox(env.db, blank, 10)).toMatchObject({ retrying: 1 });
-    expect((await row('blank@corp.test')).last_error).toBe('Unknown error');
+    expect((await row('blank@corp.test')).last_error).toBe('The email could not be sent.');
     const odd: Mailer = {
       name: 'odd',
       send: async () => {
@@ -274,7 +274,7 @@ describe('outbox details', () => {
     };
     await env.owner.query(`update email_outbox set next_attempt_at = now() where to_address = 'blank@corp.test'`);
     await drainOutbox(env.db, odd, 10);
-    expect((await row('blank@corp.test')).last_error).toBe('Unknown error');
+    expect((await row('blank@corp.test')).last_error).toBe('The mail server could not be reached.');
     await env.owner.query(`update email_outbox set next_attempt_at = now() where to_address = 'blank@corp.test'`);
     await drainOutbox(env.db, memoryMailer(), 10);
   });
@@ -283,7 +283,7 @@ describe('outbox details', () => {
     await enqueueEmail(env.db, { kind: 'employee.sign_in', to: 'gone@corp.test', subject: 's', body: 'link', sensitive: true, expiresAt: new Date(Date.now() - 1000) });
     const box = memoryMailer();
     expect(await drainOutbox(env.db, box, 10)).toMatchObject({ expired: 1 });
-    expect(await row('gone@corp.test')).toMatchObject({ status: 'FAILED', last_error: 'Expired before it could be sent', body: '' });
+    expect(await row('gone@corp.test')).toMatchObject({ status: 'FAILED', last_error: 'Not sent in time, so it was dropped.', body: '' });
     expect(box.sent.find((m) => m.to === 'gone@corp.test')).toBeUndefined();
   });
 

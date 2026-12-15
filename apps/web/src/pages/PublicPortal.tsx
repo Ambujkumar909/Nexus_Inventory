@@ -84,7 +84,7 @@ export function PublicPortal({ onAdmin }: { onAdmin: () => void }) {
   const fieldError = (k: string) => errors[k] && <p className="mt-2 px-1 text-xs font-bold text-rose-600">{errors[k]}</p>;
 
   return (
-    <div className="min-h-screen bg-[#FDFBF7] p-6 md:p-8 lg:p-20 flex flex-col">
+    <main className="min-h-screen bg-[#FDFBF7] p-6 md:p-8 lg:p-20 flex flex-col">
       <div className="max-w-7xl mx-auto w-full">
         <header className="flex justify-between items-center gap-4 mb-12 md:mb-24">
           <div className="flex items-center gap-4 md:gap-6">
@@ -249,6 +249,6 @@ export function PublicPortal({ onAdmin }: { onAdmin: () => void }) {
           </div>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

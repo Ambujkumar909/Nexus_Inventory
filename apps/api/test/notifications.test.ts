@@ -75,7 +75,7 @@ describe('the outbox', () => {
     const first = await drainOutbox(env.db, box);
     expect(first).toMatchObject({ sent: 0, retrying: 1 });
     let row = (await outbox()).find((e) => e.to_address === 'flaky@corp.test')!;
-    expect(row).toMatchObject({ status: 'QUEUED', attempts: 1, last_error: 'Mail server unavailable (test)' });
+    expect(row).toMatchObject({ status: 'QUEUED', attempts: 1, last_error: 'The email could not be sent.' });
     expect(Date.parse(row.next_attempt_at) - Date.now()).toBeGreaterThan(20_000);
     // Not due yet: nothing happens.
     expect(await drainOutbox(env.db, box)).toMatchObject({ sent: 0, retrying: 0 });

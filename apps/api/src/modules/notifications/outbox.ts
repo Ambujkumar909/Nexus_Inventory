@@ -61,6 +61,26 @@ export interface DrainOptions {
   concurrency?: number;
   /** Keep claiming batches while they come back full, for up to this long. 0: one batch. */
   budgetMs?: number;
+  /** Called with the mail server's own error, for the server log. Staff only ever see a plain summary. */
+  onSendError?: (err: unknown, emailId: string) => void;
+}
+
+/**
+ * What staff see on the Emails screen when a send fails: a plain summary of the
+ * mail server's answer. The server's own error text goes to the log only.
+ */
+export function plainMailError(err: unknown): string {
+  const e = (err ?? {}) as { code?: string; responseCode?: number };
+  const code = e.code ?? '';
+  const status = typeof e.responseCode === 'number' ? e.responseCode : 0;
+  if (code === 'EAUTH') return 'The mail server did not accept the sending account. Check the mail settings.';
+  if (code === 'EENVELOPE' || status === 550 || status === 551 || status === 553) return 'The mail server did not accept this address.';
+  if (status === 552) return 'The mail server refused the email because it is too large.';
+  if (status >= 400 && status < 500) return 'The mail server asked to try again later.';
+  if (['ECONNECTION', 'ETIMEDOUT', 'ESOCKET', 'ECONNREFUSED', 'ENOTFOUND', 'EDNS', 'ECONNRESET', 'ETLS'].includes(code)) {
+    return 'The mail server could not be reached.';
+  }
+  return 'The email could not be sent.';
 }
 
 /**
@@ -76,7 +96,7 @@ export async function drainOutbox(db: Db, mailer: Mailer, batch = 20, leaseMs = 
   // Expired emails (a sign-in link nobody can use any more) are given up on, unsent.
   const expired = await db
     .updateTable('email_outbox')
-    .set({ status: 'FAILED', last_error: 'Expired before it could be sent', lease_until: null, body: sql<string>`CASE WHEN sensitive THEN '' ELSE body END` })
+    .set({ status: 'FAILED', last_error: 'Not sent in time, so it was dropped.', lease_until: null, body: sql<string>`CASE WHEN sensitive THEN '' ELSE body END` })
     .where('status', 'in', ['QUEUED', 'SENDING'])
     .where('expires_at', '<=', sql<string>`now()`)
     .where((eb) => eb.or([eb('status', '=', 'QUEUED'), eb('lease_until', '<=', sql<string>`now()`)]))
@@ -88,7 +108,7 @@ export async function drainOutbox(db: Db, mailer: Mailer, batch = 20, leaseMs = 
     // A few at a time; each worker takes the next email in the order claimed.
     let next = 0;
     const worker = async () => {
-      while (next < claimed.length) await sendOne(db, mailer, claimed[next++]!, leaseMs, result);
+      while (next < claimed.length) await sendOne(db, mailer, claimed[next++]!, leaseMs, result, opts.onSendError);
     };
     await Promise.all(Array.from({ length: Math.min(concurrency, claimed.length) }, worker));
     if (claimed.length < batch || Date.now() - started >= (opts.budgetMs ?? 0)) break;
@@ -141,7 +161,7 @@ async function claimBatch(db: Db, batch: number, leaseMs: number): Promise<Claim
   });
 }
 
-async function sendOne(db: Db, mailer: Mailer, email: Claimed, leaseMs: number, result: DrainResult): Promise<void> {
+async function sendOne(db: Db, mailer: Mailer, email: Claimed, leaseMs: number, result: DrainResult, onSendError?: DrainOptions['onSendError']): Promise<void> {
   // The lease was taken for the whole batch. Renew it just before this send,
   // and skip the email if its lease ran out while earlier ones were sent and
   // another worker has claimed it since (its attempt count moved on).
@@ -170,7 +190,8 @@ async function sendOne(db: Db, mailer: Mailer, email: Claimed, leaseMs: number, 
       .execute();
     result.sent += 1;
   } catch (err) {
-    const message = (err as Error).message?.slice(0, 500) || 'Unknown error';
+    onSendError?.(err, email.id);
+    const message = plainMailError(err);
     const giveUp = email.attempts >= MAX_ATTEMPTS;
     await db
       .updateTable('email_outbox')

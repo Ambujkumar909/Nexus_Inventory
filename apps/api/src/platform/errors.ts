@@ -33,8 +33,84 @@ const CONSTRAINT_MESSAGES: Record<string, string> = {
   offboardings_one_open: 'An offboarding is already open for this person.',
 };
 
+/** Field names as people know them. Anything else is turned from camelCase into words. */
+const FIELD_LABELS: Record<string, string> = {
+  employeeId: 'Employee ID',
+  serialNumber: 'Serial number',
+  serial_number: 'Serial number',
+  serviceId: 'Service ID',
+  service_id: 'Service ID',
+  assetId: 'Unit',
+  assetIds: 'Units',
+  accessoryId: 'Accessory',
+  requestId: 'Request',
+  requestIds: 'Requests',
+  items: 'Items',
+  returnDate: 'Return date',
+  lastDay: 'Last day',
+  purchaseDate: 'Purchase date',
+  purchase_date: 'Purchase date',
+  replacementServiceId: 'Service ID of the device being replaced',
+  newPassword: 'New password',
+  currentPassword: 'Current password',
+  csv: 'File',
+  id: 'ID',
+};
+
+function fieldLabel(path: PropertyKey[]): string {
+  const key = [...path].reverse().find((p) => typeof p === 'string') as string | undefined;
+  if (!key) return 'This value';
+  if (FIELD_LABELS[key]) return FIELD_LABELS[key];
+  const words = key.replace(/_/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** zod's own wording ("Invalid input: expected string, received undefined") is for developers. */
+const BUILT_IN_MESSAGE = /^(Invalid|Too (big|small)|Unrecognized|Expected|Required$)/;
+
+type Issue = ZodError['issues'][number];
+
+/** A short message a person can act on, for one validation problem. */
+export function plainIssue(issue: Issue): string {
+  if (!BUILT_IN_MESSAGE.test(issue.message)) return issue.message;
+  const label = fieldLabel(issue.path);
+  const i = issue as Issue & { origin?: string; minimum?: number | bigint; maximum?: number | bigint; format?: string };
+  switch (issue.code) {
+    case 'invalid_type':
+      return /received (undefined|null)$/.test(issue.message) ? `${label} is required.` : `${label} is not valid.`;
+    case 'too_small':
+      if (i.origin === 'string') return Number(i.minimum) <= 1 ? `${label} is required.` : `${label} must be at least ${i.minimum} characters.`;
+      if (i.origin === 'array' || i.origin === 'set') return `Choose at least ${i.minimum}.`;
+      return `${label} must be at least ${i.minimum}.`;
+    case 'too_big':
+      if (i.origin === 'string') return `${label} is too long (${i.maximum} characters at most).`;
+      if (i.origin === 'array' || i.origin === 'set') return `Choose at most ${i.maximum} at a time.`;
+      return `${label} must be ${i.maximum} or less.`;
+    case 'invalid_format':
+      return i.format === 'email' ? 'Enter a valid email address.' : `${label} is not in the right format.`;
+    case 'invalid_value':
+      return `Choose a valid ${label.toLowerCase()}.`;
+    case 'unrecognized_keys':
+      return 'This form is out of date. Please reload the page and try again.';
+    default:
+      return `${label} is not valid.`;
+  }
+}
+
 export function zodDetails(err: ZodError) {
-  return err.issues.map((i) => ({ path: i.path.join('.'), message: i.message }));
+  return err.issues.map((i) => ({ path: i.path.join('.'), message: plainIssue(i) }));
+}
+
+/** Plain messages for the web server's own refusals (bad JSON, a body too big, and so on). */
+function plainHttpError(status: number): { error: string; message: string } {
+  if (status === 401) return { error: 'UNAUTHORIZED', message: 'Please sign in.' };
+  if (status === 403) return { error: 'FORBIDDEN', message: 'You do not have permission to do that.' };
+  if (status === 404) return { error: 'NOT_FOUND', message: 'Not found.' };
+  if (status === 405) return { error: 'NOT_ALLOWED', message: 'This action is not available.' };
+  if (status === 413) return { error: 'TOO_LARGE', message: 'This is too large to upload. Please split it into smaller parts.' };
+  if (status === 415) return { error: 'UNSUPPORTED', message: 'This kind of upload is not supported.' };
+  if (status === 429) return { error: 'TOO_MANY_REQUESTS', message: 'Too many attempts. Please wait a few minutes and try again.' };
+  return { error: 'BAD_REQUEST', message: 'This request could not be processed. Please reload the page and try again.' };
 }
 
 export function registerErrorHandler(app: FastifyInstance) {
@@ -44,7 +120,7 @@ export function registerErrorHandler(app: FastifyInstance) {
     }
     if (err instanceof ZodError) {
       const details = zodDetails(err);
-      return reply.status(400).send({ error: 'VALIDATION', message: details[0]?.message ?? 'Invalid input.', details });
+      return reply.status(400).send({ error: 'VALIDATION', message: details[0]?.message ?? 'Please check the form and try again.', details });
     }
     const code = pgErrorCode(err);
     if (code === PG.OFFBOARDING_OPEN) {
@@ -59,7 +135,7 @@ export function registerErrorHandler(app: FastifyInstance) {
     }
     if (code === PG.CHECK_VIOLATION || code === PG.FOREIGN_KEY_VIOLATION) {
       request.log.warn({ err }, 'constraint rejected a write');
-      return reply.status(409).send({ error: 'CONFLICT', message: 'The database refused this change because it would break a rule.' });
+      return reply.status(409).send({ error: 'CONFLICT', message: 'This change conflicts with existing records, so it was not saved. Please refresh and check.' });
     }
     if (code === PG.DEADLOCK_DETECTED || code === PG.SERIALIZATION_FAILURE) {
       request.log.warn({ err }, 'transaction lost a race after retries');
@@ -67,7 +143,7 @@ export function registerErrorHandler(app: FastifyInstance) {
     }
     if (code === '22021' || code === '22P05') {
       // Text the database cannot store (a NUL byte or invalid encoding). A last line of defence behind parse().
-      return reply.status(400).send({ error: 'VALIDATION', message: 'The input contains a character that cannot be saved.' });
+      return reply.status(400).send({ error: 'VALIDATION', message: 'The text contains a character that cannot be saved. Please remove it and try again.' });
     }
     if (code === PG.QUERY_CANCELED) {
       request.log.warn({ err }, 'query ran past the statement time limit');
@@ -75,17 +151,18 @@ export function registerErrorHandler(app: FastifyInstance) {
     }
     if (isDatabaseUnavailable(err)) {
       request.log.error({ err }, 'database unavailable');
-      return reply.status(503).header('Retry-After', '5').send({ error: 'UNAVAILABLE', message: 'The database is not reachable right now. Please try again in a moment.' });
+      return reply.status(503).header('Retry-After', '5').send({ error: 'UNAVAILABLE', message: 'The service is temporarily unavailable. Please try again in a moment.' });
     }
     const status = (err as FastifyError).statusCode;
     if (status && status >= 400 && status < 500) {
-      return reply.status(status).send({ error: (err as FastifyError).code ?? 'BAD_REQUEST', message: err.message });
+      request.log.info({ err }, 'request refused');
+      return reply.status(status).send(plainHttpError(status));
     }
     request.log.error({ err }, 'unhandled error');
     return reply.status(500).send({ error: 'INTERNAL', message: 'Something went wrong on the server. Please try again.' });
   });
 
   app.setNotFoundHandler((_request, reply) => {
-    reply.status(404).send({ error: 'NOT_FOUND', message: 'No such endpoint.' });
+    reply.status(404).send({ error: 'NOT_FOUND', message: 'Not found.' });
   });
 }
