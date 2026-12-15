@@ -17,7 +17,7 @@ const app = await buildApp({ config, db, logger: false });
 try {
   await app.ready();
   const s = await seedDemo(app, db, config);
-  console.log(`Demo data added: ${s.units} units, ${s.employees} employees, ${s.requests} requests (${s.loans} on loan).`);
+  console.log(`Demo data added: ${s.units} devices, ${s.employees} employees, ${s.requests} requests (${s.loans} on loan).`);
   console.log(`Loan due back in two days: ${s.dueSoon}. Overdue loan: ${s.overdue}. Offboarding in progress: Arjun Nair (KS-2007).`);
   console.log('');
   console.log(`Staff logins (password for all: ${DEMO_PASSWORD})`);

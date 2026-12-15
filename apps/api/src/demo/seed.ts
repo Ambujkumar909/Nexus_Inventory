@@ -109,7 +109,7 @@ function addDays(iso: string, days: number): string {
 export async function seedDemo(app: FastifyInstance, db: Executor, config: Pick<Config, 'APP_TIME_ZONE' | 'COOKIE_SECURE'>): Promise<DemoSummary> {
   const existing = await db.selectFrom('assets').select((eb) => eb.fn.countAll<string>().as('n')).executeTakeFirstOrThrow();
   if (Number(existing.n) > 0) {
-    throw new DemoSeedError('This database already has units. The demo data is only for an empty stack: start again with scripts/demo.sh --reset.', true);
+    throw new DemoSeedError('This database already has devices. The demo data is only for an empty stack: start again with scripts/demo.sh --reset.', true);
   }
   const today = todayInZone(config.APP_TIME_ZONE);
   const anon = caller(app);
