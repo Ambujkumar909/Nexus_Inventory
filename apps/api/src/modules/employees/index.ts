@@ -7,7 +7,7 @@ import { createEmployeeGuard } from './guard';
 import { registerEmployeeRoutes } from './routes';
 
 export { findByEmployeeId as findEmployeeByEmployeeId, markLeftByEmployeeId, type EmployeeDto } from './directory';
-export { purgeExpiredEmployeeSessions, employeeCookieName } from './sessions';
+export { createEmployeeSession, purgeExpiredEmployeeSessions, employeeCookieName } from './sessions';
 export { SIGN_IN_LINK_MINUTES } from './sign-in';
 
 export function employeesModule(app: FastifyInstance, deps: ModuleDeps, guards: Guards): { requireEmployee: preHandlerAsyncHookHandler } {

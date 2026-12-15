@@ -1,5 +1,6 @@
-# Only for the browser tests: a local mail catcher, so tests can open the emails the
-# app sends (sign-in links, password resets) without any real mail server.
+# For the browser tests and local demos (scripts/demo.sh): a local mail catcher, so
+# the emails the app sends (sign-in links, password resets) can be opened without
+# any real mail server.
 #   docker compose -f docker-compose.yml -f docker-compose.e2e.yml up -d --build --wait
 # Mailpit keeps every message in memory and sends nothing out.
 services:

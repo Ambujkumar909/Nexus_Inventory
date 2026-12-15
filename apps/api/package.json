@@ -12,6 +12,7 @@
     "reset-password": "tsx src/cli/reset-password.ts",
     "import-supabase": "tsx src/cli/import-supabase.ts",
     "audit-verify": "tsx src/cli/audit-verify.ts",
+    "seed-demo": "tsx src/cli/seed-demo.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
