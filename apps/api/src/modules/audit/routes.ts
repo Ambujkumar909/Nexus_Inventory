@@ -7,5 +7,5 @@ import { listAuditEvents } from './repository';
 
 export function registerAuditRoutes(app: FastifyInstance, { db }: ModuleDeps, guards: Guards) {
   // The full log, with IP addresses, is for Root only.
-  app.get('/api/audit', { preHandler: guards.requireRoot }, async (request) => listAuditEvents(db, parse(auditListQuerySchema, request.query)));
+  app.get('/api/audit', { preHandler: guards.requireRoot }, async (request) => listAuditEvents(db, parse(auditListQuerySchema, request.query), request.actor?.role));
 }

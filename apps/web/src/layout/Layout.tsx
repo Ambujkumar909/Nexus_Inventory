@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { UserRole, type UserDto } from '@nexus/shared/browser';
+import { hasRootPowers, UserRole, type UserDto } from '@nexus/shared/browser';
 import { Icons } from '../ui/icons';
 import { useTheme } from './useTheme';
 
@@ -15,7 +15,7 @@ interface LayoutProps {
 }
 
 const Layout = ({ user, onLogout, onChangePassword, children, activeTab, setActiveTab }: LayoutProps) => {
-  const isRoot = user.role === UserRole.ROOT;
+  const isRoot = hasRootPowers(user.role);
   const isAdmin = user.role === UserRole.ADMIN || isRoot;
   const [isDark, setIsDark] = useTheme();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);

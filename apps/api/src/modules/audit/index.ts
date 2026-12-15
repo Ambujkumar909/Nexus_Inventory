@@ -13,3 +13,4 @@ export function auditModule(app: FastifyInstance, deps: ModuleDeps, guards: Guar
 }
 
 export { chainHead, sealAuditEvents, verifyAuditChain, type ChainHead, type ChainProblem } from './chain';
+export { touchesSuperAdmin } from './repository';

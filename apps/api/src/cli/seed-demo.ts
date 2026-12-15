@@ -21,7 +21,7 @@ try {
   console.log(`Loan due back in two days: ${s.dueSoon}. Overdue loan: ${s.overdue}. Offboarding in progress: Arjun Nair (KS-2007).`);
   console.log('');
   console.log(`Staff logins (password for all: ${DEMO_PASSWORD})`);
-  for (const u of [DEMO_LOGINS.root, ...DEMO_LOGINS.admins, DEMO_LOGINS.pending]) console.log(`  ${u.role.padEnd(28)} ${u.email}`);
+  for (const u of [DEMO_LOGINS.superAdmin, DEMO_LOGINS.root, ...DEMO_LOGINS.admins, DEMO_LOGINS.pending]) console.log(`  ${u.role.padEnd(28)} ${u.email}`);
   console.log('Employees sign in with an emailed link, for example aarav.sharma@kestrel.test.');
 } catch (err) {
   console.error(err instanceof DemoSeedError ? err.message : err);

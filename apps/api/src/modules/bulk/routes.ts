@@ -67,7 +67,7 @@ const unique = <T>(items: T[], key: (t: T) => string) => {
 export function registerBulkRoutes(app: FastifyInstance, { db, config }: ModuleDeps, guards: Guards) {
   // Never more than half the database connections, so one bulk action can't starve everyone else.
   const width = Math.max(1, Math.min(config.BULK_CONCURRENCY, Math.floor(config.DB_POOL_MAX / 2)));
-  app.post('/api/bulk/approve', { preHandler: guards.requireRoot }, async (request) => {
+  app.post('/api/bulk/approve', { preHandler: guards.requireUser }, async (request) => {
     const { requestIds } = parse(bulkApproveSchema, request.body);
     return eachItem(unique(requestIds, (x) => x), (id) => id, (id) => requests.approveRequest(db, config, actorOf(request), id), width);
   });

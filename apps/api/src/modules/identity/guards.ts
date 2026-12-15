@@ -1,5 +1,5 @@
 import type { FastifyReply, FastifyRequest, preHandlerAsyncHookHandler } from 'fastify';
-import { UserRole } from '@nexus/shared';
+import { hasRootPowers } from '@nexus/shared';
 import type { Config } from '../../config';
 import type { Db } from '../../db/database';
 import { setActor } from '../../platform/context';
@@ -37,7 +37,7 @@ export function createGuards(db: Db, config: Config): Guards {
     },
     requireRoot: async (request, reply) => {
       await authenticate(request, reply);
-      if (request.actor?.role !== UserRole.ROOT) throw forbidden('Only a Root admin can do that.');
+      if (!hasRootPowers(request.actor?.role)) throw forbidden('Only a Root admin can do that.');
     },
   };
 }

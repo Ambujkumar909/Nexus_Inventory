@@ -1,4 +1,5 @@
-import { UserRole, type SignUpInput, type UserDto } from '@nexus/shared';
+import { hasRootPowers, UserRole, type SignUpInput, type UserDto } from '@nexus/shared';
+import { sql } from 'kysely';
 import type { Config } from '../../config';
 import type { Executor } from '../../db/database';
 import type { Actor } from '../../platform/actor';
@@ -9,8 +10,11 @@ import { createSession, deleteUserSessions } from './sessions';
 
 const USER_COLUMNS = ['id', 'email', 'name', 'employee_id', 'mobile_number', 'role', 'is_approved', 'created_at'] as const;
 
-export async function listUsers(db: Executor): Promise<UserDto[]> {
-  return db.selectFrom('users').select(USER_COLUMNS).orderBy('created_at', 'desc').execute();
+/** The Super Admin is listed only for the Super Admin. */
+export async function listUsers(db: Executor, viewerRole?: UserRole): Promise<UserDto[]> {
+  let q = db.selectFrom('users').select(USER_COLUMNS);
+  if (viewerRole !== UserRole.SUPER_ADMIN) q = q.where('role', '<>', UserRole.SUPER_ADMIN);
+  return q.orderBy('created_at', 'desc').execute();
 }
 
 export async function getUser(db: Executor, id: string): Promise<UserDto | undefined> {
@@ -120,9 +124,10 @@ async function loadTarget(db: Executor, actor: Actor, id: string) {
     .forUpdate()
     .execute();
   const me = rows.find((r) => r.id === actor.id);
-  if (!me || me.role !== UserRole.ROOT || !me.is_approved) throw forbidden('Only a Root admin can do that.');
+  if (!me || !hasRootPowers(me.role) || !me.is_approved) throw forbidden('Only a Root admin can do that.');
   const target = rows.find((r) => r.id === id);
-  if (!target) throw notFound('That user no longer exists.');
+  // The Super Admin is not shown to anyone else, so to them it does not exist.
+  if (!target || target.role === UserRole.SUPER_ADMIN) throw notFound('That user no longer exists.');
   return target;
 }
 
@@ -165,7 +170,8 @@ export async function upsertRoot(
   input: { email: string; name: string; employeeId: string; mobileNumber?: string | null; password: string },
 ): Promise<'created' | 'promoted'> {
   const password_hash = await hashPassword(input.password);
-  const existing = await db.selectFrom('users').select('id').where('email', '=', input.email.toLowerCase()).executeTakeFirst();
+  const existing = await db.selectFrom('users').select(['id', 'role']).where('email', '=', input.email.toLowerCase()).executeTakeFirst();
+  if (existing?.role === UserRole.SUPER_ADMIN) throw conflict('That email belongs to the Super Admin.');
   if (existing) {
     await db
       .updateTable('users')
@@ -204,4 +210,42 @@ export async function setPassword(db: Executor, email: string, password: string)
 export async function countRoots(db: Executor): Promise<number> {
   const r = await db.selectFrom('users').select((eb) => eb.fn.countAll<string>().as('n')).where('role', '=', UserRole.ROOT).executeTakeFirstOrThrow();
   return Number(r.n);
+}
+
+export type SuperAdminInput = { email: string; name: string; employeeId: string; mobileNumber?: string | null; password: string };
+
+/**
+ * Used by the seed-super-admin command only. There is one Super Admin: running
+ * it again with the same email sets a new password; another email is refused.
+ * An existing account with that email becomes the Super Admin.
+ */
+export async function upsertSuperAdmin(db: Executor, input: SuperAdminInput): Promise<'created' | 'promoted' | 'updated'> {
+  const email = input.email.toLowerCase();
+  const password_hash = await hashPassword(input.password);
+  return db.transaction().execute(async (trx) => {
+    await sql`SELECT set_config('nexus.super_admin_setup', 'on', true)`.execute(trx);
+    const current = await trx.selectFrom('users').select(['id', 'email']).where('role', '=', UserRole.SUPER_ADMIN).forUpdate().executeTakeFirst();
+    if (current && current.email !== email) throw conflict('A Super Admin already exists. There can be only one.');
+    if (current) {
+      await trx.updateTable('users').set({ password_hash, name: input.name }).where('id', '=', current.id).execute();
+      await deleteUserSessions(trx, current.id);
+      return 'updated';
+    }
+    const existing = await trx.selectFrom('users').select('id').where('email', '=', email).executeTakeFirst();
+    if (existing) {
+      await trx.updateTable('users').set({ role: UserRole.SUPER_ADMIN, is_approved: true, password_hash }).where('id', '=', existing.id).execute();
+      await deleteUserSessions(trx, existing.id);
+      return 'promoted';
+    }
+    await trx
+      .insertInto('users')
+      .values({ email, name: input.name, employee_id: input.employeeId, mobile_number: input.mobileNumber ?? null, role: UserRole.SUPER_ADMIN, is_approved: true, password_hash })
+      .execute();
+    return 'created';
+  });
+}
+
+export async function superAdminEmail(db: Executor): Promise<string | null> {
+  const row = await db.selectFrom('users').select('email').where('role', '=', UserRole.SUPER_ADMIN).executeTakeFirst();
+  return row?.email ?? null;
 }

@@ -77,7 +77,7 @@ export default function Users() {
     act(u, async () => {
       const ok = await confirm({
         title: 'Change role',
-        message: role === UserRole.ROOT ? `Make ${u.name} a Root admin? Root admins manage users, approve requests, scrap and import units.` : `Make ${u.name} a regular Admin?`,
+        message: role === UserRole.ROOT ? `Make ${u.name} a Root admin? Root admins manage users, scrap and import units, and review edits.` : `Make ${u.name} a regular Admin?`,
         confirmLabel: 'Change role',
         danger: role === UserRole.ROOT,
       });
@@ -141,6 +141,7 @@ export default function Users() {
                       >
                         <option value={UserRole.ADMIN}>Admin</option>
                         <option value={UserRole.ROOT}>Root</option>
+                        {u.role === UserRole.SUPER_ADMIN && <option value={UserRole.SUPER_ADMIN}>Super Admin</option>}
                       </select>
                     </td>
                     <td data-label="Access" className="px-6 py-4">
@@ -150,7 +151,7 @@ export default function Users() {
                     </td>
                     <td data-label="Control" className="px-6 py-4 text-left md:text-right">
                       {self ? (
-                        <span className="text-[10px] font-bold text-slate-300">Another Root admin manages your account</span>
+                        <span className="text-[10px] font-bold text-slate-300">{u.role === UserRole.SUPER_ADMIN ? 'Your account' : 'Another Root admin manages your account'}</span>
                       ) : (
                         <div className="flex md:justify-end gap-2 flex-wrap">
                           {u.is_approved ? (

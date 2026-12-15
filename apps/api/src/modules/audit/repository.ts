@@ -1,5 +1,5 @@
 import { sql } from 'kysely';
-import type { AuditEventDto, AuditListQuery, Page } from '@nexus/shared';
+import { UserRole, type AuditEventDto, type AuditListQuery, type Page } from '@nexus/shared';
 import type { Executor } from '../../db/database';
 import { cappedCount } from '../../platform/paging';
 import { dayAfter, likeContains } from '../../platform/search';
@@ -31,9 +31,18 @@ const recordLabel = sql<string | null>`CASE
     audit_events.after ->> 'employee_name')
 END`;
 
+/**
+ * True for events that show the Super Admin: its own actions and changes to its
+ * account. They are kept, and shown only to the Super Admin.
+ */
+export const touchesSuperAdmin = (actorId: string, entityType: string, entityId: string) => sql<boolean>`EXISTS (
+  SELECT 1 FROM users sa WHERE sa.role = 'SUPER_ADMIN'
+    AND (sa.id::text = ${sql.ref(actorId)} OR (${sql.ref(entityType)} = 'users' AND ${sql.ref(entityId)} = sa.id::text)))`;
+
 /** Newest first. Date filters use the browser's time zone, like every other list. */
-export async function listAuditEvents(db: Executor, q: AuditListQuery): Promise<Page<AuditEventDto>> {
+export async function listAuditEvents(db: Executor, q: AuditListQuery, viewerRole?: UserRole): Promise<Page<AuditEventDto>> {
   let query = db.selectFrom('audit_events');
+  if (viewerRole !== UserRole.SUPER_ADMIN) query = query.where(sql<boolean>`NOT ${touchesSuperAdmin('audit_events.actor_id', 'audit_events.entity_type', 'audit_events.entity_id')}`);
   if (q.entity) query = query.where('entity_type', '=', q.entity);
   if (q.entityId) query = query.where('entity_id', '=', q.entityId);
   if (q.action) query = query.where('action', '=', q.action);
