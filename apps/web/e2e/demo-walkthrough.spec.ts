@@ -129,7 +129,7 @@ test('Employee: signs in with the emailed link and sends a request', async ({ pa
   const problems = watch(page);
   await page.goto('/');
   await page.getByRole('button', { name: UI.employeeEntry }).first().click();
-  await page.getByLabel(UI.employeeEmail).fill(EMPLOYEE.email);
+  await page.getByTestId('ask-for-link').getByLabel(UI.employeeEmail).fill(EMPLOYEE.email);
   await page.getByRole('button', { name: UI.sendLink }).click();
   const mail = await waitForEmail(EMPLOYEE.email, 'sign-in link');
   expect(LEAK.test(mail.text.replace(/https?:\/\/\S+/g, '')), mail.text).toBe(false);

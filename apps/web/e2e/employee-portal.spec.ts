@@ -12,7 +12,7 @@ test.describe('Employee sign-in with an emailed link', () => {
 
     await page.goto('/');
     await page.getByRole('button', { name: 'My requests' }).click();
-    await page.getByLabel('Work email').fill(person.email.toUpperCase());
+    await page.getByTestId('ask-for-link').getByLabel('Work email').fill(person.email.toUpperCase());
     await page.getByRole('button', { name: 'Email me a sign-in link' }).click();
     // The same answer whether or not the email is known, so the form can't be used to find people.
     await expect(page.getByRole('status').filter({ hasText: 'If that email is in the employee directory' })).toBeVisible();
@@ -70,7 +70,7 @@ test.describe('Employee sign-in with an emailed link', () => {
     const person = await addEmployee(root);
     await root.ok('post', `/api/employees/${person.id}/status`, { status: 'LEFT' });
     await page.goto('/#/employee');
-    await page.getByLabel('Work email').fill(person.email);
+    await page.getByTestId('ask-for-link').getByLabel('Work email').fill(person.email);
     await page.getByRole('button', { name: 'Email me a sign-in link' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'If that email is in the employee directory' })).toBeVisible();
     await expect(waitForEmail(person.email, 'sign-in link')).rejects.toThrow(/No email/);

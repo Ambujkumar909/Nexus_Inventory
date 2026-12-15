@@ -7,7 +7,7 @@ test.describe('public portal', () => {
     await page.goto('/');
     await page.getByRole('form', { name: 'Request a device' }).getByLabel('Employee ID').fill(emp);
     await page.getByLabel('Name', { exact: true }).fill('Riya Sen');
-    await page.getByLabel('Work email').fill(`${emp.toLowerCase()}@example.test`);
+    await page.getByRole('form', { name: 'Request a device' }).getByLabel('Work email').fill(`${emp.toLowerCase()}@example.test`);
     await page.getByLabel('Device type').selectOption('Monitor');
     await page.getByRole('radio', { name: 'Permanent' }).click();
     await page.getByLabel('Reason').fill('Second screen for design work');
@@ -42,7 +42,7 @@ test.describe('public portal', () => {
     await page.goto('/');
     await page.getByRole('form', { name: 'Request a device' }).getByLabel('Employee ID').fill(emp);
     await page.getByLabel('Name', { exact: true }).fill('Riya Sen');
-    await page.getByLabel('Work email').fill(`${emp.toLowerCase()}@example.test`);
+    await page.getByRole('form', { name: 'Request a device' }).getByLabel('Work email').fill(`${emp.toLowerCase()}@example.test`);
     await page.getByRole('radio', { name: 'Temporary' }).click();
     await page.getByLabel('Reason').fill('Short project');
     await page.getByRole('button', { name: 'Send request' }).click();
