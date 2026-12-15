@@ -74,20 +74,45 @@ describe('who can do what', () => {
     const pending = await newRequest({ category: 'Mouse' });
     const free = await unitByTag('TAG-0027');
     const checks: [string, string, unknown][] = [
-      ['POST', `/api/requests/${pending}/approve`, {}],
-      ['POST', `/api/requests/${pending}/reject`, { reason: 'No' }],
       ['POST', `/api/assets/${free.id}/scrap`, {}],
       ['POST', '/api/assets', { brand: 'X', model: 'Y', category: 'Laptop', serialNumber: 'S-1', serviceId: 'T-1', purchaseDate: '2024-01-01' }],
       ['GET', '/api/users', undefined],
       ['GET', '/api/audit', undefined],
       ['POST', '/api/employees', { employeeId: 'X1', name: 'X Y', email: 'x@kestrel.test' }],
       ['POST', '/api/offboardings', { employeeId: 'KS-2001' }],
-      ['POST', '/api/bulk/approve', { requestIds: [pending] }],
       ['POST', '/api/bulk/scrap', { assetIds: [free.id] }],
     ];
     for (const [m, url, body] of checks) expect((await admin(m as 'GET', url, body)).statusCode, `${m} ${url}`).toBe(403);
     expect((await request(pending)).status).toBe('PENDING');
     expect((await unitByTag('TAG-0027')).status).toBe('AVAILABLE');
+  });
+
+  step('an admin approves and rejects requests, alone and in bulk', async () => {
+    const one = await newRequest({ category: 'Mouse' });
+    expect((await admin('POST', `/api/requests/${one}/approve`, {})).statusCode).toBe(200);
+    expect((await request(one)).status).toBe('APPROVED');
+    const two = await newRequest({ category: 'Keyboard' });
+    expect((await admin('POST', `/api/requests/${two}/reject`, { reason: 'Not needed' })).statusCode).toBe(200);
+    expect((await request(two)).status).toBe('REJECTED');
+    const three = await newRequest({ category: 'Headset' });
+    const four = await newRequest({ category: 'Monitor' });
+    const bulk = await admin('POST', '/api/bulk/approve', { requestIds: [three, four] });
+    expect(bulk.json()).toMatchObject({ done: 2 });
+  });
+
+  step('the Super Admin signs in with every power and stays out of what Root sees', async () => {
+    const res = await signIn(DEMO_LOGINS.superAdmin.email);
+    expect(res.statusCode).toBe(200);
+    const owner = client(env.app, sessionCookie(res));
+    const id = (await owner('GET', '/api/auth/me')).json().user.id as string;
+    expect((await owner('GET', '/api/users')).json().users.some((u: { id: string }) => u.id === id)).toBe(true);
+    const pendingId = await newRequest({ category: 'Mouse' });
+    expect((await owner('POST', `/api/requests/${pendingId}/approve`, {})).statusCode).toBe(200);
+    const users = (await root('GET', '/api/users')).json().users as { id: string; role: string }[];
+    expect(users.some((u) => u.id === id || u.role === 'SUPER_ADMIN')).toBe(false);
+    const audit = (await root('GET', '/api/audit?pageSize=200')).json().items as { actor_id: string | null; entity_id: string }[];
+    expect(audit.some((e) => e.actor_id === id || e.entity_id === id)).toBe(false);
+    expect((await root('PATCH', `/api/users/${id}/approval`, { approved: false })).statusCode).toBe(404);
   });
 
   step('a sign-up waiting for approval cannot sign in, and can once approved', async () => {

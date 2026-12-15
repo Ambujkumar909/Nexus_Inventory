@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { UserRole, type UserDto } from '@nexus/shared/browser';
+import { hasRootPowers, type UserDto } from '@nexus/shared/browser';
 import { ApiError, onUnauthorized } from '../api/client';
 import { auth } from '../api/endpoints';
 
@@ -79,7 +79,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       user,
       checking,
       bootError,
-      isRoot: user?.role === UserRole.ROOT,
+      isRoot: hasRootPowers(user?.role),
       signIn,
       signOut,
       retry: () => setAttempt((n) => n + 1),

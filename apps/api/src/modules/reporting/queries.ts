@@ -1,4 +1,5 @@
 import { sql, type SelectQueryBuilder } from 'kysely';
+import { touchesSuperAdmin } from '../audit';
 import {
   AssetStatus,
   MAX_EXPORT_ROWS,
@@ -389,15 +390,18 @@ const TIMELINE_LIMIT = 500;
  * unit's own changes, every request it was handed out on (from submission to
  * return), and every proposed edit. Capped at 500 events.
  */
-export async function assetTimeline(db: Executor, assetId: string): Promise<AuditEventDto[] | undefined> {
+export async function assetTimeline(db: Executor, assetId: string, viewerRole?: string): Promise<AuditEventDto[] | undefined> {
   const exists = await db.selectFrom('assets').select('id').where('id', '=', assetId).executeTakeFirst();
   if (!exists) return undefined;
   // Three separate lookups on (entity_type, entity_id), merged here. One query
   // with OR made Postgres walk the whole log newest first, which timed out on a
   // large log (about a second idle, 30 s under load, for 1.4 million events).
   const newest = (q: ReturnType<typeof events>) => q.orderBy('e.id', 'desc').limit(TIMELINE_LIMIT).execute();
-  const events = () =>
-    db.selectFrom('audit_events as e').select(['e.id', 'e.at', 'e.actor_type', 'e.actor_id', 'e.actor_name', 'e.action', 'e.entity_type', 'e.entity_id', 'e.before', 'e.after']);
+  const hide = viewerRole !== 'SUPER_ADMIN';
+  const events = () => {
+    const q = db.selectFrom('audit_events as e').select(['e.id', 'e.at', 'e.actor_type', 'e.actor_id', 'e.actor_name', 'e.action', 'e.entity_type', 'e.entity_id', 'e.before', 'e.after']);
+    return hide ? q.where(sql<boolean>`NOT ${touchesSuperAdmin('e.actor_id', 'e.entity_type', 'e.entity_id')}`) : q;
+  };
   const groups = await Promise.all([
     newest(events().where('e.entity_type', '=', 'assets').where('e.entity_id', '=', assetId)),
     newest(

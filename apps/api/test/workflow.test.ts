@@ -106,10 +106,13 @@ describe('H2 and H8: the public request form', () => {
 });
 
 describe('H1 and M1: assigning and returning', () => {
-  it('only Root approves; an Admin can assign and take the return', async () => {
+  it('an Admin can approve, reject, assign and take the return', async () => {
     const r = await submitRequest(env);
-    expect((await admin('POST', `/api/requests/${r.id}/approve`)).statusCode).toBe(403);
-    expect((await root('POST', `/api/requests/${r.id}/approve`)).statusCode).toBe(200);
+    expect((await admin('POST', `/api/requests/${r.id}/approve`)).statusCode).toBe(200);
+    expect(await requestById(r.id)).toMatchObject({ status: 'APPROVED', approved_by_name: 'Adam Admin' });
+    const other = await submitRequest(env);
+    expect((await admin('POST', `/api/requests/${other.id}/reject`, { reason: 'Not needed' })).statusCode).toBe(200);
+    expect(await requestById(other.id)).toMatchObject({ status: 'REJECTED', rejected_by_name: 'Adam Admin' });
     const unit = await addAsset(root);
     expect((await admin('POST', `/api/requests/${r.id}/assign`, { assetId: unit.id })).statusCode).toBe(200);
     expect(await requestById(r.id)).toMatchObject({ status: 'ASSIGNED', assigned_asset_id: unit.id, assigned_by_name: 'Adam Admin' });

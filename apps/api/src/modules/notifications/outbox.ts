@@ -224,9 +224,11 @@ export interface OutboxRow {
   next_attempt_at: string;
 }
 
-export async function listOutbox(db: Executor, opts: { status?: EmailStatus; page: number; pageSize: number }) {
+export async function listOutbox(db: Executor, opts: { status?: EmailStatus; page: number; pageSize: number; hideTo?: string | null }) {
   let q = db.selectFrom('email_outbox');
   if (opts.status) q = q.where('status', '=', opts.status);
+  // Email to the Super Admin is listed only for the Super Admin.
+  if (opts.hideTo) q = q.where(sql`lower(to_address)`, '<>', opts.hideTo.toLowerCase());
   const [rows, count] = await Promise.all([
     q
       .select(['id', 'kind', 'to_address', 'subject', 'status', 'attempts', 'last_error', 'created_at', 'sent_at', 'next_attempt_at'])

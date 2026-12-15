@@ -46,12 +46,12 @@ export function registerRequestRoutes(app: FastifyInstance, { db, config }: Modu
 
   // ---- Signed-in
 
-  app.post('/api/requests/:id/approve', { preHandler: guards.requireRoot }, async (request) => {
+  app.post('/api/requests/:id/approve', { preHandler: guards.requireUser }, async (request) => {
     const { id } = parse(idParams, request.params);
     return { request: await approveRequest(db, config, actorOf(request), id) };
   });
 
-  app.post('/api/requests/:id/reject', { preHandler: guards.requireRoot }, async (request) => {
+  app.post('/api/requests/:id/reject', { preHandler: guards.requireUser }, async (request) => {
     const { id } = parse(idParams, request.params);
     const { reason } = parse(z.object({ reason: z.string().trim().max(500).optional() }), request.body);
     const updated = await db.transaction().execute(async (trx) => {

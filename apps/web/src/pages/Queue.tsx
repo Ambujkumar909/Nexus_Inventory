@@ -4,7 +4,6 @@ import { bulk, requests } from '../api/endpoints';
 import { BulkBar, SelectBox } from '../ui/bulk';
 import { useBulkRunner, useSelection } from '../state/useSelection';
 import { useConfirm } from '../ui/Confirm';
-import { useSession } from '../state/session';
 import { useLiveVersion } from '../state/live';
 import { useDebounced, useFilters, usePaged } from '../state/usePaged';
 import { AssetLabel, EmptyRow, FilterBar, FilterSelect, ListError, LoadingBar, PageHeader, Pagination, SearchBox, StatusBadge } from '../ui/bits';
@@ -17,7 +16,6 @@ const PAGE_SIZE = 50;
 const iconBtn = 'p-1.5 rounded-lg transition-all disabled:opacity-40';
 
 export default function Queue({ onAssign }: { onAssign: (r: RequestRow) => void }) {
-  const { isRoot } = useSession();
   const version = useLiveVersion('asset_requests', 'assets');
   const { filters, set, page, setPage } = useFilters({ q: '', category: 'ALL', status: 'ALL', type: 'ALL', includeRejected: false as boolean });
   const q = useDebounced(filters.q);
@@ -32,7 +30,7 @@ export default function Queue({ onAssign }: { onAssign: (r: RequestRow) => void 
   const confirm = useConfirm();
   const runBulk = useBulkRunner();
   // Root can approve many pending requests at once.
-  const pendingIds = useMemo(() => (isRoot ? (data?.items ?? []).filter((r) => r.status === RequestStatus.PENDING).map((r) => r.id) : []), [data, isRoot]);
+  const pendingIds = useMemo(() => (data?.items ?? []).filter((r) => r.status === RequestStatus.PENDING).map((r) => r.id), [data]);
   const sel = useSelection(pendingIds);
   const approveSelected = async () => {
     const ok = await confirm({ title: 'Approve requests', message: `Approve ${sel.ids.length} pending request${sel.ids.length === 1 ? '' : 's'}?`, confirmLabel: 'Approve all' });
@@ -84,11 +82,9 @@ export default function Queue({ onAssign }: { onAssign: (r: RequestRow) => void 
         <table className="w-full text-left mobile-stack-table">
           <thead className={theadClass}>
             <tr>
-              {isRoot && (
-                <th className="pl-4 py-3 w-8">
-                  <SelectBox label="Select all pending on this page" checked={sel.allOn} disabled={pendingIds.length === 0} onChange={sel.toggleAll} />
-                </th>
-              )}
+              <th className="pl-4 py-3 w-8">
+                <SelectBox label="Select all pending on this page" checked={sel.allOn} disabled={pendingIds.length === 0} onChange={sel.toggleAll} />
+              </th>
               <th className="px-4 py-3">Employee</th>
               <th className="px-4 py-3">Type</th>
               <th className="px-4 py-3">Device</th>
@@ -98,15 +94,13 @@ export default function Queue({ onAssign }: { onAssign: (r: RequestRow) => void 
           </thead>
           <tbody className="divide-y divide-[#EAE3D5]">
             {data && data.items.length === 0 ? (
-              <EmptyRow colSpan={isRoot ? 6 : 5} text="Queue Clear or No Matches" />
+              <EmptyRow colSpan={6} text="Queue Clear or No Matches" />
             ) : (
               data?.items.map((r) => (
                 <tr key={r.id} className="hover:bg-slate-50 transition-colors" data-testid="queue-row">
-                  {isRoot && (
-                    <td data-label="Select" className="pl-4 py-3">
-                      {r.status === RequestStatus.PENDING && <SelectBox label={`Select ${r.id}`} checked={sel.picked.has(r.id)} onChange={() => sel.toggle(r.id)} />}
-                    </td>
-                  )}
+                  <td data-label="Select" className="pl-4 py-3">
+                    {r.status === RequestStatus.PENDING && <SelectBox label={`Select ${r.id}`} checked={sel.picked.has(r.id)} onChange={() => sel.toggle(r.id)} />}
+                  </td>
                   <td data-label="Employee" className="px-4 py-3">
                     <p className="font-bold text-xs text-slate-900">
                       {r.employee_name}
@@ -148,7 +142,7 @@ export default function Queue({ onAssign }: { onAssign: (r: RequestRow) => void 
                       <button type="button" onClick={() => setViewing(r)} className={`${iconBtn} text-slate-400 hover:text-indigo-600 hover:bg-indigo-50`} aria-label={`Details of ${r.id}`} title="Details">
                         <Icons.Clipboard className="w-4 h-4" />
                       </button>
-                      {isRoot && r.status === RequestStatus.PENDING && (
+                      {r.status === RequestStatus.PENDING && (
                         <>
                           <button type="button" disabled={busy === r.id} onClick={() => void act(r.id, () => actions.approve(r))} className={`${iconBtn} text-emerald-600 hover:bg-emerald-50`} aria-label={`Approve ${r.id}`} title="Approve">
                             <Icons.Check className="w-4 h-4" />

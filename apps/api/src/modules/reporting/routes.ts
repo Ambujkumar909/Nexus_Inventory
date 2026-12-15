@@ -28,7 +28,7 @@ export function registerReportingRoutes(app: FastifyInstance, { db }: ModuleDeps
 
   app.get('/api/reports/assets/:id/timeline', auth, async (request) => {
     const { id } = parse(z.object({ id: z.string().uuid() }), request.params);
-    const events = await q.assetTimeline(db, id);
+    const events = await q.assetTimeline(db, id, request.actor?.role);
     if (!events) throw notFound('That unit no longer exists.');
     return { events };
   });

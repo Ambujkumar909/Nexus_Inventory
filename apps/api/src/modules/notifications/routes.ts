@@ -1,10 +1,10 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { listQueryParts } from '@nexus/shared';
+import { listQueryParts, UserRole } from '@nexus/shared';
 import type { ModuleDeps } from '../../platform/deps';
 import { badRequest, conflict, notFound } from '../../platform/errors';
 import { parse } from '../../platform/validate';
-import type { Guards } from '../identity';
+import { superAdminEmail, type Guards } from '../identity';
 import { listOutbox, retryEmail } from './outbox';
 
 const listQuery = z.object({
@@ -17,7 +17,8 @@ const listQuery = z.object({
 export function registerNotificationRoutes(app: FastifyInstance, { db }: ModuleDeps, guards: Guards) {
   app.get('/api/emails', { preHandler: guards.requireRoot }, async (request) => {
     const q = parse(listQuery, request.query);
-    const { rows, total } = await listOutbox(db, q);
+    const hideTo = request.actor?.role === UserRole.SUPER_ADMIN ? null : await superAdminEmail(db);
+    const { rows, total } = await listOutbox(db, { ...q, hideTo });
     return { items: rows, total, page: q.page, pageSize: q.pageSize, capped: false };
   });
 

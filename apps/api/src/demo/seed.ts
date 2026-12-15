@@ -10,7 +10,7 @@ import { sql } from 'kysely';
 import type { Config } from '../config';
 import type { Executor } from '../db/database';
 import { createEmployeeSession, employeeCookieName } from '../modules/employees';
-import { upsertRoot } from '../modules/identity';
+import { upsertRoot, upsertSuperAdmin } from '../modules/identity';
 
 export const DEMO_DOMAIN = 'kestrel.test';
 /** One password for every demo staff login. Local demo only. */
@@ -24,6 +24,8 @@ export const DEMO_LOGINS = {
   ],
   /** Signs up but is left waiting for a Root to approve them. */
   pending: { email: `vikram.rao@${DEMO_DOMAIN}`, name: 'Vikram Rao', employeeId: 'KS-1004', role: 'Admin (waiting for approval)' },
+  /** The platform owner. Made by the setup command, hidden from everyone else. */
+  superAdmin: { email: `owner@${DEMO_DOMAIN}`, name: 'Platform Owner', employeeId: 'KS-1000', role: 'Super Admin' },
 } as const;
 
 const PEOPLE: [string, string, string][] = [
@@ -113,6 +115,7 @@ export async function seedDemo(app: FastifyInstance, db: Executor, config: Pick<
   const anon = caller(app);
 
   // People who run the app.
+  await upsertSuperAdmin(db, { ...DEMO_LOGINS.superAdmin, password: DEMO_PASSWORD });
   await upsertRoot(db, { ...DEMO_LOGINS.root, password: DEMO_PASSWORD });
   const root = await signIn(app, DEMO_LOGINS.root.email);
   for (const a of [...DEMO_LOGINS.admins, DEMO_LOGINS.pending]) {
@@ -183,11 +186,11 @@ export async function seedDemo(app: FastifyInstance, db: Executor, config: Pick<
     reqCount++;
     return res.id;
   };
-  const approve = (rid: string) => ok(root('POST', `/api/requests/${rid}/approve`, {}), `Approving ${rid}`);
+  const approve = (rid: string, by: Call = root) => ok(by('POST', `/api/requests/${rid}/approve`, {}), `Approving ${rid}`);
   const assign = (rid: string, key: string, by: Call) => ok(by('POST', `/api/requests/${rid}/assign`, { assetId: ids[key] }), `Assigning ${key} to ${rid}`);
   const loan = async (who: string, category: string, key: string, reason: string, by: Call, extra: Record<string, unknown> = {}) => {
     const rid = await ask(who, category, reason, extra);
-    await approve(rid);
+    await approve(rid, by);
     await assign(rid, key, by);
     return rid;
   };

@@ -82,7 +82,7 @@ export function registerIdentityRoutes(app: FastifyInstance, { db, config }: Mod
     return reply.status(204).send();
   });
 
-  app.get('/api/users', { preHandler: guards.requireRoot }, async () => ({ users: await users.listUsers(db) }));
+  app.get('/api/users', { preHandler: guards.requireRoot }, async (request) => ({ users: await users.listUsers(db, request.actor?.role) }));
 
   app.patch('/api/users/:id/role', { preHandler: guards.requireRoot }, async (request) => {
     const { id } = parse(idParams, request.params);

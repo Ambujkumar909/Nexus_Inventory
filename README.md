@@ -15,6 +15,8 @@ docker compose run --rm api node dist/cli/seed-root.js \
 
 The seed command asks for a password (or set `ROOT_PASSWORD`). Open http://localhost:8080 and sign in.
 
+To add the one Super Admin (the platform owner), run `docker compose run --rm api node dist/cli/seed-super-admin.js --email owner@company.com --name "Owner" --employee-id E000` (password from `SUPER_ADMIN_PASSWORD`, a prompt, or generated).
+
 `COOKIE_SECURE=true` (the default) means sign-in cookies are only sent over HTTPS. Put the app behind an HTTPS reverse proxy in production. To try it over plain `http://localhost`, set `COOKIE_SECURE=false` in `.env`.
 
 The database is not published to the host. Migrations run in the `migrate` service before the API starts, as the database owner, under an advisory lock. The API itself then signs in as `nexus_app`, a login that can read and write the app's tables but can't change or delete the audit log, add rows to it directly, or switch its guards off (see Security). The migrate service sets that login's password from `APP_DB_PASSWORD` each time it runs.
@@ -25,8 +27,9 @@ The database is not published to the host. Migrations run in the `migrate` servi
 | --- | --- |
 | Anyone (no sign-in) | Submit a request. Track it with the request ID **and** their employee ID. |
 | Employee (emailed link) | Sign in with a one-time link sent to their work email (no password). See their own requests, send new ones, edit a pending one and cancel one before a unit is handed over. Only people in the employee directory get a link. |
-| Admin | See inventory, requests, loans, the employee directory and offboarding checklists. Assign units, accept returns (one at a time or in bulk), send units for repair and finish repairs. Propose edits to a unit. |
-| Root | Everything an Admin can, plus: approve or reject requests (also in bulk), add, import and scrap units (also in bulk), link accessories to units, review proposed edits, manage the employee directory, run offboarding, read the audit log and the email list, and manage users and roles. |
+| Admin | See inventory, requests, loans, the employee directory and offboarding checklists. Approve or reject requests (also in bulk), assign units, accept returns (one at a time or in bulk), send units for repair and finish repairs. Propose edits to a unit. |
+| Root | Everything an Admin can, plus: add, import and scrap units (also in bulk), link accessories to units, review proposed edits, manage the employee directory, run offboarding, read the audit log and the email list, and manage users and roles. |
+| Super Admin | The platform owner: one account, made only by the `seed-super-admin` command. Everything a Root can. Roots and Admins cannot see, change, suspend or remove it, and its actions and its account changes are left out of the users list, audit log, email list and unit timelines they see. The entries are kept and shown to the Super Admin. Staff accounts (Admin, Root, Super Admin) do not send requests. |
 
 With `REQUIRE_EMPLOYEE_SIGN_IN=true` the anonymous form is closed and every request comes from a signed-in employee. Requests from a signed-in employee are marked **Verified** in the queue.
 
@@ -141,6 +144,8 @@ npm ci
 export DATABASE_URL=postgres://nexus:nexus@localhost:5432/nexus
 npm run db:migrate
 npm run db:seed-root -- --email you@company.com --name "You" --employee-id E001
+# Optional: the one Super Admin (platform owner). Password from SUPER_ADMIN_PASSWORD, a prompt, or generated.
+npm run db:seed-super-admin -- --email owner@company.com --name "Owner" --employee-id E000
 npm run dev:api        # http://localhost:3000
 npm run dev:web        # http://localhost:5173, proxies /api to the API
 ```

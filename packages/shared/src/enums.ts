@@ -4,8 +4,15 @@
 export const UserRole = {
   ADMIN: 'ADMIN',
   ROOT: 'ROOT',
+  /** The platform owner. One account, made by the setup command only. */
+  SUPER_ADMIN: 'SUPER_ADMIN',
 } as const;
 export type UserRole = (typeof UserRole)[keyof typeof UserRole];
+
+/** Root and the Super Admin can do everything; Admins handle day-to-day work. */
+export function hasRootPowers(role: string | null | undefined): boolean {
+  return role === UserRole.ROOT || role === UserRole.SUPER_ADMIN;
+}
 
 export const RequestStatus = {
   PENDING: 'PENDING',

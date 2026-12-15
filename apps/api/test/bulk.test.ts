@@ -84,19 +84,21 @@ describe('bulk actions', () => {
     expect(missing.json()).toMatchObject({ done: 0, failed: 1 });
   });
 
-  it('roles: approve and scrap are Root only; assign and return need staff; employees and strangers are refused', async () => {
+  it('roles: scrap is Root only; approve, assign and return need staff; employees and strangers are refused', async () => {
     const person = await signInEmployee(env, root);
     const anon = client(env.app);
-    const cases: [string, unknown][] = [
-      ['/api/bulk/approve', { requestIds: ['00000000-0000-4000-8000-000000000000'] }],
-      ['/api/bulk/scrap', { assetIds: ['00000000-0000-4000-8000-000000000000'] }],
-    ];
+    const cases: [string, unknown][] = [['/api/bulk/scrap', { assetIds: ['00000000-0000-4000-8000-000000000000'] }]];
     for (const [url, body] of cases) {
       expect((await admin('POST', url, body)).statusCode).toBe(403);
       expect((await anon('POST', url, body)).statusCode).toBe(401);
       expect((await person.call('POST', url, body)).statusCode).toBe(401);
     }
+    const approved = await pending(2);
+    const res = await admin('POST', '/api/bulk/approve', { requestIds: approved });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().done).toBe(2);
     for (const [url, body] of [
+      ['/api/bulk/approve', { requestIds: ['00000000-0000-4000-8000-000000000000'] }],
       ['/api/bulk/assign', { items: [{ requestId: '00000000-0000-4000-8000-000000000000', assetId: '00000000-0000-4000-8000-000000000001' }] }],
       ['/api/bulk/return', { requestIds: ['00000000-0000-4000-8000-000000000000'] }],
     ] as [string, unknown][]) {

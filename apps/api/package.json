@@ -9,6 +9,7 @@
     "start": "node dist/main.js",
     "migrate": "tsx src/cli/migrate.ts",
     "seed-root": "tsx src/cli/seed-root.ts",
+    "seed-super-admin": "tsx src/cli/seed-super-admin.ts",
     "reset-password": "tsx src/cli/reset-password.ts",
     "import-supabase": "tsx src/cli/import-supabase.ts",
     "audit-verify": "tsx src/cli/audit-verify.ts",
