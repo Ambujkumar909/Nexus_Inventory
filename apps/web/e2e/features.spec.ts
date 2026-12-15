@@ -184,7 +184,7 @@ test.describe('Root: directory, offboarding, accessories, bulk actions and the a
 
     await openTab(page, 'activity');
     await page.getByLabel('What changed').selectOption('employees');
-    const rows = page.getByTestId('audit-row').filter({ hasText: person.id });
+    const rows = page.getByTestId('audit-row').filter({ hasText: person.name });
     await expect(rows).toHaveCount(2);
     await expect(rows.filter({ hasText: 'Employee added to the directory' })).toBeVisible();
     const edit = rows.filter({ hasText: 'Employee details changed' });
@@ -201,7 +201,7 @@ test.describe('Root: directory, offboarding, accessories, bulk actions and the a
 test.describe('Admin role on the new pages', () => {
   test.use({ storageState: STATE.admin });
 
-  test('sees the directory and offboarding read-only, no audit log and no bulk ticks', async ({ page }) => {
+  test('sees the directory and offboarding read-only, no audit log, and can approve in bulk but not scrap', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByTestId('nav-employees').first()).toBeAttached();
     await expect(page.getByTestId('nav-offboarding').first()).toBeAttached();
@@ -216,7 +216,7 @@ test.describe('Admin role on the new pages', () => {
     await expect(page.getByRole('button', { name: 'Start offboarding' })).toHaveCount(0);
 
     await openTab(page, 'requests');
-    await expect(page.getByRole('checkbox', { name: 'Select all pending on this page' })).toHaveCount(0);
+    await expect(page.getByRole('checkbox', { name: 'Select all pending on this page' })).toBeVisible();
     await openTab(page, 'inventory');
     await expect(page.getByRole('button', { name: 'Scrap selected' })).toHaveCount(0);
 
@@ -225,7 +225,6 @@ test.describe('Admin role on the new pages', () => {
       ['get', '/api/emails'],
       ['post', '/api/employees'],
       ['post', '/api/offboardings'],
-      ['post', '/api/bulk/approve'],
       ['post', '/api/bulk/scrap'],
     ] as const) {
       const res = await page.request[method](url, { data: method === 'post' ? {} : undefined, headers: { 'x-requested-with': 'nexus' } });

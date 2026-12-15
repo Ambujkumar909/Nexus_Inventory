@@ -16,7 +16,7 @@ test.describe('Admin role', () => {
     await expect(page.getByRole('button', { name: 'Import CSV' })).toHaveCount(0);
   });
 
-  test('can assign an approved request and accept its return, but not approve (default decision)', async ({ page }) => {
+  test('can approve a request, assign it and accept its return', async ({ page }) => {
     const root = await Api.root();
     const asset = await root.createAsset({ category: 'PC', brand: 'HP' });
     const pending = await root.publicRequest({ category: 'PC' });
@@ -26,7 +26,11 @@ test.describe('Admin role', () => {
     await openTab(page, 'requests');
     await page.getByPlaceholder(/search/i).first().fill(pending.employeeId);
     await expect(page.getByTestId('queue-row').filter({ hasText: pending.id })).toBeVisible();
-    await expect(page.getByRole('button', { name: `Approve ${pending.id}` })).toHaveCount(0);
+    await page.getByRole('button', { name: `Approve ${pending.id}` }).click();
+    await confirmDialog(page);
+    await expect
+      .poll(async () => (await root.ok<{ request: { status: string } }>('get', `/api/reports/requests/${pending.id}`)).request.status)
+      .toBe('APPROVED');
 
     await page.getByPlaceholder(/search/i).first().fill(req.employeeId);
     await page.getByTestId('queue-row').filter({ hasText: req.id }).getByRole('button', { name: 'Assign' }).click();
@@ -47,12 +51,9 @@ test.describe('Admin role', () => {
   test('the API refuses every Root-only action for an admin', async ({ page }) => {
     const root = await Api.root();
     const asset = await root.createAsset();
-    const req = await root.publicRequest();
     const h = { 'x-requested-with': 'nexus' };
     const checks: [string, string, unknown][] = [
       ['post', '/api/assets', { brand: 'X', model: 'Y', category: 'Laptop', serialNumber: 'S', serviceId: 'T', purchaseDate: '2024-01-01' }],
-      ['post', `/api/requests/${req.id}/approve`, {}],
-      ['post', `/api/requests/${req.id}/reject`, {}],
       ['post', `/api/assets/${asset.id}/scrap`, {}],
       ['post', '/api/assets/import', { csv: 'a' }],
       ['get', '/api/users', undefined],
