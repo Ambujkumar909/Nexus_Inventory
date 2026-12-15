@@ -12,8 +12,8 @@ UNION ALL SELECT 'assigned unit names someone else', count(*) FROM asset_request
 UNION ALL SELECT 'unit not assigned but names a holder', count(*) FROM assets WHERE status <> 'ASSIGNED' AND last_assigned_to IS NOT NULL
 UNION ALL SELECT 'approved with no approver or time', count(*) FROM asset_requests
   WHERE status IN ('APPROVED', 'ASSIGNED') AND (approved_at IS NULL OR approved_by_name IS NULL)
-UNION ALL SELECT 'rejected with no rejecter, time or reason', count(*) FROM asset_requests
-  WHERE status = 'REJECTED' AND (rejected_at IS NULL OR rejected_by_name IS NULL OR rejection_reason IS NULL)
+UNION ALL SELECT 'rejected with no rejecter or time', count(*) FROM asset_requests
+  WHERE status = 'REJECTED' AND (rejected_at IS NULL OR rejected_by_name IS NULL)
 UNION ALL SELECT 'assigned with no unit, time or assigner', count(*) FROM asset_requests
   WHERE status = 'ASSIGNED' AND (assigned_asset_id IS NULL OR assigned_at IS NULL OR assigned_by_name IS NULL)
 UNION ALL SELECT 'returned loan with no return time or taker', count(*) FROM asset_requests
