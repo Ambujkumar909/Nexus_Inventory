@@ -50,6 +50,7 @@ function watch(page: Page) {
 async function staffSignIn(page: Page, email: string) {
   await page.goto('/');
   await page.getByRole('button', { name: UI.staffEntry }).first().click();
+  await expect(page.getByRole('heading', { name: 'Staff sign in' })).toBeVisible();
   await page.getByLabel(UI.email).first().fill(email);
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: UI.signIn }).click();
@@ -150,6 +151,7 @@ test('Anyone: password reset by email works and the email reads cleanly', async 
   await page.goto('/');
   await page.getByRole('button', { name: UI.staffEntry }).first().click();
   await page.getByRole('button', { name: UI.forgot }).click();
+  await expect(page.getByRole('heading', { name: 'Reset password' })).toBeVisible();
   await page.getByLabel(UI.email).first().fill('sneha.iyer@kestrel.test');
   await page.getByRole('button', { name: UI.sendReset }).click();
   const mail = await waitForEmail('sneha.iyer@kestrel.test', 'password');
