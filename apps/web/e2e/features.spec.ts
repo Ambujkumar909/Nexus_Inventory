@@ -80,7 +80,7 @@ test.describe('Root: directory, offboarding, accessories, bulk actions and the a
     await expect(detail.getByTestId('checklist-item')).toHaveCount(2);
     await expect(detail.getByRole('button', { name: 'Complete' })).toBeDisabled();
 
-    await detail.getByTestId('checklist-item').filter({ hasText: laptop.service_id }).getByRole('button', { name: 'Take return' }).click();
+    await detail.getByTestId('checklist-item').filter({ hasText: laptop.service_id }).getByRole('button', { name: 'Accept return' }).click();
     await confirmNamed(page, 'Accept return', { text: 'All fine' });
     await expect(detail.getByTestId('checklist-item').filter({ hasText: laptop.service_id })).toContainText(/returned/i);
     await detail.getByTestId('checklist-item').filter({ hasText: phone.service_id }).getByRole('button', { name: 'Mark lost' }).click();

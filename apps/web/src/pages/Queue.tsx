@@ -160,7 +160,7 @@ export default function Queue({ onAssign }: { onAssign: (r: RequestRow) => void 
                       )}
                       {r.status === RequestStatus.ASSIGNED && (
                         <button type="button" disabled={busy === r.id} onClick={() => void act(r.id, () => actions.acceptReturn(r))} className="px-3 py-1.5 bg-white border border-[#EAE3D5] text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-50 disabled:opacity-40">
-                          Return
+                          Accept return
                         </button>
                       )}
                     </div>

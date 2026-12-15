@@ -224,7 +224,7 @@ function Detail({ id, onClose }: { id: string; onClose: () => void }) {
                   {open && item.state === 'OUT' && (
                     <>
                       <button type="button" disabled={busy} onClick={() => void takeReturn(item)} className="px-3 py-1.5 bg-[#2C2C2C] text-white rounded-lg text-xs font-semibold disabled:opacity-40">
-                        Take return
+                        Accept return
                       </button>
                       {isRoot && (
                         <button type="button" disabled={busy} onClick={() => void markLost(item)} className="px-3 py-1.5 bg-white border border-rose-200 text-rose-600 rounded-lg text-xs font-semibold disabled:opacity-40">
