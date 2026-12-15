@@ -7,7 +7,7 @@ It runs as three containers on any machine with Docker: the web app (nginx), the
 ## Quick start
 
 ```bash
-cp .env.example .env              # then set a long random POSTGRES_PASSWORD
+cp .env.example .env              # then set long random POSTGRES_PASSWORD and APP_DB_PASSWORD
 docker compose up -d --build --wait
 docker compose run --rm api node dist/cli/seed-root.js \
   --email you@company.com --name "Your Name" --employee-id E001
@@ -17,7 +17,7 @@ The seed command asks for a password (or set `ROOT_PASSWORD`). Open http://local
 
 `COOKIE_SECURE=true` (the default) means sign-in cookies are only sent over HTTPS. Put the app behind an HTTPS reverse proxy in production. To try it over plain `http://localhost`, set `COOKIE_SECURE=false` in `.env`.
 
-The database is not published to the host. Migrations run when the API starts, under an advisory lock, so several API containers can start together.
+The database is not published to the host. Migrations run in the `migrate` service before the API starts, as the database owner, under an advisory lock. The API itself then signs in as `nexus_app`, a login that can read and write the app's tables but can't change or delete the audit log, add rows to it directly, or switch its guards off (see Security). The migrate service sets that login's password from `APP_DB_PASSWORD` each time it runs.
 
 ## Roles
 
@@ -32,7 +32,7 @@ With `REQUIRE_EMPLOYEE_SIGN_IN=true` the anonymous form is closed and every requ
 
 ## Features added for day-to-day work
 
-- **Audit log** (Root, "Audit Log"): every insert, update and delete on units, requests, edits, accounts, employees and offboardings is written by database triggers into `audit_events`, with who did it (admin, employee, the public form or the system), when and what changed. The table is append-only: updates and deletes on it are refused by the database. Each unit's profile shows its own timeline from the same log.
+- **Audit log** (Root, "Audit Log"): every insert, update and delete on units, requests, edits, accounts, employees and offboardings is written by database triggers into `audit_events`, with who did it (admin, employee, the public form or the system), when and what changed. The table is append-only: updates and deletes on it are refused by the database, and the API's own database login has no right to change it at all. Each unit's profile shows its own timeline from the same log.
 - **Employee directory** (Root edits, Admin reads): add people one by one or import a CSV (`Employee ID, Name, Email, Department`). Marking someone as left signs them out.
 - **Offboarding**: start it for a person and their pending and approved requests close, and nothing new can be requested, approved or handed to them (checked in the database). The checklist lists every unit and accessory still out; take each return or mark it lost (the unit is scrapped with the reason). It completes only when nothing is out, and the person is then marked as left.
 - **Accessories**: link a charger, dock, mouse and so on to a laptop, PC, iMac or phone. They go out and come back with it, a linked accessory can't be handed out on its own, and scrapping a unit unlinks its accessories.
@@ -84,6 +84,8 @@ load/          k6 load and stress tests, bulk seed data, data-rule checks
 - **CSRF**: every state-changing request must carry `X-Requested-With`, which browsers can't add cross-site without a CORS preflight the API refuses.
 - **Logs**: sign-ins, refused sign-ins (with the reason and IP), password changes, role changes, approvals, suspensions and removals are logged as `auth.*` events, without emails or passwords.
 - **Emailed links** (employee sign-in, password reset): 256-bit random tokens stored only as hashes, usable once, valid for 15 and 30 minutes. Asking for one answers the same whether or not the email is known. The links are never written to the logs.
+- **Audit log integrity**: the API runs as `nexus_app`, which can only read the log; the triggers that write it run with the owner's rights. Every event is also sealed (within about 5 seconds) into a SHA-256 hash chain (`audit_chain`), where each link covers the event and the link before it. `docker compose run --rm api node dist/cli/audit-verify.js` checks the whole chain and prints the latest link, for example `2041337:9f3c…`. Keep that line somewhere the database's admins can't change (a ticket, an email to yourself) and pass it back later (`audit-verify.js 2041337:9f3c…`) to check nothing was cut off the end.
+  What this does and doesn't stop: the app, and anyone who takes over the app, can't edit the log. Someone with the database owner's or a superuser's password still can: they can switch the triggers off, edit or delete events and even rebuild the chain from that point. A changed, removed or slipped-in event is reported by `audit-verify`; a rebuilt chain or a cut-off end is caught only by comparing with a latest link saved outside the database. An edit made in the few seconds before an event is sealed is not caught. Keep the owner password for the migrate service and backups only.
 - Not included yet: a second sign-in step (TOTP) for Root accounts. HSTS belongs on the HTTPS proxy in front of the app.
 
 ## Moving data from Supabase (one time)
@@ -117,6 +119,10 @@ APP_BASE_URL=https://assets.example.com     # links in emails point here
 
 `NOTIFY_EMPLOYEES=false` turns off the request emails; sign-in and reset links still go out.
 
+Email is sent from an outbox table, a few at a time (`MAIL_CONCURRENCY`, default 5, which is also how many SMTP connections each API container keeps open). While there is a backlog it keeps sending in batches of 50 for up to 4 seconds at a time. Sign-in and reset links go before status emails.
+
+SMTP can't promise an email goes out exactly once: if the API stops after the mail server took an email but before it saved that, the email is sent again when its claim runs out (after 2 minutes). Both copies then carry the same `Message-ID` (built from the outbox row), so mail servers and inboxes that drop repeats drop the second, and anyone else can see it is the same message.
+
 ## Backups
 
 ```bash
@@ -124,7 +130,7 @@ scripts/backup.sh                                   # writes backups/nexus-<time
 scripts/restore.sh backups/nexus-<time>.dump --yes  # replaces the database
 ```
 
-The backup runs while the app is in use. Run it daily from cron, for example `15 2 * * * cd /opt/nexus && scripts/backup.sh >> backups/backup.log 2>&1`, and copy the files to another machine. The restore first saves the current database to `backups/before-restore-*.dump`, stops the API, restores into a new database and swaps it in only if that worked, then starts the API again.
+The backup runs while the app is in use. Run it daily from cron, for example `15 2 * * * cd /opt/nexus && scripts/backup.sh >> backups/backup.log 2>&1`, and copy the files to another machine. The restore first saves the current database to `backups/before-restore-*.dump`, stops the API, restores into a new database and swaps it in only if that worked, runs the migrate service to give the API's login its rights again, then starts the API.
 
 ## Development
 
@@ -188,6 +194,8 @@ docker run --rm --network host -v "$PWD/load:/load" \
   -e BASE_URL=http://localhost:8080 -e MAILPIT_URL=http://localhost:8025 -e USERS=200 -e DURATION=3m \
   grafana/k6 run /load/features.js
 ```
+
+Bulk actions run up to `BULK_CONCURRENCY` items at once (default 4, never more than half of `DB_POOL_MAX`), each in its own transaction, and answer item by item in the order sent.
 
 The migrations that add indexes (0004, 0005) briefly block writes to the requests table while they build: about 20 seconds with a million requests. Run them in a quiet moment.
 

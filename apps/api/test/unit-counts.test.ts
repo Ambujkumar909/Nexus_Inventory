@@ -154,7 +154,7 @@ describe('unit counts kept by the database', () => {
   });
 
   it('emptying the table clears the counts', async () => {
-    await env.pool.query('TRUNCATE assets CASCADE');
+    await env.owner.query('TRUNCATE assets CASCADE');
     expect(await kept()).toEqual([]);
     await insertUnits(env.pool, 2, 'Laptop', 'HP', null);
     expect(await kept()).toEqual(await recount(env.pool));

@@ -3,6 +3,7 @@ import { loadConfig } from './config';
 import { createDb, createPool } from './db/database';
 import { migrate } from './db/migrator';
 import { foldAssetCounts } from './modules/assets';
+import { sealAuditEvents } from './modules/audit';
 import { purgeExpiredEmployeeSessions } from './modules/employees';
 import { purgeExpiredResetTokens, purgeExpiredSessions } from './modules/identity';
 import { createMailer, drainOutbox, purgeOldEmails } from './modules/notifications';
@@ -42,7 +43,8 @@ async function main() {
   const mail = setInterval(() => {
     if (draining) return;
     draining = true;
-    drainOutbox(db, mailer)
+    // Batches of 50, a few at a time, for up to 4 s, then the next tick.
+    drainOutbox(db, mailer, 50, undefined, { concurrency: config.MAIL_CONCURRENCY, budgetMs: 4_000 })
       .then((r) => {
         if (r.failed) app.log.warn({ event: 'mail.failed', count: r.failed }, 'emails failed for good');
         if (r.retrying) app.log.warn({ event: 'mail.retrying', count: r.retrying }, 'emails will be retried');
@@ -50,6 +52,18 @@ async function main() {
       .catch((err) => app.log.warn({ err }, 'sending email failed'))
       .finally(() => {
         draining = false;
+      });
+  }, 5_000);
+  // Seals new audit events into the hash chain. Every container may run this;
+  // the database lets one seal at a time.
+  let sealing = false;
+  const seal = setInterval(() => {
+    if (sealing) return;
+    sealing = true;
+    sealAuditEvents(db)
+      .catch((err) => app.log.warn({ err }, 'sealing audit events failed'))
+      .finally(() => {
+        sealing = false;
       });
   }, 5_000);
   // Unit counts stay exact without this; folding only keeps the pending changes short.
@@ -62,6 +76,7 @@ async function main() {
     clearInterval(sweep);
     clearInterval(mail);
     clearInterval(fold);
+    clearInterval(seal);
     await app.close();
     await db.destroy();
     process.exit(0);

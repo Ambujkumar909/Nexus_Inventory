@@ -122,6 +122,60 @@ describe('offboarding', () => {
     expect((await submitRequest(env, { employeeId: held.employeeId, category: 'Mouse', reason: 'Need a mouse please' })).status).toBe('PENDING');
   });
 
+  it('the person’s employee ID can’t be changed while their offboarding is open, so nothing new goes out under a new ID', async () => {
+    const person = await signInEmployee(env, root);
+    await start(person.employeeId);
+    const edit = (employeeId: string) => root('PATCH', `/api/employees/${person.id}`, { employeeId, name: person.name, email: person.email });
+    const res = await edit(`${person.employeeId}-NEW`);
+    expect(res.statusCode).toBe(409);
+    expect(res.json()).toMatchObject({ error: 'OFFBOARDING', message: expect.stringMatching(/finish or cancel/i) });
+    const ask = await person.call('POST', '/api/employee/requests', { type: 'PERMANENT', category: 'Laptop', reason: 'Need one before I go' });
+    expect(ask.statusCode).toBe(409);
+    expect((await env.db.selectFrom('employees').select('employee_id').where('id', '=', person.id).executeTakeFirstOrThrow()).employee_id).toBe(person.employeeId);
+    // A change of letter case is the same ID, and other details can still be fixed.
+    expect((await edit(person.employeeId.toLowerCase())).statusCode).toBe(200);
+    expect((await root('PATCH', `/api/employees/${person.id}`, { employeeId: person.employeeId, name: 'Esha E. Employee', email: person.email })).statusCode).toBe(200);
+  });
+
+  it('once the offboarding is cancelled the employee ID can change again', async () => {
+    const person = await signInEmployee(env, root);
+    const o = (await start(person.employeeId)).json().offboarding;
+    expect((await root('POST', `/api/offboardings/${o.id}/cancel`)).statusCode).toBe(200);
+    expect((await root('PATCH', `/api/employees/${person.id}`, { employeeId: `${person.employeeId}-2`, name: person.name, email: person.email })).statusCode).toBe(200);
+  });
+
+  it('race: a start that waits behind an ID change still being saved is refused, not left on the old ID', async () => {
+    const person = await signInEmployee(env, root);
+    const c = await env.pool.connect();
+    await c.query('begin');
+    await c.query('update employees set employee_id = $1 where id = $2', [`${person.employeeId}-R`, person.id]);
+    const begun = start(person.employeeId);
+    await new Promise((r) => setTimeout(r, 200)); // the start is now waiting for the person's lock
+    await c.query('commit');
+    c.release();
+    const res = await begun;
+    expect(res.statusCode).toBe(409);
+    expect(res.json().error).toBe('CONFLICT');
+    expect(await env.db.selectFrom('offboardings').select('id').where('employee_id', '=', person.employeeId).execute()).toEqual([]);
+  });
+
+  it('race: an ID change that waits behind a start still being saved is refused', async () => {
+    const person = await signInEmployee(env, root);
+    const c = await env.pool.connect();
+    await c.query('begin');
+    await c.query('select pg_advisory_xact_lock(1001, hashtext(lower($1)))', [person.employeeId]);
+    await c.query(`insert into offboardings (employee_id, employee_name) values ($1, 'Esha Employee')`, [person.employeeId]);
+    const change = root('PATCH', `/api/employees/${person.id}`, { employeeId: `${person.employeeId}-R`, name: person.name, email: person.email });
+    await new Promise((r) => setTimeout(r, 200));
+    await c.query('commit');
+    c.release();
+    const res = await change;
+    expect(res.statusCode).toBe(409);
+    expect(res.json().error).toBe('OFFBOARDING');
+    const ask = await person.call('POST', '/api/employee/requests', { type: 'PERMANENT', category: 'Laptop', reason: 'Need one before I go' });
+    expect(ask.statusCode).toBe(409);
+  });
+
   it('needs a name when the person is not in the directory', async () => {
     const res = await root('POST', '/api/offboardings', { employeeId: 'NOT-IN-DIR-1' });
     expect(res.statusCode).toBe(400);

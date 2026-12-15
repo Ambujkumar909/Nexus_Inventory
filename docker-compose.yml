@@ -21,20 +21,41 @@ services:
       retries: 20
     # Not published to the host: only the API can reach it.
 
+  # Applies migrations as the database owner, then exits. The API itself signs
+  # in as nexus_app, a role that can't change or delete the audit log.
+  migrate:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    image: nexus-api:latest
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["node", "dist/cli/migrate.js"]
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-nexus}@db:5432/${POSTGRES_DB:-nexus}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD in .env (a different password from POSTGRES_PASSWORD)}
+
   api:
     build:
       context: .
       dockerfile: apps/api/Dockerfile
+    image: nexus-api:latest
     restart: unless-stopped
     # Docker's built-in init forwards signals so the API shuts down cleanly.
     init: true
     depends_on:
       db:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     environment:
       # The password goes in PGPASSWORD, not the URL, so any characters work in it.
-      DATABASE_URL: postgres://${POSTGRES_USER:-nexus}@db:5432/${POSTGRES_DB:-nexus}
-      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      DATABASE_URL: postgres://nexus_app@db:5432/${POSTGRES_DB:-nexus}
+      PGPASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD in .env (a different password from POSTGRES_PASSWORD)}
+      MIGRATE_ON_START: "false"
       COOKIE_SECURE: ${COOKIE_SECURE:-true}
       TRUST_PROXY: "1"
       LOG_LEVEL: ${LOG_LEVEL:-info}

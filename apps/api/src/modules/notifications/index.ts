@@ -9,8 +9,8 @@ import { enqueueEmail } from './outbox';
 import { registerNotificationRoutes } from './routes';
 import { requestEmail, type RequestEvent, type RequestFacts, type UnitFacts } from './templates';
 
-export { enqueueEmail, drainOutbox, purgeOldEmails, backoffMs, MAX_ATTEMPTS, type QueuedEmail, type DrainResult } from './outbox';
-export { createMailer, logMailer, memoryMailer, smtpMailer, type Mailer, type OutgoingEmail } from './mailer';
+export { enqueueEmail, drainOutbox, purgeOldEmails, backoffMs, MAX_ATTEMPTS, type QueuedEmail, type DrainResult, type DrainOptions } from './outbox';
+export { createMailer, logMailer, memoryMailer, messageIdFor, smtpMailer, type Mailer, type OutgoingEmail } from './mailer';
 export type { RequestEvent, RequestFacts, UnitFacts } from './templates';
 
 /**

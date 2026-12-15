@@ -228,9 +228,9 @@ describe('the audit log', () => {
       await root('POST', '/api/bulk/approve', body);
     }
     expect(Number((await env.pool.query('select count(*) from audit_events')).rows[0].count)).toBe(before);
-    await expect(env.pool.query("update audit_events set actor_name = 'nobody'")).rejects.toThrow(/append-only/);
-    await expect(env.pool.query('delete from audit_events')).rejects.toThrow(/append-only/);
-    await expect(env.pool.query('truncate audit_events')).rejects.toThrow(/append-only/);
+    await expect(env.pool.query("update audit_events set actor_name = 'nobody'")).rejects.toThrow(/permission denied/);
+    await expect(env.pool.query('delete from audit_events')).rejects.toThrow(/permission denied/);
+    await expect(env.pool.query('truncate audit_events')).rejects.toThrow(/permission denied/);
   });
 
   it('a 100-row bulk action leaves exactly one log row per change, each with who did it', async () => {

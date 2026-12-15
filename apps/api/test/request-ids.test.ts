@@ -21,7 +21,7 @@ describe('request IDs', () => {
 
   it('keep growing past REQ-999999 without clashing', async () => {
     await env.pool.query(`INSERT INTO asset_requests (id, employee_id, employee_name, type, reason) VALUES ('REQ-100000', 'OLD', 'Old', 'PERMANENT', 'seeded')`);
-    await env.pool.query(`SELECT setval('asset_request_seq', 999998, true)`);
+    await env.owner.query(`SELECT setval('asset_request_seq', 999998, true)`);
     const ids: string[] = [];
     for (let i = 0; i < 3; i++) ids.push((await submitRequest(env)).id);
     expect(ids).toEqual(['REQ-999999', 'REQ-1000000', 'REQ-1000001']);
@@ -36,9 +36,9 @@ describe('request IDs', () => {
 
   it('the sequence never goes back below an existing ID', async () => {
     await env.pool.query(`INSERT INTO asset_requests (id, employee_id, employee_name, type, reason) VALUES ('REQ-5000000', 'OLD2', 'Old', 'PERMANENT', 'seeded')`);
-    await env.pool.query('SELECT nexus_sync_request_seq()');
+    await env.owner.query('SELECT nexus_sync_request_seq()');
     expect((await submitRequest(env)).id).toBe('REQ-5000001');
-    await env.pool.query('SELECT nexus_sync_request_seq()');
+    await env.owner.query('SELECT nexus_sync_request_seq()');
     expect((await submitRequest(env)).id).toBe('REQ-5000002');
   });
 });

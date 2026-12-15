@@ -25,7 +25,7 @@ describe('database failures', () => {
     // Warm the pool, then kill every connection it holds while they sit idle.
     await Promise.all([1, 2, 3].map(() => e.pool.query('select 1')));
     const admin = createPool(e.url, { max: 1 });
-    const killed = await admin.query(`select pg_terminate_backend(pid) from pg_stat_activity where application_name = 'nexus-api' and datname = current_database() and pid <> pg_backend_pid()`);
+    const killed = await admin.query(`select pg_terminate_backend(pid) from pg_stat_activity where application_name = 'nexus-api' and usename = 'nexus_app' and datname = current_database() and pid <> pg_backend_pid()`);
     await admin.end();
     expect(killed.rowCount).toBeGreaterThan(0);
     await expect.poll(() => seen.length, { timeout: 3_000 }).toBe(killed.rowCount);

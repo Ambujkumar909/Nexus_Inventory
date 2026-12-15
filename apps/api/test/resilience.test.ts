@@ -22,7 +22,7 @@ describe('live updates survive a lost database connection', () => {
     seen.length = 0;
 
     // Cut the listener's connection the way a database restart would.
-    await env.pool.query(`select pg_terminate_backend(pid) from pg_stat_activity where application_name = 'nexus-api-listen' and datname = current_database()`);
+    await env.owner.query(`select pg_terminate_backend(pid) from pg_stat_activity where application_name = 'nexus-api-listen' and datname = current_database()`);
     // Wait for the hub's own retry timer (not any timer the driver may set).
     await vi.waitFor(() => expect(hub['retryTimer']).not.toBeNull(), { timeout: 5_000 });
     await vi.advanceTimersByTimeAsync(2_000);

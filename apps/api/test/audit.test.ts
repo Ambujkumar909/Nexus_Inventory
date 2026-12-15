@@ -123,10 +123,13 @@ describe('audit log: who did what', () => {
 });
 
 describe('audit log: append-only', () => {
-  it('refuses to change, delete or empty recorded rows, even for the database owner', async () => {
-    await expect(sql`UPDATE audit_events SET actor_name = 'someone else'`.execute(env.db)).rejects.toThrow(/append-only/);
-    await expect(sql`DELETE FROM audit_events`.execute(env.db)).rejects.toThrow(/append-only/);
-    await expect(sql`TRUNCATE audit_events`.execute(env.db)).rejects.toThrow(/append-only/);
+  it('refuses to change, delete or empty recorded rows, for the API and for the database owner', async () => {
+    await expect(sql`UPDATE audit_events SET actor_name = 'someone else'`.execute(env.db)).rejects.toThrow(/permission denied/);
+    await expect(sql`DELETE FROM audit_events`.execute(env.db)).rejects.toThrow(/permission denied/);
+    await expect(sql`TRUNCATE audit_events`.execute(env.db)).rejects.toThrow(/permission denied/);
+    await expect(env.owner.query("UPDATE audit_events SET actor_name = 'someone else'")).rejects.toThrow(/append-only/);
+    await expect(env.owner.query('DELETE FROM audit_events')).rejects.toThrow(/append-only/);
+    await expect(env.owner.query('TRUNCATE audit_events')).rejects.toThrow(/append-only/);
   });
 });
 

@@ -121,6 +121,11 @@ export async function startOffboarding(db: Db, actor: Actor, input: OffboardingS
     // moment either commits first (and is rejected below) or waits and then
     // meets the open offboarding in the database.
     await requests.lockEmployeeRequests(trx, employeeId);
+    // A change of this person's employee ID takes the same lock (migration 0016).
+    // If one finished while we waited, the ID we were given is no longer theirs.
+    if (person && !(await employees.findEmployeeByEmployeeId(trx, employeeId))) {
+      throw conflict('This person’s employee ID was just changed. Please check it and start again.');
+    }
     const created = (await trx
       .insertInto('offboardings')
       .values({

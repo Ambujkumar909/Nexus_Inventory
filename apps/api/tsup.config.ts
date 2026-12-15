@@ -7,6 +7,7 @@ export default defineConfig({
     'cli/seed-root': 'src/cli/seed-root.ts',
     'cli/reset-password': 'src/cli/reset-password.ts',
     'cli/import-supabase': 'src/cli/import-supabase.ts',
+    'cli/audit-verify': 'src/cli/audit-verify.ts',
   },
   format: ['esm'],
   platform: 'node',

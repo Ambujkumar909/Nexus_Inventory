@@ -106,6 +106,8 @@ export const PG = {
   QUERY_CANCELED: '57014',
   /** Raised by the offboarding gate trigger (migration 0013). */
   OFFBOARDING_OPEN: 'NX001',
+  /** Raised when an employee ID would change during an open offboarding (migration 0016). */
+  OFFBOARDING_ID_LOCKED: 'NX002',
 } as const;
 
 export function pgErrorCode(err: unknown): string | undefined {

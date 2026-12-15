@@ -44,8 +44,11 @@ describe('unit timeline on a large audit log', () => {
 
   it('still keeps only the newest 500', async () => {
     const unit = await addAsset(root);
-    await sql`insert into audit_events (actor_type, action, entity_type, entity_id, after)
-              select 'system', 'update', 'assets', ${unit.id}, jsonb_build_object('n', g) from generate_series(1, 700) g`.execute(env.db);
+    await env.owner.query(
+      `insert into audit_events (actor_type, action, entity_type, entity_id, after)
+       select 'system', 'update', 'assets', $1, jsonb_build_object('n', g) from generate_series(1, 700) g`,
+      [unit.id],
+    );
     const events = (await root('GET', `/api/reports/assets/${unit.id}/timeline`)).json().events as { after: { n?: number } }[];
     expect(events).toHaveLength(500);
     expect(events[0]!.after.n).toBe(700);

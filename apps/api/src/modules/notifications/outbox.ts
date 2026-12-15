@@ -56,13 +56,22 @@ export interface DrainResult {
   expired: number;
 }
 
+export interface DrainOptions {
+  /** How many emails are sent at once. */
+  concurrency?: number;
+  /** Keep claiming batches while they come back full, for up to this long. 0: one batch. */
+  budgetMs?: number;
+}
+
 /**
  * Sends what is due. Each API container can run this at once: an email is
  * claimed with FOR UPDATE SKIP LOCKED and a lease, so it is sent by one worker
  * only, and one whose worker died is picked up again when its lease ends.
  */
-export async function drainOutbox(db: Db, mailer: Mailer, batch = 20, leaseMs = LEASE_MS): Promise<DrainResult> {
+export async function drainOutbox(db: Db, mailer: Mailer, batch = 20, leaseMs = LEASE_MS, opts: DrainOptions = {}): Promise<DrainResult> {
   const result: DrainResult = { sent: 0, failed: 0, retrying: 0, expired: 0 };
+  const concurrency = Math.max(1, opts.concurrency ?? 1);
+  const started = Date.now();
 
   // Expired emails (a sign-in link nobody can use any more) are given up on, unsent.
   const expired = await db
@@ -74,7 +83,23 @@ export async function drainOutbox(db: Db, mailer: Mailer, batch = 20, leaseMs = 
     .executeTakeFirst();
   result.expired = Number(expired.numUpdatedRows);
 
-  const claimed = await db.transaction().execute(async (trx) => {
+  for (;;) {
+    const claimed = await claimBatch(db, batch, leaseMs);
+    // A few at a time; each worker takes the next email in the order claimed.
+    let next = 0;
+    const worker = async () => {
+      while (next < claimed.length) await sendOne(db, mailer, claimed[next++]!, leaseMs, result);
+    };
+    await Promise.all(Array.from({ length: Math.min(concurrency, claimed.length) }, worker));
+    if (claimed.length < batch || Date.now() - started >= (opts.budgetMs ?? 0)) break;
+  }
+  return result;
+}
+
+type Claimed = { id: string; to_address: string; subject: string; body: string; attempts: number; sensitive: boolean; created_at: string | Date };
+
+async function claimBatch(db: Db, batch: number, leaseMs: number): Promise<Claimed[]> {
+  return db.transaction().execute(async (trx) => {
     const dueQuery = (urgent: boolean, limit: number) =>
       trx
         .selectFrom('email_outbox')
@@ -96,7 +121,7 @@ export async function drainOutbox(db: Db, mailer: Mailer, batch = 20, leaseMs = 
     const urgent = await dueQuery(true, batch);
     const due = urgent.length < batch ? [...urgent, ...(await dueQuery(false, batch - urgent.length))] : urgent;
     if (due.length === 0) return [];
-    return trx
+    const rows = await trx
       .updateTable('email_outbox')
       .set({
         status: 'SENDING',
@@ -108,59 +133,61 @@ export async function drainOutbox(db: Db, mailer: Mailer, batch = 20, leaseMs = 
         'in',
         due.map((d) => d.id),
       )
-      .returning(['id', 'to_address', 'subject', 'body', 'attempts', 'sensitive'])
+      .returning(['id', 'to_address', 'subject', 'body', 'attempts', 'sensitive', 'created_at'])
       .execute();
+    // In the order they were picked (urgent first, then oldest), not the order the update returned them.
+    const order = new Map(due.map((d, i) => [String(d.id), i]));
+    return (rows as Claimed[]).sort((a, b) => order.get(String(a.id))! - order.get(String(b.id))!);
   });
+}
 
-  for (const email of claimed) {
-    // The lease was taken for the whole batch. Renew it just before this send,
-    // and skip the email if its lease ran out while earlier ones were sent and
-    // another worker has claimed it since (its attempt count moved on).
-    const still = await db
+async function sendOne(db: Db, mailer: Mailer, email: Claimed, leaseMs: number, result: DrainResult): Promise<void> {
+  // The lease was taken for the whole batch. Renew it just before this send,
+  // and skip the email if its lease ran out while earlier ones were sent and
+  // another worker has claimed it since (its attempt count moved on).
+  const still = await db
+    .updateTable('email_outbox')
+    .set({ lease_until: sql<string>`now() + ${leaseMs} * interval '1 millisecond'` })
+    .where('id', '=', email.id)
+    .where('status', '=', 'SENDING')
+    .where('attempts', '=', email.attempts)
+    .executeTakeFirst();
+  if (Number(still.numUpdatedRows) === 0) return;
+  try {
+    await mailer.send({ to: email.to_address, subject: email.subject, text: email.body, key: `nexus-outbox-${email.id}.${new Date(email.created_at).getTime()}` });
+    await db
       .updateTable('email_outbox')
-      .set({ lease_until: sql<string>`now() + ${leaseMs} * interval '1 millisecond'` })
+      .set({
+        status: 'SENT',
+        sent_at: sql<string>`now()`,
+        lease_until: null,
+        last_error: null,
+        ...(email.sensitive ? { body: '' } : {}),
+      })
       .where('id', '=', email.id)
       .where('status', '=', 'SENDING')
       .where('attempts', '=', email.attempts)
-      .executeTakeFirst();
-    if (Number(still.numUpdatedRows) === 0) continue;
-    try {
-      await mailer.send({ to: email.to_address, subject: email.subject, text: email.body });
-      await db
-        .updateTable('email_outbox')
-        .set({
-          status: 'SENT',
-          sent_at: sql<string>`now()`,
-          lease_until: null,
-          last_error: null,
-          ...(email.sensitive ? { body: '' } : {}),
-        })
-        .where('id', '=', email.id)
-        .where('status', '=', 'SENDING')
-        .where('attempts', '=', email.attempts)
-        .execute();
-      result.sent += 1;
-    } catch (err) {
-      const message = (err as Error).message?.slice(0, 500) || 'Unknown error';
-      const giveUp = email.attempts >= MAX_ATTEMPTS;
-      await db
-        .updateTable('email_outbox')
-        .set({
-          status: giveUp ? 'FAILED' : 'QUEUED',
-          lease_until: null,
-          last_error: message,
-          next_attempt_at: sql<string>`now() + ${backoffMs(email.attempts)} * interval '1 millisecond'`,
-          ...(giveUp && email.sensitive ? { body: '' } : {}),
-        })
-        .where('id', '=', email.id)
-        .where('status', '=', 'SENDING')
-        .where('attempts', '=', email.attempts)
-        .execute();
-      if (giveUp) result.failed += 1;
-      else result.retrying += 1;
-    }
+      .execute();
+    result.sent += 1;
+  } catch (err) {
+    const message = (err as Error).message?.slice(0, 500) || 'Unknown error';
+    const giveUp = email.attempts >= MAX_ATTEMPTS;
+    await db
+      .updateTable('email_outbox')
+      .set({
+        status: giveUp ? 'FAILED' : 'QUEUED',
+        lease_until: null,
+        last_error: message,
+        next_attempt_at: sql<string>`now() + ${backoffMs(email.attempts)} * interval '1 millisecond'`,
+        ...(giveUp && email.sensitive ? { body: '' } : {}),
+      })
+      .where('id', '=', email.id)
+      .where('status', '=', 'SENDING')
+      .where('attempts', '=', email.attempts)
+      .execute();
+    if (giveUp) result.failed += 1;
+    else result.retrying += 1;
   }
-  return result;
 }
 
 export interface OutboxRow {

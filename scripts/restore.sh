@@ -45,4 +45,7 @@ $COMPOSE exec -T db sh -c '
     -c "ALTER DATABASE nexus_restore RENAME TO \"$POSTGRES_DB\""
 ' < "$file"
 
+# A backup carries no rights: give the API's role its rights again.
+$COMPOSE run --rm -T migrate
+
 echo "Restored from $file. Starting the API."

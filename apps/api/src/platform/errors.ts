@@ -50,6 +50,9 @@ export function registerErrorHandler(app: FastifyInstance) {
     if (code === PG.OFFBOARDING_OPEN) {
       return reply.status(409).send({ error: 'OFFBOARDING', message: 'This person is being offboarded, so nothing new can go out to them.' });
     }
+    if (code === PG.OFFBOARDING_ID_LOCKED) {
+      return reply.status(409).send({ error: 'OFFBOARDING', message: 'This person has an open offboarding. Finish or cancel it before changing their employee ID.' });
+    }
     if (code === PG.UNIQUE_VIOLATION) {
       const message = CONSTRAINT_MESSAGES[pgConstraint(err) ?? ''] ?? 'That would create a duplicate record.';
       return reply.status(409).send({ error: 'DUPLICATE', message });

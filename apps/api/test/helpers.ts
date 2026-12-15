@@ -14,6 +14,8 @@ export interface TestEnv {
   app: FastifyInstance;
   db: Db;
   pool: pg.Pool;
+  /** The database owner, for test setup the API itself may not do (seeding the audit log, TRUNCATE, …). */
+  owner: pg.Pool;
   config: Config;
   url: string;
   close: () => Promise<void>;
@@ -38,22 +40,58 @@ export async function createTestDatabase(): Promise<{ url: string; drop: () => P
   };
 }
 
+export const APP_ROLE_PASSWORD = 'nexus-app-test-only';
+
+/** The same database, signed in as the API's own role. */
+export function appUrl(url: string): string {
+  const u = new URL(url);
+  u.username = 'nexus_app';
+  u.password = APP_ROLE_PASSWORD;
+  return u.toString();
+}
+
+let appRoleReady: Promise<void> | undefined;
+/** Gives nexus_app a password once per run (the role is shared by every test database). */
+function appRoleCanSignIn(): Promise<void> {
+  appRoleReady ??= (async () => {
+    for (let attempt = 1; ; attempt++) {
+      const c = new pg.Client({ connectionString: ADMIN_URL });
+      await c.connect();
+      try {
+        await c.query(`ALTER ROLE nexus_app WITH LOGIN PASSWORD '${APP_ROLE_PASSWORD}'`);
+        return;
+      } catch (err) {
+        // Test runs in parallel processes can change the role at the same moment.
+        if (attempt >= 5) throw err;
+        await new Promise((r) => setTimeout(r, 50 * attempt));
+      } finally {
+        await c.end();
+      }
+    }
+  })();
+  return appRoleReady;
+}
+
 export async function setup(overrides: Record<string, string> = {}): Promise<TestEnv> {
   const { url, drop } = await createTestDatabase();
   const config = loadConfig({
     NODE_ENV: 'test',
-    DATABASE_URL: url,
+    DATABASE_URL: appUrl(url),
     RATE_LIMIT_ENABLED: 'false',
     LOG_LEVEL: 'silent',
     ...overrides,
   });
-  const pool = createPool(url, {
+  // Migrations run as the owner, like the migrate service; the API then signs
+  // in as nexus_app, the role that can't change the audit log (migration 0015).
+  const owner = createPool(url, { max: 2, onIdleError: () => {} });
+  await migrate(owner);
+  await appRoleCanSignIn();
+  const pool = createPool(appUrl(url), {
     max: config.DB_POOL_MAX,
     statementTimeoutMs: config.DB_STATEMENT_TIMEOUT_MS,
     connectTimeoutMs: config.DB_CONNECT_TIMEOUT_MS,
     onIdleError: () => {},
   });
-  await migrate(pool);
   const db = createDb(pool);
   const app = await buildApp({ config, db, logger: false });
   await app.ready();
@@ -61,11 +99,13 @@ export async function setup(overrides: Record<string, string> = {}): Promise<Tes
     app,
     db,
     pool,
+    owner,
     config,
     url,
     close: async () => {
       await app.close();
       await db.destroy();
+      await owner.end();
       await drop();
     },
   };

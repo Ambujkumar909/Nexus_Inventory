@@ -24,6 +24,8 @@ const schema = z.object({
   /** Turn off only in automated tests. */
   RATE_LIMIT_ENABLED: bool.default(true),
   DB_POOL_MAX: z.coerce.number().int().positive().default(10),
+  /** How many items of one bulk action run at once, each in its own transaction. Keep it well under DB_POOL_MAX. */
+  BULK_CONCURRENCY: z.coerce.number().int().min(1).max(16).default(4),
   /** A request whose SQL runs longer than this is stopped with a 503, so it can't hold a connection forever. */
   DB_STATEMENT_TIMEOUT_MS: z.coerce.number().int().nonnegative().default(30_000),
   /** How long a request waits for a database connection before giving up with a 503. */
@@ -35,6 +37,8 @@ const schema = z.object({
   /** For example smtps://user:password@mail.example.com:465. Only read when MAIL_TRANSPORT=smtp. */
   SMTP_URL: z.string().optional(),
   MAIL_FROM: z.string().min(3).default('Nexus Inventory <no-reply@localhost>'),
+  /** How many emails one API container sends at once (and SMTP connections it keeps open). */
+  MAIL_CONCURRENCY: z.coerce.number().int().min(1).max(20).default(5),
   /** Email employees when their request is approved, rejected, handed over or returned, and before a loan is due. */
   NOTIFY_EMPLOYEES: bool.default(true),
   /** Days before a temporary loan's return date to send a reminder. */
