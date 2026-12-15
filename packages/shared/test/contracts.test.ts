@@ -195,7 +195,7 @@ describe('input schemas', () => {
 
   it('public request: replacement needs the old device', () => {
     expect(messages(publicRequestSchema.safeParse({ ...base, type: 'REPLACEMENT' }))).toEqual([
-      'replacementServiceId: Enter the service tag or serial of the device being replaced',
+      'replacementServiceId: Enter the asset tag or serial number of the device being replaced',
     ]);
     expect(messages(publicRequestSchema.safeParse({ ...base, type: 'REPLACEMENT', replacementServiceId: '' }))).toHaveLength(1);
     expect(publicRequestSchema.safeParse({ ...base, type: 'REPLACEMENT', replacementServiceId: 'SVC-1' }).success).toBe(true);
@@ -323,13 +323,13 @@ describe('trimming and labels', () => {
       'brand: Brand is required',
       'model: Model is required',
       'serialNumber: Serial number is required',
-      'serviceId: Service ID is required',
+      'serviceId: Asset tag is required',
     ]);
     expect(messages(revisionProposalSchema.safeParse({ category: 'Laptop' }))).toEqual([
       'brand: Brand is required',
       'model: Model is required',
       'serial_number: Serial number is required',
-      'service_id: Service ID is required',
+      'service_id: Asset tag is required',
     ]);
     expect(messages(mobileSchema.safeParse('123'))).toEqual([': Enter a mobile number with 8 to 15 digits (a leading + is fine)']);
     expect(messages(emailSchema.safeParse(42))[0]).not.toBe(': Email is required');

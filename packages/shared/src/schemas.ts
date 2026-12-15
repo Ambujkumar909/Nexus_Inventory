@@ -79,7 +79,7 @@ const checkRequestDetails = (v: RequestDetails, ctx: z.RefinementCtx) => {
     ctx.addIssue({
       code: 'custom',
       path: ['replacementServiceId'],
-      message: 'Enter the service tag or serial of the device being replaced',
+      message: 'Enter the asset tag or serial number of the device being replaced',
     });
   }
 };
@@ -152,7 +152,7 @@ export const assetInputSchema = z.object({
   model: text(120, 'Model'),
   category: categorySchema,
   serialNumber: text(80, 'Serial number'),
-  serviceId: text(80, 'Service ID'),
+  serviceId: text(80, 'Asset tag'),
   specs: z.string().trim().max(500).default(''),
   purchaseDate: notFuture('Purchase date'),
 });
@@ -163,7 +163,7 @@ export const revisionProposalSchema = z.object({
   model: text(120, 'Model'),
   category: categorySchema,
   serial_number: text(80, 'Serial number'),
-  service_id: text(80, 'Service ID'),
+  service_id: text(80, 'Asset tag'),
   specs: z.string().trim().max(500).default(''),
   purchase_date: notFuture('Purchase date').nullable().optional(),
 });
