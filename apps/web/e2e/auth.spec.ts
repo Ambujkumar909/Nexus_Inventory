@@ -3,15 +3,15 @@ import { Api, ROOT_EMAIL, ROOT_PASSWORD, STATE, openTab, confirmDialog, uid } fr
 
 async function openSignIn(page: import('@playwright/test').Page) {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Admin Gateway' }).click();
+  await page.getByRole('button', { name: 'Staff sign in' }).click();
 }
 
 test.describe('sign-in and accounts', () => {
   test('a wrong password is refused with a plain message', async ({ page }) => {
     await openSignIn(page);
-    await page.getByLabel('User Email').fill(ROOT_EMAIL);
+    await page.getByLabel('Email', { exact: true }).fill(ROOT_EMAIL);
     await page.getByLabel('Password', { exact: true }).fill('not-the-password');
-    await page.getByRole('button', { name: 'Authorize Access' }).click();
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await expect(page.getByRole('alert')).toBeVisible();
     await expect(page.getByTestId('nav-dashboard')).toHaveCount(0);
   });
@@ -25,7 +25,7 @@ test.describe('sign-in and accounts', () => {
     await page.getByRole('button', { name: 'Apply for Admin Role' }).click();
     await page.getByLabel('Full Name').fill(`Neel ${id}`);
     await page.getByLabel('Employee ID').fill(`N-${id}`);
-    await page.getByLabel('Email').fill(email);
+    await page.getByLabel('Email', { exact: true }).fill(email);
     await page.getByLabel('Mobile Number').fill('+91 98765 43210');
     await page.getByLabel('Password', { exact: true }).fill(password);
     await page.getByLabel('Confirm Password').fill(password);
@@ -33,9 +33,9 @@ test.describe('sign-in and accounts', () => {
     await expect(page.getByRole('status').filter({ hasText: /approve/i })).toBeVisible();
 
     // The form switches back to sign-in. Signing in before approval says why, and only after the password is right.
-    await page.getByLabel('User Email').fill(email);
+    await page.getByLabel('Email', { exact: true }).fill(email);
     await page.getByLabel('Password', { exact: true }).fill(password);
-    await page.getByRole('button', { name: 'Authorize Access' }).click();
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await expect(page.getByRole('alert')).toContainText('waiting for a Root admin');
 
     // Root approves the account on the Identity Access page.
@@ -48,7 +48,7 @@ test.describe('sign-in and accounts', () => {
     await expect(row).toContainText('Active');
     await rootCtx.close();
 
-    await page.getByRole('button', { name: 'Authorize Access' }).click();
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await expect(page.getByTestId('nav-dashboard').first()).toBeAttached();
   });
 
@@ -63,13 +63,13 @@ test.describe('sign-in and accounts', () => {
     await root.ok('patch', `/api/users/${user.id}/approval`, { approved: true });
 
     await openSignIn(page);
-    await page.getByLabel('User Email').fill(email);
+    await page.getByLabel('Email', { exact: true }).fill(email);
     await page.getByLabel('Password', { exact: true }).fill('Suspend-Me-2026');
-    await page.getByRole('button', { name: 'Authorize Access' }).click();
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await expect(page.getByTestId('nav-dashboard').first()).toBeAttached();
 
     await root.ok('patch', `/api/users/${user.id}/approval`, { approved: false });
-    await expect(page.getByRole('button', { name: 'Authorize Access' })).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible({ timeout: 10_000 });
     await Promise.all([anon.dispose(), root.dispose()]);
   });
 
@@ -82,7 +82,7 @@ test.describe('sign-in and accounts', () => {
     // The sidebar opens on hover (or keyboard focus) to show the account controls.
     await page.getByRole('complementary').hover();
     await page.getByRole('button', { name: 'Sign out' }).click();
-    await expect(page.getByRole('button', { name: 'Admin Gateway' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Staff sign in' })).toBeVisible();
     const me = await page.request.get('/api/auth/me');
     expect(me.status()).toBe(401);
     await ctx.close();

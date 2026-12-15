@@ -98,7 +98,7 @@ describe('offboarding', () => {
     const o = (await start(person.employeeId)).json().offboarding;
     const early = await root('POST', `/api/offboardings/${o.id}/complete`);
     expect(early.statusCode).toBe(409);
-    expect(early.json().message).toMatch(/1 unit is still out/);
+    expect(early.json().message).toMatch(/1 device is still out/);
 
     await admin('POST', `/api/requests/${r.json().id}/return`, {});
     const done = await root('POST', `/api/offboardings/${o.id}/complete`);

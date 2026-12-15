@@ -32,7 +32,7 @@ function ScrapRecord({ asset: a, onClose }: { asset: AssetDto; onClose: () => vo
           </p>
           <div className="flex flex-wrap gap-6 mt-3 pt-3 border-t border-slate-200">
             <div>
-              <p className="text-xs font-semibold text-slate-400 mb-1">Serial Number</p>
+              <p className="text-xs font-semibold text-slate-400 mb-1">Serial number</p>
               <p className="font-mono text-xs font-bold text-slate-700">{a.serial_number}</p>
             </div>
             <div>
@@ -43,7 +43,7 @@ function ScrapRecord({ asset: a, onClose }: { asset: AssetDto; onClose: () => vo
         </div>
         <div className="border border-rose-100 rounded-2xl p-5 bg-white grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <p className="text-xs font-semibold text-slate-400 mb-1">Scrapped By</p>
+            <p className="text-xs font-semibold text-slate-400 mb-1">Scrapped by</p>
             <p className="font-bold text-slate-900">{a.scrapped_by_name ?? 'Not recorded (older record)'}</p>
           </div>
           <div>
@@ -52,7 +52,7 @@ function ScrapRecord({ asset: a, onClose }: { asset: AssetDto; onClose: () => vo
           </div>
           {a.last_assigned_to && (
             <div className="sm:col-span-2">
-              <p className="text-xs font-semibold text-slate-400 mb-1">Last Assigned To</p>
+              <p className="text-xs font-semibold text-slate-400 mb-1">Last assigned to</p>
               <p className="text-xs font-bold text-slate-700">{a.last_assigned_to}</p>
             </div>
           )}
@@ -92,7 +92,7 @@ export default function Scrap() {
               <th className="px-6 py-4">Device</th>
               <th className="px-6 py-4">Serial and asset tag</th>
               <th className="px-6 py-4">Outcome</th>
-              <th className="px-6 py-4 text-right">Audit</th>
+              <th className="px-6 py-4 text-right">Details</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-rose-50">
@@ -116,7 +116,7 @@ export default function Scrap() {
                     {a.scrapped_at ? formatDateTime(a.scrapped_at) : 'Date not recorded'}
                     {a.scrapped_by_name && <span className="block text-slate-400">by {a.scrapped_by_name}</span>}
                   </td>
-                  <td data-label="Audit" className="px-6 py-4 text-left md:text-right">
+                  <td data-label="Details" className="px-6 py-4 text-left md:text-right">
                     <button type="button" onClick={() => setViewing(a)} className="p-1.5 text-rose-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg" aria-label={`Scrap record of ${a.service_id}`} title="Scrap record">
                       <Icons.Clipboard className="w-4 h-4" />
                     </button>

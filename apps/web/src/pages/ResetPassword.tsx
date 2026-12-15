@@ -67,12 +67,12 @@ export function ResetPassword({ token }: { token: string }) {
               <label className={labelClass} htmlFor="rp-pass2">Confirm new password</label>
               <input id="rp-pass2" type="password" required autoComplete="new-password" maxLength={200} className={inputClass} value={confirm} onChange={(e) => setConfirm(e.target.value)} />
             </div>
-            <p className="text-[11px] font-bold text-slate-400">At least 12 characters, and not a common password. The link works once, for 30 minutes.</p>
+            <p className="text-xs font-medium text-slate-500">At least 12 characters, and not a common password. The link works once, for 30 minutes.</p>
             <button type="submit" disabled={busy} className="w-full py-5 bg-[#2C2C2C] text-white font-semibold rounded-[28px] shadow-2xl hover:bg-black transition-all text-sm disabled:opacity-60">
               {busy ? 'Saving…' : 'Set password'}
             </button>
             <p className="text-center">
-              <button type="button" onClick={() => goHash('', true)} className="text-[11px] font-bold text-slate-400 underline">
+              <button type="button" onClick={() => goHash('', true)} className="text-xs font-medium text-slate-500 underline">
                 Back
               </button>
             </p>

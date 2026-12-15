@@ -12,7 +12,7 @@ test.describe('Admin role', () => {
     await expect(page.getByTestId('nav-users')).toHaveCount(0);
 
     await openTab(page, 'inventory');
-    await expect(page.getByRole('button', { name: 'Register Asset' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Add device' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Import CSV' })).toHaveCount(0);
   });
 

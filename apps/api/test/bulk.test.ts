@@ -43,7 +43,7 @@ describe('bulk actions', () => {
     const b = await addAsset(root, 'Laptop');
     const dup = await admin('POST', '/api/bulk/assign', { items: [{ requestId: ids[0], assetId: a.id }, { requestId: ids[1], assetId: a.id }] });
     expect(dup.statusCode).toBe(400);
-    expect(dup.json().message).toBe('The same unit is picked for two requests. Pick a different unit for each.');
+    expect(dup.json().message).toBe('The same device is picked for two requests. Pick a different device for each.');
     expect(await unitStatus(a.id)).toBe('AVAILABLE');
     const res = await admin('POST', '/api/bulk/assign', { items: [{ requestId: ids[0], assetId: a.id }, { requestId: ids[1], assetId: b.id }] });
     expect(res.json()).toMatchObject({ done: 2, failed: 0 });

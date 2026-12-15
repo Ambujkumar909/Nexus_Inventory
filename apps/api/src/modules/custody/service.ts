@@ -116,30 +116,30 @@ export async function assign(db: Db, config: Config, actor: Actor, requestId: st
     if (req.status !== RequestStatus.APPROVED) {
       throw conflict(
         req.status === RequestStatus.PENDING
-          ? 'Approve this request before assigning a unit.'
+          ? 'Approve this request before assigning a device.'
           : `This request is already ${req.status.toLowerCase()}.`,
       );
     }
-    if (oldPeek && oldPeek.id === assetId) throw conflict('The new unit cannot be the one being replaced.');
+    if (oldPeek && oldPeek.id === assetId) throw conflict('The new device cannot be the one being replaced.');
 
     const lockedAssets = await lockAssetsInOrder(trx, [assetId, oldPeek?.id]);
     const unit = lockedAssets.get(assetId);
-    if (!unit) throw notFound('That unit no longer exists.');
+    if (!unit) throw notFound('That device no longer exists.');
     if (unit.status !== AssetStatus.AVAILABLE) {
-      throw conflict(`This unit is ${unit.status.toLowerCase()} now. Please pick another.`, 'ASSET_UNAVAILABLE');
+      throw conflict(`This device is ${unit.status.toLowerCase()} now. Please pick another.`, 'ASSET_UNAVAILABLE');
     }
     if (req.category && unit.category !== req.category) {
-      throw conflict(`This request is for a ${req.category}, but that unit is a ${unit.category}.`);
+      throw conflict(`This request is for a ${req.category}, but that device is a ${unit.category}.`);
     }
     if (unit.parent_asset_id) {
-      throw conflict('This accessory is linked to another unit and goes out with it. Unlink it first to hand it out on its own.', 'LINKED_ACCESSORY');
+      throw conflict('This accessory is linked to another device and goes out with it. Unlink it first to hand it out on its own.', 'LINKED_ACCESSORY');
     }
 
     // Replacement: take back the old unit in the same step (issue M3).
     if (replacementTag) {
       const old = oldPeek ? lockedAssets.get(oldPeek.id) : undefined;
       if (!old) {
-        notes.push(`No unit matches ${replacementTag}, so nothing was taken back.`);
+        notes.push(`No device matches ${replacementTag}, so nothing was taken back.`);
       } else if (old.status === AssetStatus.ASSIGNED) {
         // Under the locks, the open loan must be the one we locked above.
         const oldLoan = await requests.lockOpenLoanForAsset(trx, old.id);
@@ -209,20 +209,20 @@ export async function scrap(
     const loanPeek = await requests.findOpenLoanIdForAsset(trx, assetId);
     if (loanPeek) await requests.lockRequest(trx, loanPeek);
     const unit = await assets.lockAsset(trx, assetId);
-    if (!unit) throw notFound('That unit no longer exists.');
-    if (unit.status === AssetStatus.SCRAP) throw conflict('This unit is already scrapped.');
+    if (!unit) throw notFound('That device no longer exists.');
+    if (unit.status === AssetStatus.SCRAP) throw conflict('This device is already scrapped.');
     // Under the unit's lock, the open loan (if any) must be the one we locked above.
     const loan = await requests.lockOpenLoanForAsset(trx, unit.id);
     if (loan?.id !== loanPeek) throw changedUnderUs();
     if (opts.refuseIfOut && (loan || unit.status === AssetStatus.ASSIGNED)) {
       throw conflict(
         loan
-          ? 'This unit is out with someone. Take it back first, or scrap it on its own.'
-          : 'This accessory is out with the unit it is linked to. Take that unit back first, or scrap it on its own.',
+          ? 'This device is out with someone. Take it back first, or scrap it on its own.'
+          : 'This accessory is out with the device it is linked to. Take that device back first, or scrap it on its own.',
       );
     }
     if (loan) {
-      await requests.markRequestReturned(trx, loan.id, actor, `Unit scrapped${reason ? `: ${reason}` : ''}`);
+      await requests.markRequestReturned(trx, loan.id, actor, `Device scrapped${reason ? `: ${reason}` : ''}`);
       notes.push(`The open loan ${loan.id} was closed.`);
     }
     // A scrapped main unit keeps no accessories: they come back and are unlinked,

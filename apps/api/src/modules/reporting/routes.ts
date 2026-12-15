@@ -29,14 +29,14 @@ export function registerReportingRoutes(app: FastifyInstance, { db }: ModuleDeps
   app.get('/api/reports/assets/:id/timeline', auth, async (request) => {
     const { id } = parse(z.object({ id: z.string().uuid() }), request.params);
     const events = await q.assetTimeline(db, id, request.actor?.role);
-    if (!events) throw notFound('That unit no longer exists.');
+    if (!events) throw notFound('That device no longer exists.');
     return { events };
   });
 
   app.get('/api/reports/assets/:id', auth, async (request) => {
     const { id } = parse(z.object({ id: z.string().uuid() }), request.params);
     const profile = await q.assetProfile(db, id);
-    if (!profile) throw notFound('That unit no longer exists.');
+    if (!profile) throw notFound('That device no longer exists.');
     return profile;
   });
 }

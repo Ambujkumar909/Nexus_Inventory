@@ -77,7 +77,7 @@ describe('bulk actions change what they say they changed', () => {
     const unit = await addAsset(root, 'Laptop');
     const res = await admin('POST', '/api/bulk/assign', { items: ids.map((requestId) => ({ requestId, assetId: unit.id })) });
     expect(res.statusCode).toBe(400);
-    expect(res.json().message).toMatch(/same unit/);
+    expect(res.json().message).toMatch(/same device/);
     expect((await requestRow(ids[0]!)).status).toBe('APPROVED');
   });
 });
@@ -167,7 +167,7 @@ describe('offboarding rules', () => {
     const ob = (await start(held.employeeId)).json().offboarding.id;
     const early = await root('POST', `/api/offboardings/${ob}/complete`);
     expect(early.statusCode).toBe(409);
-    expect(early.json().message).toMatch(/^1 unit is still out/);
+    expect(early.json().message).toMatch(/^1 device is still out/);
     expect((await root('GET', `/api/offboardings/${ob}`)).json().offboarding.status).toBe('OPEN');
     expect((await admin('POST', `/api/requests/${held.id}/return`, {})).statusCode).toBe(200);
     const done = await root('POST', `/api/offboardings/${ob}/complete`);
@@ -434,7 +434,7 @@ describe('loans and accessories say and do exactly what happened', () => {
     expect(await unitRow(p2.id)).toEqual({ status: 'MAINTENANCE', parent_asset_id: null });
     expect((await requestRow(id)).status).toBe('RETURNED');
     const note = await env.db.selectFrom('asset_requests').select('return_note').where('id', '=', id).executeTakeFirstOrThrow();
-    expect(note.return_note).toBe('Unit scrapped: Water damage');
+    expect(note.return_note).toBe('Device scrapped: Water damage');
     expect((await root('POST', `/api/assets/${laptop.id}/scrap`, {})).statusCode).toBe(409);
   });
 
@@ -466,7 +466,7 @@ describe('loans and accessories say and do exactly what happened', () => {
     // The old laptop itself cannot be the new one.
     const same = await admin('POST', `/api/requests/${second}/assign`, { assetId: old.id });
     expect(same.statusCode).toBe(409);
-    expect(same.json().message).toBe('The new unit cannot be the one being replaced.');
+    expect(same.json().message).toBe('The new device cannot be the one being replaced.');
     const fresh = await addAsset(root, 'Laptop');
     const res = await admin('POST', `/api/requests/${second}/assign`, { assetId: fresh.id });
     expect(res.json().notes).toEqual([`${old.service_id} was taken back and sent for repair.`, `Back on the shelf with it: Charger ${parts[0]!.service_id}.`]);
@@ -487,7 +487,7 @@ describe('loans and accessories say and do exactly what happened', () => {
     const r2 = await approved({ type: 'REPLACEMENT', replacementServiceId: 'NOPE-404' });
     const n2 = await admin('POST', `/api/requests/${r2}/assign`, { assetId: (await addAsset(root, 'Laptop')).id });
     expect(n2.statusCode).toBe(200);
-    expect(n2.json().notes).toEqual(['No unit matches NOPE-404, so nothing was taken back.']);
+    expect(n2.json().notes).toEqual(['No device matches NOPE-404, so nothing was taken back.']);
   });
 
   it('assign refuses the wrong kind of unit, a busy unit, and a request not yet approved', async () => {
@@ -495,15 +495,15 @@ describe('loans and accessories say and do exactly what happened', () => {
     const laptop = await addAsset(root, 'Laptop');
     const p = await admin('POST', `/api/requests/${pending}/assign`, { assetId: laptop.id });
     expect(p.statusCode).toBe(409);
-    expect(p.json().message).toBe('Approve this request before assigning a unit.');
+    expect(p.json().message).toBe('Approve this request before assigning a device.');
     const id = await approved();
     const monitor = await addAsset(root, 'Monitor');
     const wrong = await admin('POST', `/api/requests/${id}/assign`, { assetId: monitor.id });
     expect(wrong.statusCode).toBe(409);
-    expect(wrong.json().message).toBe('This request is for a Laptop, but that unit is a Monitor.');
+    expect(wrong.json().message).toBe('This request is for a Laptop, but that device is a Monitor.');
     await toRepair(laptop.id);
     const busy = await admin('POST', `/api/requests/${id}/assign`, { assetId: laptop.id });
-    expect(busy.json()).toMatchObject({ error: 'ASSET_UNAVAILABLE', message: 'This unit is maintenance now. Please pick another.' });
+    expect(busy.json()).toMatchObject({ error: 'ASSET_UNAVAILABLE', message: 'This device is maintenance now. Please pick another.' });
     expect((await admin('POST', `/api/requests/REQ-0000001/assign`, { assetId: monitor.id })).statusCode).toBe(404);
     expect((await admin('POST', `/api/requests/${id}/assign`, { assetId: '00000000-0000-4000-8000-000000000000' })).statusCode).toBe(404);
     expect(await requestRow(id)).toMatchObject({ status: 'APPROVED', assigned_asset_id: null });

@@ -17,19 +17,20 @@ interface LayoutProps {
 const Layout = ({ user, onLogout, onChangePassword, children, activeTab, setActiveTab }: LayoutProps) => {
   const isRoot = hasRootPowers(user.role);
   const isAdmin = user.role === UserRole.ADMIN || isRoot;
+  const roleLabel = user.role === UserRole.SUPER_ADMIN ? 'Super Admin' : user.role === UserRole.ROOT ? 'Root admin' : 'Admin';
   const [isDark, setIsDark] = useTheme();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navItems: { id: Tab; label: string; icon: typeof Icons.Laptop; visible: boolean }[] = [
     { id: 'dashboard', label: 'Dashboard', icon: Icons.Clipboard, visible: true },
-    { id: 'inventory', label: 'Devices', icon: Icons.Laptop, visible: isAdmin },
     { id: 'requests', label: 'Requests', icon: Icons.Clipboard, visible: isAdmin },
-    { id: 'loans', label: 'On loan', icon: Icons.History, visible: isAdmin },
-    { id: 'history', label: 'History', icon: Icons.History, visible: isAdmin },
-    { id: 'scrap', label: 'Scrapped', icon: Icons.Trash, visible: isAdmin },
+    { id: 'inventory', label: 'Devices', icon: Icons.Laptop, visible: isAdmin },
+    { id: 'loans', label: 'On loan', icon: Icons.Clock, visible: isAdmin },
     { id: 'employees', label: 'Employees', icon: Icons.Users, visible: isAdmin },
     { id: 'offboarding', label: 'Offboarding', icon: Icons.Return, visible: isAdmin },
-    { id: 'revisions', label: 'Edit approvals', icon: Icons.History, visible: isRoot },
+    { id: 'history', label: 'History', icon: Icons.History, visible: isAdmin },
+    { id: 'scrap', label: 'Scrapped', icon: Icons.Trash, visible: isAdmin },
+    { id: 'revisions', label: 'Edit approvals', icon: Icons.Edit, visible: isRoot },
     { id: 'users', label: 'Staff accounts', icon: Icons.Key, visible: isRoot },
     { id: 'activity', label: 'Activity log', icon: Icons.Eye, visible: isRoot },
   ];
@@ -179,7 +180,7 @@ const Layout = ({ user, onLogout, onChangePassword, children, activeTab, setActi
             <div className="flex-1 overflow-hidden whitespace-nowrap">
               <p className="text-xs font-bold truncate">{user.name}</p>
               <p className={`text-xs font-bold ${subtleText}`}>
-                {user.role}
+                {roleLabel}
               </p>
             </div>
             <button
@@ -268,7 +269,6 @@ const Layout = ({ user, onLogout, onChangePassword, children, activeTab, setActi
                 </div>
                 <div>
                   <h2 className="text-base font-extrabold tracking-tight leading-none">Menu</h2>
-                  <p className={`text-xs font-bold mt-1 ${subtleText}`}>Navigation</p>
                 </div>
               </div>
               <button
@@ -330,7 +330,7 @@ const Layout = ({ user, onLogout, onChangePassword, children, activeTab, setActi
                     )}
                   </div>
                   <div className="min-w-0 text-left">
-                    <p className="text-[13px] font-black tracking-tight">{isDark ? 'Light Mode' : 'Dark Mode'}</p>
+                    <p className="text-[13px] font-black tracking-tight">{isDark ? 'Light mode' : 'Dark mode'}</p>
                     <p className={`text-xs font-bold ${subtleText}`}>Theme</p>
                   </div>
                 </div>
@@ -348,7 +348,7 @@ const Layout = ({ user, onLogout, onChangePassword, children, activeTab, setActi
                 </div>
                 <div className="flex-1 overflow-hidden">
                   <p className="text-xs font-bold truncate">{user.name}</p>
-                  <p className={`text-xs font-bold ${subtleText}`}>{user.role}</p>
+                  <p className={`text-xs font-bold ${subtleText}`}>{roleLabel}</p>
                 </div>
                 <button
                   type="button"
@@ -361,7 +361,7 @@ const Layout = ({ user, onLogout, onChangePassword, children, activeTab, setActi
                 <button
                   type="button"
                   onClick={() => { onLogout(); setMobileMenuOpen(false); }}
-                  aria-label="Log out"
+                  aria-label="Sign out"
                   className={`p-2 rounded-lg hover:text-rose-500 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}
                 >
                   <Icons.LogOut className="w-5 h-5" />

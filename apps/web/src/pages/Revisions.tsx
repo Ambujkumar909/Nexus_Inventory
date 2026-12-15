@@ -15,7 +15,7 @@ const FIELD_LABEL: Record<EditableAssetField, string> = {
   model: 'Model',
   category: 'Category',
   serial_number: 'Serial number',
-  service_id: 'Service tag',
+  service_id: 'Asset tag',
   specs: 'Specs',
   purchase_date: 'Purchase date',
 };
@@ -116,7 +116,7 @@ export default function Revisions() {
           </thead>
           <tbody className="divide-y divide-[#EAE3D5]">
             {data && data.items.length === 0 ? (
-              <EmptyRow colSpan={4} text={view === 'pending' ? 'No Edits Waiting' : 'No Reviewed Edits'} />
+              <EmptyRow colSpan={4} text={view === 'pending' ? 'No edits waiting' : 'No reviewed edits'} />
             ) : (
               data?.items.map((r) => (
                 <tr key={r.id} className="hover:bg-slate-50 align-top" data-testid="revision-row">

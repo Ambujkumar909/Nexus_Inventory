@@ -93,7 +93,7 @@ function RequestForm({ initial, editingId, onDone, onCancel }: { initial: Draft;
       </div>
       {d.type === RequestType.TEMPORARY && (
         <div>
-          <label className={labelClass} htmlFor={`ep-ret-${editingId ?? 'new'}`}>Return Date</label>
+          <label className={labelClass} htmlFor={`ep-ret-${editingId ?? 'new'}`}>Return date</label>
           <input id={`ep-ret-${editingId ?? 'new'}`} type="date" className={inputClass} min={localToday()} value={d.returnDate} onChange={(e) => set('returnDate', e.target.value)} />
           {fe('returnDate')}
         </div>
@@ -106,7 +106,7 @@ function RequestForm({ initial, editingId, onDone, onCancel }: { initial: Draft;
         </div>
       )}
       <div>
-        <label className={labelClass} htmlFor={`ep-reason-${editingId ?? 'new'}`}>Why you need it</label>
+        <label className={labelClass} htmlFor={`ep-reason-${editingId ?? 'new'}`}>Reason</label>
         <textarea id={`ep-reason-${editingId ?? 'new'}`} rows={3} maxLength={2000} className={inputClass} value={d.reason} onChange={(e) => set('reason', e.target.value)} />
         {fe('reason')}
       </div>
@@ -310,7 +310,7 @@ export function EmployeePortal({ token }: { token: string | null }) {
               <Icons.Laptop className="w-7 h-7" />
             </div>
             <div>
-              <h1 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">My Requests</h1>
+              <h1 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">My requests</h1>
               <p className="text-slate-400 text-xs font-bold mt-1">{me ? `${me.employee.name} · ${me.employee.employeeId}` : 'Employee sign-in'}</p>
             </div>
           </div>

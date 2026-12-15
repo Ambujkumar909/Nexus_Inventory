@@ -21,7 +21,7 @@ export function registerRevisionRoutes(app: FastifyInstance, { db }: ModuleDeps,
     const { id } = parse(uuidParams, request.params);
     const revision = await revisions.approve(db, actorOf(request), id);
     if ('stale' in revision) {
-      throw conflict('This unit was changed after the edit was proposed, so the edit was marked out of date. Ask for a new edit if it is still needed.', 'STALE_REVISION');
+      throw conflict('This device was changed after the edit was proposed, so the edit was marked out of date. Ask for a new edit if it is still needed.', 'STALE_REVISION');
     }
     return { revision };
   });

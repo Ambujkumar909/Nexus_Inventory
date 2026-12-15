@@ -20,9 +20,9 @@ test.describe('Password reset by email', () => {
     const other = await Api.signedIn(email, oldPassword);
 
     await page.goto('/');
-    await page.getByRole('button', { name: 'Admin Gateway' }).click();
+    await page.getByRole('button', { name: 'Staff sign in' }).click();
     await page.getByRole('button', { name: 'Forgot password?' }).click();
-    await page.getByLabel('User Email').fill(email);
+    await page.getByLabel('Email', { exact: true }).fill(email);
     await page.getByRole('button', { name: 'Email me a link' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'a reset link is on its way' })).toBeVisible();
 
@@ -55,10 +55,10 @@ test.describe('Password reset by email', () => {
     await again.close();
 
     await page.goto('/');
-    await page.getByRole('button', { name: 'Admin Gateway' }).click();
-    await page.getByLabel('User Email').fill(email);
+    await page.getByRole('button', { name: 'Staff sign in' }).click();
+    await page.getByLabel('Email', { exact: true }).fill(email);
     await page.getByLabel('Password', { exact: true }).fill(newPassword);
-    await page.getByRole('button', { name: 'Authorize Access' }).click();
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await expect(page.getByTestId('nav-dashboard').first()).toBeAttached();
 
     await Promise.all([anon.dispose(), root.dispose(), other.dispose()]);

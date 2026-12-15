@@ -26,7 +26,7 @@ export function registerAssetRoutes(app: FastifyInstance, { db }: ModuleDeps, gu
   app.get('/api/assets/:id', { preHandler: guards.requireUser }, async (request) => {
     const { id } = parse(idParams, request.params);
     const asset = await repo.getAsset(db, id);
-    if (!asset) throw notFound('That unit no longer exists.');
+    if (!asset) throw notFound('That device no longer exists.');
     return { asset };
   });
 
@@ -54,9 +54,9 @@ export function registerAssetRoutes(app: FastifyInstance, { db }: ModuleDeps, gu
     const { note } = parse(noteSchema, request.body);
     const asset = await db.transaction().execute(async (trx) => {
       const a = await repo.lockAsset(trx, id);
-      if (!a) throw notFound('That unit no longer exists.');
+      if (!a) throw notFound('That device no longer exists.');
       if (a.status !== AssetStatus.AVAILABLE) {
-        throw conflict(a.status === AssetStatus.ASSIGNED ? 'Take the return first, then send it for repair.' : `This unit is ${a.status.toLowerCase()}.`);
+        throw conflict(a.status === AssetStatus.ASSIGNED ? 'Take the return first, then send it for repair.' : `This device is ${a.status.toLowerCase()}.`);
       }
       await repo.markMaintenance(trx, id, note, actorOf(request));
       return repo.getAsset(trx, id);
@@ -68,8 +68,8 @@ export function registerAssetRoutes(app: FastifyInstance, { db }: ModuleDeps, gu
     const { id } = parse(idParams, request.params);
     const asset = await db.transaction().execute(async (trx) => {
       const a = await repo.lockAsset(trx, id);
-      if (!a) throw notFound('That unit no longer exists.');
-      if (a.status !== AssetStatus.MAINTENANCE) throw conflict('This unit is not in repair.');
+      if (!a) throw notFound('That device no longer exists.');
+      if (a.status !== AssetStatus.MAINTENANCE) throw conflict('This device is not in repair.');
       await repo.markAvailable(trx, id);
       return repo.getAsset(trx, id);
     });
@@ -82,19 +82,19 @@ export function registerAssetRoutes(app: FastifyInstance, { db }: ModuleDeps, gu
   app.post('/api/assets/:id/accessories', { preHandler: guards.requireUser }, async (request) => {
     const { id } = parse(idParams, request.params);
     const { accessoryId } = parse(accessoryLinkSchema, request.body);
-    if (accessoryId === id) throw conflict('A unit cannot be its own accessory.');
+    if (accessoryId === id) throw conflict('A device cannot be its own accessory.');
     await db.transaction().execute(async (trx) => {
       const parent = await repo.lockAsset(trx, id);
-      if (!parent) throw notFound('That unit no longer exists.');
+      if (!parent) throw notFound('That device no longer exists.');
       const acc = await repo.lockAsset(trx, accessoryId);
       if (!acc) throw notFound('That accessory no longer exists.');
       if (!MAIN_UNIT_CATEGORIES.includes(parent.category)) throw conflict(`Accessories can be linked to a ${MAIN_UNIT_CATEGORIES.join(', ')} only.`);
-      if (parent.parent_asset_id) throw conflict('That unit is itself linked as an accessory.');
+      if (parent.parent_asset_id) throw conflict('That device is itself linked as an accessory.');
       if (!ACCESSORY_CATEGORIES.includes(acc.category)) throw conflict(`A ${acc.category} can't be linked as an accessory.`);
-      if (parent.status === AssetStatus.SCRAP) throw conflict('That unit is scrapped.');
-      if (parent.status === AssetStatus.ASSIGNED) throw conflict('Link accessories while the unit is back on the shelf, not while it is out.');
+      if (parent.status === AssetStatus.SCRAP) throw conflict('That device is scrapped.');
+      if (parent.status === AssetStatus.ASSIGNED) throw conflict('Link accessories while the device is back on the shelf, not while it is out.');
       if (acc.parent_asset_id === parent.id) return;
-      if (acc.parent_asset_id) throw conflict('That accessory is already linked to another unit. Unlink it there first.');
+      if (acc.parent_asset_id) throw conflict('That accessory is already linked to another device. Unlink it there first.');
       if (acc.status !== AssetStatus.AVAILABLE) throw conflict(`That accessory is ${acc.status.toLowerCase()}. Only one on the shelf can be linked.`);
       await repo.setParent(trx, acc.id, parent.id);
     });
@@ -105,10 +105,10 @@ export function registerAssetRoutes(app: FastifyInstance, { db }: ModuleDeps, gu
     const { id, accessoryId } = parse(z.object({ id: z.string().uuid(), accessoryId: z.string().uuid() }), request.params);
     await db.transaction().execute(async (trx) => {
       const parent = await repo.lockAsset(trx, id);
-      if (!parent) throw notFound('That unit no longer exists.');
+      if (!parent) throw notFound('That device no longer exists.');
       const acc = await repo.lockAsset(trx, accessoryId);
-      if (!acc || acc.parent_asset_id !== parent.id) throw notFound('That accessory is not linked to this unit.');
-      if (parent.status === AssetStatus.ASSIGNED) throw conflict('This unit is out with its accessories. Take the return first, then unlink.');
+      if (!acc || acc.parent_asset_id !== parent.id) throw notFound('That accessory is not linked to this device.');
+      if (parent.status === AssetStatus.ASSIGNED) throw conflict('This device is out with its accessories. Take the return first, then unlink.');
       await repo.setParent(trx, acc.id, null);
     });
     return { accessories: await repo.listAccessories(db, id) };

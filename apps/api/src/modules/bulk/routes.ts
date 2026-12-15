@@ -37,7 +37,7 @@ export async function eachItem<T>(items: T[], idOf: (t: T) => string, run: (t: T
       if (err instanceof AppError && err.statusCode < 500) return { id: idOf(item), ok: false, message: err.message };
       const code = (err as { code?: string }).code ?? '';
       if (code === 'NX001') return { id: idOf(item), ok: false, message: 'This person is being offboarded.' };
-      if (code === '23505') return { id: idOf(item), ok: false, message: 'This unit is already out on another request.' };
+      if (code === '23505') return { id: idOf(item), ok: false, message: 'This device is already out on another request.' };
       // Held by someone else for too long (or still clashing after retries):
       // this item only failed, and nothing of it was saved. Go on with the rest.
       if (BUSY.has(code)) return { id: idOf(item), ok: false, message: 'Someone else is changing this right now. Please try it again.' };
@@ -76,7 +76,7 @@ export function registerBulkRoutes(app: FastifyInstance, { db, config }: ModuleD
     const { items } = parse(bulkAssignSchema, request.body);
     const assetIds = items.map((i) => i.assetId);
     if (new Set(assetIds).size !== assetIds.length) {
-      throw new AppError(400, 'BAD_REQUEST', 'The same unit is picked for two requests. Pick a different unit for each.');
+      throw new AppError(400, 'BAD_REQUEST', 'The same device is picked for two requests. Pick a different device for each.');
     }
     return eachItem(unique(items, (i) => i.requestId), (i) => i.requestId, (i) => custody.assign(db, config, actorOf(request), i.requestId, i.assetId), width);
   });

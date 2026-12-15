@@ -38,7 +38,7 @@ describe('assigning', () => {
     const a = await addAsset(root);
     const pending = await root('POST', `/api/requests/${r.id}/assign`, { assetId: a.id });
     expect(pending.statusCode).toBe(409);
-    expect(pending.json().message).toBe('Approve this request before assigning a unit.');
+    expect(pending.json().message).toBe('Approve this request before assigning a device.');
     await root('POST', `/api/requests/${r.id}/reject`, { reason: 'no' });
     const rejected = await root('POST', `/api/requests/${r.id}/assign`, { assetId: a.id });
     expect(rejected.json().message).toBe('This request is already rejected.');
@@ -52,7 +52,7 @@ describe('assigning', () => {
     await root('POST', `/api/assets/${a.id}/maintenance`, { note: 'fan' });
     const res = await root('POST', `/api/requests/${r.id}/assign`, { assetId: a.id });
     expect(res.statusCode).toBe(409);
-    expect(res.json()).toMatchObject({ error: 'ASSET_UNAVAILABLE', message: 'This unit is maintenance now. Please pick another.' });
+    expect(res.json()).toMatchObject({ error: 'ASSET_UNAVAILABLE', message: 'This device is maintenance now. Please pick another.' });
     expect((await request(r.id)).status).toBe('APPROVED');
   });
 
@@ -102,7 +102,7 @@ describe('replacements', () => {
     const r = await submitRequest(env, { type: 'REPLACEMENT', replacementServiceId: 'NO-SUCH-TAG' });
     await approve(r.id);
     const res = await root('POST', `/api/requests/${r.id}/assign`, { assetId: (await addAsset(root)).id });
-    expect(res.json().notes).toEqual(['No unit matches NO-SUCH-TAG, so nothing was taken back.']);
+    expect(res.json().notes).toEqual(['No device matches NO-SUCH-TAG, so nothing was taken back.']);
   });
 
   it('cannot hand out the unit being replaced', async () => {
@@ -111,7 +111,7 @@ describe('replacements', () => {
     await approve(r.id);
     const res = await root('POST', `/api/requests/${r.id}/assign`, { assetId: old.assetId });
     expect(res.statusCode).toBe(409);
-    expect(res.json().message).toBe('The new unit cannot be the one being replaced.');
+    expect(res.json().message).toBe('The new device cannot be the one being replaced.');
     expect((await request(old.requestId)).status).toBe('ASSIGNED');
   });
 
@@ -166,22 +166,22 @@ describe('scrapping', () => {
     const l = await loan();
     const res = await root('POST', `/api/assets/${l.assetId}/scrap`, { reason: 'water damage' });
     expect(res.json().notes).toEqual([`The open loan ${l.requestId} was closed.`]);
-    expect(await request(l.requestId)).toMatchObject({ status: 'RETURNED', return_note: 'Unit scrapped: water damage' });
+    expect(await request(l.requestId)).toMatchObject({ status: 'RETURNED', return_note: 'Device scrapped: water damage' });
     expect((await unit(l.assetId)).status).toBe('SCRAP');
     const again = await root('POST', `/api/assets/${l.assetId}/scrap`, {});
     expect(again.statusCode).toBe(409);
-    expect(again.json().message).toBe('This unit is already scrapped.');
+    expect(again.json().message).toBe('This device is already scrapped.');
   });
 
   it('without a reason, and with no loan to close', async () => {
     const l = await loan();
     await root('POST', `/api/assets/${l.assetId}/scrap`, {});
-    expect((await request(l.requestId)).return_note).toBe('Unit scrapped');
+    expect((await request(l.requestId)).return_note).toBe('Device scrapped');
     const shelf = await addAsset(root);
     expect((await root('POST', `/api/assets/${shelf.id}/scrap`, {})).json()).toEqual({ notes: [] });
     const missing = await root('POST', '/api/assets/6f1c2a5e-8b8f-4c3e-9d7a-1b2c3d4e5f60/scrap', {});
     expect(missing.statusCode).toBe(404);
-    expect(missing.json().message).toBe('That unit no longer exists.');
+    expect(missing.json().message).toBe('That device no longer exists.');
   });
 });
 

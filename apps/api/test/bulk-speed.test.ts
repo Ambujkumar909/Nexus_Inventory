@@ -142,7 +142,7 @@ describe('eachItem', () => {
     );
     expect(out.results.map((r) => [r.id, r.ok, r.message])).toEqual([
       ['40P01', false, 'Someone else is changing this right now. Please try it again.'],
-      ['23505', false, 'This unit is already out on another request.'],
+      ['23505', false, 'This device is already out on another request.'],
       ['NX001', false, 'This person is being offboarded.'],
       ['55P03', false, 'Someone else is changing this right now. Please try it again.'],
     ]);

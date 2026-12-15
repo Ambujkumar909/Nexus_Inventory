@@ -25,8 +25,8 @@ test.describe('Employee sign-in with an emailed link', () => {
     await expect(page).toHaveURL(/#\/employee$/);
 
     const form = page.getByTestId('new-request-form');
-    await form.getByLabel('Asset Category').selectOption('Monitor');
-    await form.getByLabel('Why you need it').fill('Second screen for design reviews');
+    await form.getByLabel('Device type').selectOption('Monitor');
+    await form.getByLabel('Reason').fill('Second screen for design reviews');
     await form.getByRole('button', { name: 'Send request' }).click();
     const card = page.getByTestId('my-request').filter({ hasText: 'Second screen for design reviews' });
     await expect(card).toContainText(/pending/i);
@@ -34,7 +34,7 @@ test.describe('Employee sign-in with an emailed link', () => {
 
     await card.getByRole('button', { name: 'Edit' }).click();
     const edit = page.getByTestId('edit-request-form');
-    await edit.getByLabel('Why you need it').fill('Second screen for design reviews, 27 inch please');
+    await edit.getByLabel('Reason').fill('Second screen for design reviews, 27 inch please');
     await edit.getByRole('button', { name: 'Save changes' }).click();
     await expect(page.getByTestId('my-request').filter({ hasText: '27 inch please' })).toBeVisible();
 

@@ -50,8 +50,8 @@ const same = (a: unknown, b: unknown) => (a ?? null) === (b ?? null);
  */
 export async function propose(db: Db, actor: Actor, assetId: string, input: RevisionProposalInput): Promise<AssetRevisionDto> {
   const asset = await assets.getAsset(db, assetId);
-  if (!asset) throw notFound('That unit no longer exists.');
-  if (asset.status === AssetStatus.SCRAP) throw conflict('A scrapped unit cannot be edited.');
+  if (!asset) throw notFound('That device no longer exists.');
+  if (asset.status === AssetStatus.SCRAP) throw conflict('A scrapped device cannot be edited.');
 
   const current = pickEditable(asset);
   const proposed: AssetEditableValues = { ...input, purchase_date: input.purchase_date ?? null } as AssetEditableValues;
@@ -86,7 +86,7 @@ export async function approve(db: Db, actor: Actor, revisionId: string): Promise
     if (!rev) throw notFound('That edit no longer exists.');
     if (rev.status !== RevisionStatus.PENDING) throw conflict(`This edit is already ${rev.status.toLowerCase()}.`);
     const asset = await assets.lockAsset(trx, rev.asset_id);
-    if (!asset) throw notFound('That unit no longer exists.');
+    if (!asset) throw notFound('That device no longer exists.');
 
     const current = pickEditable(asset) as Record<string, unknown>;
     const stale = Object.entries(rev.old_values).some(([field, value]) => !same(current[field], value));
@@ -95,7 +95,7 @@ export async function approve(db: Db, actor: Actor, revisionId: string): Promise
       // The unit changed after this edit was proposed: don't overwrite the newer values.
       await trx
         .updateTable('asset_revisions')
-        .set({ status: RevisionStatus.STALE, reviewed_by_id: actor.id, reviewed_by_name: actor.name, reviewed_at: now, rejection_reason: 'The unit changed after this edit was proposed.' })
+        .set({ status: RevisionStatus.STALE, reviewed_by_id: actor.id, reviewed_by_name: actor.name, reviewed_at: now, rejection_reason: 'The device changed after this edit was proposed.' })
         .where('id', '=', revisionId)
         .execute();
       // Commit the STALE mark, then tell the reviewer.
@@ -105,10 +105,10 @@ export async function approve(db: Db, actor: Actor, revisionId: string): Promise
     const newCategory = (rev.new_values as Partial<Editable>).category;
     if (newCategory && newCategory !== asset.category) {
       if (asset.parent_asset_id && !ACCESSORY_CATEGORIES.includes(newCategory)) {
-        throw conflict(`This unit is linked as an accessory, and a ${newCategory} can't be one. Unlink it first.`);
+        throw conflict(`This device is linked as an accessory, and a ${newCategory} can't be one. Unlink it first.`);
       }
       if (!MAIN_UNIT_CATEGORIES.includes(newCategory) && (await assets.listAccessories(trx, asset.id)).length > 0) {
-        throw conflict(`This unit has accessories linked, and a ${newCategory} can't have any. Unlink them first.`);
+        throw conflict(`This device has accessories linked, and a ${newCategory} can't have any. Unlink them first.`);
       }
     }
     await assets.applyEdit(trx, asset.id, rev.new_values as Editable); // unique indexes stop duplicate serials/tags

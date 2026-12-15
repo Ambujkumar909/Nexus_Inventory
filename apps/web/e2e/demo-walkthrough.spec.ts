@@ -137,7 +137,7 @@ test('Employee: signs in with the emailed link and sends a request', async ({ pa
   await expect(page.getByText(EMPLOYEE.name).first()).toBeVisible();
   await checkScreen(page, 'employee-home');
   const form = page.getByTestId('new-request-form');
-  await form.getByLabel(/Category/).selectOption('Keyboard');
+  await form.getByLabel(/Device type/).selectOption('Keyboard');
   await form.getByLabel(/Why you need it|Reason/).fill('Keyboard for the new desk');
   await form.getByRole('button', { name: /Send request/ }).click();
   await expect(page.getByTestId('my-request').filter({ hasText: 'Keyboard for the new desk' })).toBeVisible();

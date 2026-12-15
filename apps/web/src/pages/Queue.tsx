@@ -94,7 +94,7 @@ export default function Queue({ onAssign }: { onAssign: (r: RequestRow) => void 
           </thead>
           <tbody className="divide-y divide-[#EAE3D5]">
             {data && data.items.length === 0 ? (
-              <EmptyRow colSpan={6} text="Queue Clear or No Matches" />
+              <EmptyRow colSpan={6} text="No requests match" />
             ) : (
               data?.items.map((r) => (
                 <tr key={r.id} className="hover:bg-slate-50 transition-colors" data-testid="queue-row">
@@ -131,7 +131,7 @@ export default function Queue({ onAssign }: { onAssign: (r: RequestRow) => void 
                     {r.asset ? (
                       <AssetLabel asset={r.asset} />
                     ) : (
-                      <span className="text-xs text-slate-300 font-bold">{r.status === RequestStatus.REJECTED ? 'Request Denied' : 'Pending Match'}</span>
+                      <span className="text-xs text-slate-300 font-bold">{r.status === RequestStatus.REJECTED ? 'Rejected' : 'Not assigned yet'}</span>
                     )}
                   </td>
                   <td data-label="Status" className="px-4 py-3">

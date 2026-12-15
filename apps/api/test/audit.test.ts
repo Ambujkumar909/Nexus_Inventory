@@ -49,7 +49,7 @@ describe('audit log: who did what', () => {
       ['user', 'Arjun Admin', 'RETURNED'],
     ]);
     expect(req[1]!.before).toEqual({ status: 'PENDING', approved_at: null, approved_by_id: null, approved_by_name: null });
-    expect(req.map(describeAuditEvent)).toEqual(['Request submitted for a Laptop', 'Request approved', 'Unit handed over', 'Unit returned: All good']);
+    expect(req.map(describeAuditEvent)).toEqual(['Request submitted for a Laptop', 'Request approved', 'Device handed over', 'Device returned: All good']);
 
     const unitEvents = (await eventsFor('assets', unit.id)).filter((e) => e.action === 'update');
     expect(unitEvents.map((e) => [e.actor_id, e.after?.status])).toEqual([
@@ -159,11 +159,11 @@ describe('audit log: who can read it', () => {
     expect(events.map(describeAuditEvent)).toEqual([
       'Edit proposed',
       // One transaction: the request is updated after the unit, so its row comes later.
-      'Unit handed over',
+      'Device handed over',
       'Handed out to ' + (await env.db.selectFrom('asset_requests').select('employee_id').where('id', '=', r.id).executeTakeFirstOrThrow()).employee_id,
       'Request approved',
       'Request submitted for a Laptop',
-      'Unit registered',
+      'Device added',
     ]);
     expect(events.every((e) => !('ip' in e))).toBe(true);
     expect((await admin.call('GET', '/api/reports/assets/00000000-0000-0000-0000-000000000000/timeline')).statusCode).toBe(404);

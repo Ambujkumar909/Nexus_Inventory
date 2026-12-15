@@ -21,8 +21,8 @@ export interface UnitFacts {
 export type RequestEvent = 'approved' | 'rejected' | 'assigned' | 'returned' | 'due_soon' | 'overdue';
 
 const firstName = (name: string) => name.trim().split(/\s+/)[0] || name;
-const what = (r: RequestFacts) => (r.category ? `${r.category.toLowerCase() === 'mobiles' ? 'mobile phone' : r.category}` : 'unit');
-const unitLine = (u: UnitFacts) => `${u.brand} ${u.model}`.trim() + ` (service ID ${u.service_id})`;
+const what = (r: RequestFacts) => (r.category ? `${r.category.toLowerCase() === 'mobiles' ? 'mobile phone' : r.category}` : 'device');
+const unitLine = (u: UnitFacts) => `${u.brand} ${u.model}`.trim() + ` (asset tag ${u.service_id})`;
 const footer = (config: Config, r: RequestFacts) =>
   `\n\nYou can check this request at any time at ${config.APP_BASE_URL} with request ID ${r.id}.\n\nThis is an automatic message from Nexus Inventory.`;
 
@@ -33,7 +33,7 @@ export function requestEmail(config: Config, event: RequestEvent, r: RequestFact
     case 'approved':
       return {
         subject: `Your ${what(r)} request ${r.id} is approved`,
-        body: `${hi}Your request ${r.id} for a ${what(r)} is approved. The IT team will hand a unit over to you soon.${footer(config, r)}`,
+        body: `${hi}Your request ${r.id} for a ${what(r)} is approved. The IT team will hand a device over to you soon.${footer(config, r)}`,
       };
     case 'rejected':
       return {

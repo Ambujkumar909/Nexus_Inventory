@@ -27,7 +27,7 @@ function Fields({ v, set, errors, requireDate }: { v: Values; set: (k: keyof Val
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
       <div className="sm:col-span-2">
-        <label className={labelClass} htmlFor="af-cat">Category</label>
+        <label className={labelClass} htmlFor="af-cat">Device type</label>
         <select id="af-cat" className={inputClass} value={v.category} onChange={(e) => set('category', e.target.value)}>
           {ASSET_CATEGORIES.map((c) => (
             <option key={c} value={c}>{c}</option>
@@ -46,7 +46,7 @@ function Fields({ v, set, errors, requireDate }: { v: Values; set: (k: keyof Val
         {fe('model')}
       </div>
       <div>
-        <label className={labelClass} htmlFor="af-serial">Serial Number</label>
+        <label className={labelClass} htmlFor="af-serial">Serial number</label>
         <input id="af-serial" required maxLength={80} className={inputClass} value={v.serialNumber} onChange={(e) => set('serialNumber', e.target.value)} />
         {fe('serialNumber', 'serial_number')}
       </div>
@@ -56,12 +56,12 @@ function Fields({ v, set, errors, requireDate }: { v: Values; set: (k: keyof Val
         {fe('serviceId', 'service_id')}
       </div>
       <div className="sm:col-span-2">
-        <label className={labelClass} htmlFor="af-specs">Specification (comma separated)</label>
+        <label className={labelClass} htmlFor="af-specs">Specs (separate with commas)</label>
         <input id="af-specs" maxLength={500} placeholder="e.g. 16GB, i7, 512GB or 27-inch, 4K" className={inputClass} value={v.specs} onChange={(e) => set('specs', e.target.value)} />
         {fe('specs')}
       </div>
       <div className="sm:col-span-2">
-        <label className={labelClass} htmlFor="af-date">Date of Purchase{requireDate ? '' : ' (optional)'}</label>
+        <label className={labelClass} htmlFor="af-date">Purchase date{requireDate ? '' : ' (optional)'}</label>
         <input id="af-date" type="date" required={requireDate} max={localToday()} className={inputClass} value={v.purchaseDate} onChange={(e) => set('purchaseDate', e.target.value)} />
         {fe('purchaseDate', 'purchase_date')}
       </div>
@@ -161,7 +161,7 @@ export function EditAssetModal({ asset: a, onClose }: { asset: AssetDto; onClose
         {f.error && <p className="text-sm font-bold text-rose-600" role="alert">{f.error}</p>}
         <div className="flex gap-3 justify-end">
           <button type="button" className={secondaryButton} onClick={onClose}>Cancel</button>
-          <button type="submit" className={primaryButton} disabled={f.busy}>{f.busy ? 'Sending…' : 'Send for Review'}</button>
+          <button type="submit" className={primaryButton} disabled={f.busy}>{f.busy ? 'Sending…' : 'Send for approval'}</button>
         </div>
       </form>
     </Modal>

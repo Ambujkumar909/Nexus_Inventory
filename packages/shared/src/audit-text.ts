@@ -20,7 +20,7 @@ export interface AuditEventDto {
   action: AuditAction;
   entity_type: string;
   entity_id: string;
-  /** A name people recognise for the record: a service tag, request number or person's name. */
+  /** A name people recognise for the record: an asset tag, request number or person's name. */
   record_label?: string | null;
   before: Record<string, unknown> | null;
   after: Record<string, unknown> | null;
@@ -30,15 +30,15 @@ export interface AuditEventDto {
 const word = (s: unknown) => (typeof s === 'string' ? s.charAt(0) + s.slice(1).toLowerCase() : String(s));
 const FIELD_LABELS: Record<string, string> = {
   serial_number: 'serial',
-  service_id: 'service tag',
+  service_id: 'asset tag',
   purchase_date: 'purchase date',
   employee_name: 'name',
   employee_email: 'email',
   return_date: 'return date',
-  replacement_service_id: 'unit being replaced',
+  replacement_service_id: 'device being replaced',
   mobile_number: 'mobile number',
   is_approved: 'access',
-  parent_asset_id: 'parent unit',
+  parent_asset_id: 'main device',
   last_day: 'last day',
 };
 const IGNORED_FIELDS = new Set([
@@ -72,23 +72,23 @@ export function describeAuditEvent(e: Pick<AuditEventDto, 'action' | 'entity_typ
   const status = after.status as string | undefined;
   switch (e.entity_type) {
     case 'asset_requests': {
-      if (e.action === 'create') return `Request submitted for a ${String(after.category ?? 'unit')}`;
+      if (e.action === 'create') return `Request submitted for a ${String(after.category ?? 'device')}`;
       if (e.action === 'delete') return 'Request deleted';
       if (status === 'APPROVED') return 'Request approved';
       if (status === 'REJECTED') return after.rejection_reason ? `Request rejected: ${String(after.rejection_reason)}` : 'Request rejected';
-      if (status === 'ASSIGNED') return 'Unit handed over';
-      if (status === 'RETURNED') return after.return_note ? `Unit returned: ${String(after.return_note)}` : 'Unit returned';
+      if (status === 'ASSIGNED') return 'Device handed over';
+      if (status === 'RETURNED') return after.return_note ? `Device returned: ${String(after.return_note)}` : 'Device returned';
       if (status === 'CANCELLED') return 'Request cancelled by the employee';
       return `Request edited${fieldsText(e)}`;
     }
     case 'assets': {
-      if (e.action === 'create') return 'Unit registered';
-      if (e.action === 'delete') return 'Unit deleted';
+      if (e.action === 'create') return 'Device added';
+      if (e.action === 'delete') return 'Device deleted';
       if (status === 'ASSIGNED') return after.last_assigned_to ? `Handed out to ${String(after.last_assigned_to)}` : 'Handed out';
       if (status === 'MAINTENANCE') return after.maintenance_note ? `Sent for repair: ${String(after.maintenance_note)}` : 'Sent for repair';
       if (status === 'SCRAP') return 'Scrapped';
       if (status === 'AVAILABLE') return before.status === 'MAINTENANCE' ? 'Repair finished, back on the shelf' : 'Back on the shelf';
-      if ('parent_asset_id' in after) return after.parent_asset_id ? 'Linked to a parent unit' : 'Unlinked from its parent unit';
+      if ('parent_asset_id' in after) return after.parent_asset_id ? 'Linked to a main device' : 'Unlinked from its main device';
       return `Details changed${fieldsText(e)}`;
     }
     case 'asset_revisions': {
@@ -126,7 +126,7 @@ export function describeAuditEvent(e: Pick<AuditEventDto, 'action' | 'entity_typ
 
 /** A human name for an audited table, for filters and the audit page. */
 export const AUDIT_ENTITY_LABELS: Record<AuditEntity, string> = {
-  assets: 'Units',
+  assets: 'Devices',
   asset_requests: 'Requests',
   asset_revisions: 'Proposed edits',
   users: 'Admin accounts',

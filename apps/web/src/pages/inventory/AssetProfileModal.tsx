@@ -69,7 +69,7 @@ function Accessories({ unit, linked, onChanged }: { unit: AssetDto; linked: Asse
         ))}
       </ul>
       {locked ? (
-        <p className="text-xs font-bold text-slate-400">{unit.status === AssetStatus.ASSIGNED ? 'Out with its accessories. Link or unlink once it is back.' : 'Scrapped devices keep no accessories.'}</p>
+        <p className="text-xs font-medium text-slate-500">{unit.status === AssetStatus.ASSIGNED ? 'Out with its accessories. Link or unlink once it is back.' : 'Scrapped devices keep no accessories.'}</p>
       ) : (
         <div className="space-y-2">
           <form
@@ -84,10 +84,10 @@ function Accessories({ unit, linked, onChanged }: { unit: AssetDto; linked: Asse
               Find
             </button>
           </form>
-          {found && found.length === 0 && <p className="text-xs font-bold text-slate-400">No free accessories match.</p>}
+          {found && found.length === 0 && <p className="text-xs font-medium text-slate-500">No free accessories match.</p>}
           {found?.map((a) => (
             <div key={a.id} className="flex items-center justify-between gap-2 p-2 rounded-lg bg-slate-50">
-              <span className="text-[11px] font-bold text-slate-700">
+              <span className="text-xs font-bold text-slate-700">
                 {a.category} · {a.brand} {a.model} <span className="font-mono text-slate-400">{a.service_id}</span>
               </span>
               <button type="button" disabled={busy} onClick={() => void act(() => assets.linkAccessory(unit.id, a.id), `${a.service_id} linked.`)} className="px-3 py-1 bg-emerald-600 text-white rounded-lg text-xs font-semibold disabled:opacity-40">
@@ -113,7 +113,7 @@ function Timeline({ events }: { events: AuditEventDto[] | null }) {
           {events.map((e) => (
             <li key={e.id}>
               <p className="text-xs font-bold text-slate-800">{describeAuditEvent(e)}</p>
-              <p className="text-xs font-bold text-slate-400">
+              <p className="text-xs font-medium text-slate-500">
                 {formatDateTime(e.at)} · {e.actor_name ?? (e.actor_type === 'system' ? 'System' : e.actor_type === 'public' ? 'Request form' : 'Someone')}
               </p>
             </li>
@@ -189,7 +189,7 @@ export function AssetProfileModal({ asset, onClose }: { asset: AssetDto; onClose
         )}
         {profile && isMain(a.category) && <Accessories unit={a} linked={profile.accessories} onChanged={() => setNudge((n) => n + 1)} />}
         <div>
-          <h4 className="text-xs font-semibold text-slate-400 mb-3">Custody history</h4>
+          <h4 className="text-xs font-semibold text-slate-400 mb-3">Assignment history</h4>
           {error && <p className="text-xs font-bold text-rose-600">{error}</p>}
           {!profile && !error && <LoadingBar show />}
           {profile && profile.loans.length === 0 && <p className="text-xs font-bold text-slate-300">This device has never been assigned.</p>}
@@ -201,7 +201,7 @@ export function AssetProfileModal({ asset, onClose }: { asset: AssetDto; onClose
                     <p className="text-xs font-bold text-slate-800">
                       {l.employee_name} <span className="font-mono text-xs text-slate-400">{l.employee_id}</span>
                     </p>
-                    <p className="text-xs font-bold text-slate-400">
+                    <p className="text-xs font-medium text-slate-500">
                       {l.type} · {l.id}
                     </p>
                   </div>

@@ -45,18 +45,18 @@ export default function History() {
         { header: 'Request ID', value: (r) => r.id },
         { header: 'Assigned to', value: (r) => r.employee_name },
         { header: 'Employee ID', value: (r) => r.employee_id },
-        { header: 'Request Type', value: (r) => r.type },
+        { header: 'Request type', value: (r) => r.type },
         { header: 'Type', value: (r) => r.asset?.category ?? r.category ?? '' },
-        { header: 'Brand & Model', value: (r) => (r.asset ? `${r.asset.brand} ${r.asset.model}` : '') },
+        { header: 'Brand and model', value: (r) => (r.asset ? `${r.asset.brand} ${r.asset.model}` : '') },
         { header: 'Asset tag', value: (r) => r.asset?.service_id ?? '' },
-        { header: 'Serial Number', value: (r) => r.asset?.serial_number ?? '' },
+        { header: 'Serial number', value: (r) => r.asset?.serial_number ?? '' },
         { header: 'Status', value: (r) => r.status },
-        { header: 'Assigned At', value: (r) => formatDateTime(r.assigned_at) },
-        { header: 'Assigned By', value: (r) => r.assigned_by_name ?? '' },
-        { header: 'Approved By', value: (r) => r.approved_by_name ?? '' },
-        { header: 'Returned At', value: (r) => (r.actual_return_date ? formatDateTime(r.actual_return_date) : 'Active deployment') },
-        { header: 'Return Accepted By', value: (r) => r.return_approved_by_name ?? '' },
-        { header: 'Return Note', value: (r) => r.return_note ?? '' },
+        { header: 'Assigned on', value: (r) => formatDateTime(r.assigned_at) },
+        { header: 'Assigned by', value: (r) => r.assigned_by_name ?? '' },
+        { header: 'Approved by', value: (r) => r.approved_by_name ?? '' },
+        { header: 'Returned on', value: (r) => (r.actual_return_date ? formatDateTime(r.actual_return_date) : 'Not returned') },
+        { header: 'Return accepted by', value: (r) => r.return_approved_by_name ?? '' },
+        { header: 'Return note', value: (r) => r.return_note ?? '' },
         { header: 'Reason', value: (r) => r.reason },
       ]);
       downloadText(`Nexus_History_${new Date().toISOString().slice(0, 10)}.csv`, csv);
@@ -108,12 +108,12 @@ export default function History() {
               <th className="px-6 py-4">Assigned</th>
               <th className="px-6 py-4">Returned</th>
               <th className="px-6 py-4">Status</th>
-              <th className="px-6 py-4 text-right">Audit</th>
+              <th className="px-6 py-4 text-right">Details</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#EAE3D5]">
             {data && data.items.length === 0 ? (
-              <EmptyRow colSpan={6} text="No Records" />
+              <EmptyRow colSpan={6} text="No records" />
             ) : (
               data?.items.map((r) => (
                 <tr key={r.id} className="hover:bg-slate-50 transition-colors" data-testid="history-row">
@@ -131,8 +131,8 @@ export default function History() {
                   <td data-label="Status" className="px-6 py-4">
                     <StatusBadge status={r.status} />
                   </td>
-                  <td data-label="Audit" className="px-6 py-4 text-left md:text-right">
-                    <button type="button" onClick={() => setViewing(r)} className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg" aria-label={`Audit record of ${r.id}`} title="Audit record">
+                  <td data-label="Details" className="px-6 py-4 text-left md:text-right">
+                    <button type="button" onClick={() => setViewing(r)} className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg" aria-label={`Details of ${r.id}`} title="Details">
                       <Icons.Clipboard className="w-4 h-4" />
                     </button>
                   </td>

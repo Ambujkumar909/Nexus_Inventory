@@ -51,7 +51,7 @@ export async function downloadImportPdf(report: ImportReport, adminName: string)
     doc.setFontSize(11).setFont('helvetica', 'bold').setTextColor(15, 23, 42).text('PART 2: IMPORTED UNITS', 14, y);
     autoTable(doc, {
       startY: y + 4,
-      head: [['CSV Row', 'Unit', 'Serial Number', 'Service Tag']],
+      head: [['Row', 'Device', 'Serial number', 'Asset tag']],
       body: report.successful.map((s) => [String(s.row), `${s.brand} ${s.model}`, s.serial, s.tag]),
       theme: 'striped',
       styles: { fontSize: 8, cellPadding: 1.5, textColor: [40, 40, 40] },

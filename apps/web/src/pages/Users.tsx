@@ -77,7 +77,7 @@ export default function Users() {
     act(u, async () => {
       const ok = await confirm({
         title: 'Change role',
-        message: role === UserRole.ROOT ? `Make ${u.name} a Root admin? Root admins manage users, scrap and import units, and review edits.` : `Make ${u.name} a regular Admin?`,
+        message: role === UserRole.ROOT ? `Make ${u.name} a Root admin? Root admins manage users, scrap and import devices, and review edits.` : `Make ${u.name} a regular Admin?`,
         confirmLabel: 'Change role',
         danger: role === UserRole.ROOT,
       });
@@ -114,7 +114,7 @@ export default function Users() {
           </thead>
           <tbody className="divide-y divide-[#EAE3D5]">
             {list && shown.length === 0 ? (
-              <EmptyRow colSpan={5} text="No Accounts" />
+              <EmptyRow colSpan={5} text="No accounts" />
             ) : (
               shown.map((u) => {
                 const self = u.id === me?.id;
@@ -146,7 +146,7 @@ export default function Users() {
                     </td>
                     <td data-label="Access" className="px-6 py-4">
                       <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold border ${u.is_approved ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200'}`}>
-                        {u.is_approved ? 'Active' : 'Waiting / Suspended'}
+                        {u.is_approved ? 'Active' : 'Not active'}
                       </span>
                     </td>
                     <td data-label="Actions" className="px-6 py-4 text-left md:text-right">

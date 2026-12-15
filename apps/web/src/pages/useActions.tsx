@@ -47,7 +47,7 @@ export function useRequestActions() {
         message: `Reject ${r.id} for ${r.employee_name}?`,
         confirmLabel: 'Reject',
         danger: true,
-        input: { label: 'Reason (optional)', placeholder: 'Shown in the audit record', multiline: true },
+        input: { label: 'Reason (optional)', placeholder: 'The employee sees this', multiline: true },
       });
       if (!ok) return false;
       return run(() => requests.reject(r.id, ok.text || undefined), `Rejected ${r.id}.`);

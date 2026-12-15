@@ -70,7 +70,7 @@ describe('bulk actions racing each other', () => {
     const returnsOk = bulkReturn.json().done + singles.filter((r) => r.statusCode === 200).length;
     expect(returnsOk).toBe(100);
     // A unit scrapped by the bulk scrap was back on the shelf when it was scrapped: its loan was closed by a return, not by the scrap.
-    const closedByScrap = await env.db.selectFrom('asset_requests').select('id').where('id', 'in', reqs).where('return_note', 'like', 'Unit scrapped%').execute();
+    const closedByScrap = await env.db.selectFrom('asset_requests').select('id').where('id', 'in', reqs).where('return_note', 'like', 'Device scrapped%').execute();
     expect(closedByScrap).toEqual([]);
     expect(await brokenRules(env)).toEqual([]);
   }, 60_000);

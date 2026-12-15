@@ -52,7 +52,7 @@ export async function cancelOwn(db: Db, employeeId: string, id: string): Promise
     if (r.status !== RequestStatus.PENDING && r.status !== RequestStatus.APPROVED) {
       throw conflict(
         r.status === RequestStatus.ASSIGNED
-          ? 'A unit has already been handed over for this request, so it can no longer be cancelled.'
+          ? 'A device has already been handed over for this request, so it can no longer be cancelled.'
           : `This request is already ${r.status.toLowerCase()}.`,
       );
     }

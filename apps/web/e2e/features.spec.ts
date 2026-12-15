@@ -110,7 +110,7 @@ test.describe('Root: directory, offboarding, accessories, bulk actions and the a
     await profile.getByRole('button', { name: 'Find' }).click();
     await profile.getByText(charger.service_id).locator('xpath=ancestor::div[1]').getByRole('button', { name: 'Link' }).click();
     await expect(profile.getByTestId('accessories').locator('li').filter({ hasText: charger.service_id })).toBeVisible();
-    await expect(profile.getByTestId('timeline')).toContainText('Unit registered');
+    await expect(profile.getByTestId('timeline')).toContainText('Device added');
     await page.keyboard.press('Escape');
 
     const req = await api.publicRequest({ category: 'Laptop' });
@@ -120,7 +120,7 @@ test.describe('Root: directory, offboarding, accessories, bulk actions and the a
 
     await page.getByPlaceholder(/search/i).first().fill(charger.service_id);
     await page.getByTestId('asset-row').filter({ hasText: charger.service_id }).getByRole('button', { name: `Profile of ${charger.service_id}` }).click();
-    await expect(page.getByTestId('timeline')).toContainText('Linked to a parent unit');
+    await expect(page.getByTestId('timeline')).toContainText('Linked to a main device');
     await expect(page.getByTestId('timeline')).toContainText(/Handed out/);
     await page.keyboard.press('Escape');
 

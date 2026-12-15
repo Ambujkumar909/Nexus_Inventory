@@ -11,10 +11,10 @@ export default async function globalSetup() {
 
   const page = await browser.newPage({ baseURL: BASE_URL });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Admin Gateway' }).click();
-  await page.getByLabel('User Email').fill(ROOT_EMAIL);
+  await page.getByRole('button', { name: 'Staff sign in' }).click();
+  await page.getByLabel('Email', { exact: true }).fill(ROOT_EMAIL);
   await page.getByLabel('Password', { exact: true }).fill(ROOT_PASSWORD);
-  await page.getByRole('button', { name: 'Authorize Access' }).click();
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page.getByTestId('nav-users').first()).toBeAttached({ timeout: 15_000 });
   await page.context().storageState({ path: STATE.root });
 

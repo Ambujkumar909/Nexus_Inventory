@@ -158,17 +158,17 @@ export default function Inventory({ assigning, onAssigned, onCancelAssign }: { a
       const csv = toCsv(items, [
         { header: 'Type', value: (a) => a.category },
         { header: 'Brand', value: (a) => a.brand },
-        { header: 'Model Name', value: (a) => a.model },
-        { header: 'Serial Number', value: (a) => a.serial_number },
+        { header: 'Model', value: (a) => a.model },
+        { header: 'Serial number', value: (a) => a.serial_number },
         { header: 'Asset tag', value: (a) => a.service_id },
-        { header: 'Technical Specs', value: (a) => a.specs },
-        { header: 'Current Status', value: (a) => a.status },
-        { header: 'Last Assigned To', value: (a) => a.last_assigned_to ?? '' },
-        { header: 'Purchase Date', value: (a) => a.purchase_date ?? '' },
+        { header: 'Specs', value: (a) => a.specs },
+        { header: 'Status', value: (a) => a.status },
+        { header: 'Last assigned to', value: (a) => a.last_assigned_to ?? '' },
+        { header: 'Purchase date', value: (a) => a.purchase_date ?? '' },
       ]);
       downloadText(`Inventory_Report_${new Date().toISOString().slice(0, 10)}.csv`, csv);
       if (truncated) toast.info('The file holds the first 50,000 devices. Narrow the filters to export the rest.');
-      else toast.success(`Exported ${items.length} units.`);
+      else toast.success(`Exported ${items.length} devices.`);
     } catch (e) {
       toast.error(e instanceof ApiError ? e.message : 'Could not export.');
     } finally {
@@ -308,15 +308,15 @@ export default function Inventory({ assigning, onAssigned, onCancelAssign }: { a
             <thead className={theadClass}>
               <tr>
                 <th className="px-6 py-4">Device</th>
-                <th className="px-6 py-4">Serial & Tag</th>
-                <th className="px-6 py-4">Specifications</th>
+                <th className="px-6 py-4">Serial and tag</th>
+                <th className="px-6 py-4">Specs</th>
                 <th className="px-6 py-4">Status</th>
                 <th className="px-6 py-4 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#EAE3D5]">
               {data && data.items.length === 0 ? (
-                <EmptyRow colSpan={5} text={assigning ? 'No available devices of this type' : 'No matching assets found'} />
+                <EmptyRow colSpan={5} text={assigning ? 'No available devices of this type' : 'No devices match'} />
               ) : (
                 data?.items.map((a) => (
                   <tr key={a.id} className="transition-colors hover:bg-slate-50/80" data-testid="asset-row">

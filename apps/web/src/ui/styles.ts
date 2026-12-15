@@ -1,6 +1,6 @@
 export const inputClass =
   'w-full px-6 py-4 rounded-2xl border border-[#EAE3D5] bg-white text-slate-700 placeholder:text-slate-300 focus:ring-4 focus:ring-slate-50 focus:border-[#D8CDBA] outline-none transition-all duration-300 disabled:opacity-50';
-export const labelClass = 'block text-[11px] font-extrabold text-slate-400 mb-3 px-1';
+export const labelClass = 'block text-sm font-semibold text-slate-600 mb-2 px-1';
 export const selectClass =
   'px-6 py-4 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-bold text-slate-600 focus:outline-none focus:ring-2 focus:ring-slate-200 cursor-pointer hover:bg-slate-100';
 export const smallSelectClass =

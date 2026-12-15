@@ -112,7 +112,6 @@ function EmailOutbox() {
     <>
       <FilterBar>
         <FilterSelect label="Email status" allLabel="All emails" value={filters.status} onChange={(v) => set('status', v)} options={Object.values(EmailStatus).map((s) => ({ value: s, label: s[0] + s.slice(1).toLowerCase() }))} />
-        <p className="text-xs font-bold text-slate-400">Sign-in and password emails are not kept after sending, so they can't be sent again.</p>
       </FilterBar>
       <LoadingBar show={loading} />
       {error && <ListError message={error} onRetry={reload} />}

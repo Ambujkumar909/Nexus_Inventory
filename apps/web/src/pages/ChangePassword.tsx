@@ -36,7 +36,7 @@ export function ChangePassword({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <Modal title="Change Password" subtitle="Signs out your other devices" onClose={onClose}>
+    <Modal title="Change password" subtitle="Signs out your other devices" onClose={onClose}>
       <form onSubmit={save} className="space-y-5">
         <div>
           <label className={labelClass} htmlFor="cp-current">Current password</label>
@@ -45,7 +45,7 @@ export function ChangePassword({ onClose }: { onClose: () => void }) {
         <div>
           <label className={labelClass} htmlFor="cp-new">New password</label>
           <input id="cp-new" type="password" required minLength={12} autoComplete="new-password" className={inputClass} value={next} onChange={(e) => setNext(e.target.value)} />
-          <p className="mt-2 px-1 text-[11px] font-bold text-slate-400">At least 12 characters, and not a common password.</p>
+          <p className="mt-2 px-1 text-xs font-medium text-slate-500">At least 12 characters, and not a common password.</p>
         </div>
         <div>
           <label className={labelClass} htmlFor="cp-again">New password again</label>
@@ -54,7 +54,7 @@ export function ChangePassword({ onClose }: { onClose: () => void }) {
         {error && <p className="text-sm font-bold text-rose-600" role="alert">{error}</p>}
         <div className="flex gap-3 justify-end">
           <button type="button" className={secondaryButton} onClick={onClose}>Cancel</button>
-          <button type="submit" className={primaryButton} disabled={busy}>{busy ? 'Saving…' : 'Change Password'}</button>
+          <button type="submit" className={primaryButton} disabled={busy}>{busy ? 'Saving…' : 'Change password'}</button>
         </div>
       </form>
     </Modal>

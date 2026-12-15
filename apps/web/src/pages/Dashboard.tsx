@@ -108,7 +108,7 @@ export default function Dashboard() {
                     <p className="text-xs font-bold text-slate-400">Tag: {loan.asset?.service_id ?? 'Unknown'}</p>
                   </div>
                   <button type="button" onClick={() => void acceptReturn(loan)} className="w-full py-3 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-semibold transition-colors">
-                    Take return
+                    Accept return
                   </button>
                 </div>
               );
@@ -143,7 +143,7 @@ export default function Dashboard() {
           <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-3 mb-4 md:mb-6">
             <h3 className="text-xs md:text-sm font-semibold text-slate-900">Devices by brand</h3>
             <select aria-label="Brand chart category" className={smallSelectClass} value={brandCategory} onChange={(e) => setBrandCategory(e.target.value)}>
-              <option value="ALL">All Categories</option>
+              <option value="ALL">All types</option>
               {ASSET_CATEGORIES.map((cat) => (
                 <option key={cat} value={cat}>{cat}</option>
               ))}
@@ -208,13 +208,13 @@ export default function Dashboard() {
                   setAgingBrand('ALL');
                 }}
               >
-                <option value="ALL">All Categories</option>
+                <option value="ALL">All types</option>
                 {ASSET_CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>{cat}</option>
                 ))}
               </select>
               <select aria-label="Devices bought: brand" className={smallSelectClass} value={agingBrand} onChange={(e) => setAgingBrand(e.target.value)}>
-                <option value="ALL">All Brands</option>
+                <option value="ALL">All brands</option>
                 {agingBrands.map((b) => (
                   <option key={b} value={b}>{b}</option>
                 ))}

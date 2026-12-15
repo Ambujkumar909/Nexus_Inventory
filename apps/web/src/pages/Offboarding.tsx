@@ -81,7 +81,7 @@ function StartForm({ onClose, onStarted }: { onClose: () => void; onStarted: (o:
           <label className={labelClass} htmlFor="off-note">Note (optional)</label>
           <textarea id="off-note" maxLength={500} rows={2} className={inputClass} value={v.note} onChange={(e) => set('note', e.target.value)} />
         </div>
-        <p className="sm:col-span-2 text-[11px] font-bold text-slate-500">
+        <p className="sm:col-span-2 text-xs font-bold text-slate-500">
           Their pending and approved requests are closed, and nothing new can be requested, approved or handed to them while this is open.
         </p>
       </form>
@@ -154,7 +154,7 @@ function Detail({ id, onClose }: { id: string; onClose: () => void }) {
   const cancel = () =>
     act(async () => {
       if (!o) return false;
-      const ok = await confirm({ title: 'Cancel offboarding', danger: true, confirmLabel: 'Cancel offboarding', message: `Stop offboarding ${o.employee_name}? They can ask for units again. Requests already closed stay closed.` });
+      const ok = await confirm({ title: 'Cancel offboarding', danger: true, confirmLabel: 'Cancel offboarding', message: `Stop offboarding ${o.employee_name}? They can request devices again. Requests already closed stay closed.` });
       if (!ok) return false;
       return run(() => offboardings.cancel(o.id), 'Offboarding cancelled.');
     });
@@ -209,7 +209,7 @@ function Detail({ id, onClose }: { id: string; onClose: () => void }) {
           </div>
           {o.note && <p className="text-sm text-slate-600 whitespace-pre-wrap">{o.note}</p>}
           <h4 className="text-xs font-semibold text-slate-400">Checklist</h4>
-          {data.items.length === 0 && <p className="text-xs font-bold text-slate-400">This person has no devices.</p>}
+          {data.items.length === 0 && <p className="text-xs font-medium text-slate-500">This person has no devices.</p>}
           <ul className="space-y-2">
             {data.items.map((item) => (
               <li key={item.request_id} className="p-4 rounded-xl border border-[#EAE3D5] flex flex-wrap items-center justify-between gap-3" data-testid="checklist-item">

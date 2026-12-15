@@ -157,7 +157,7 @@ export async function markLost(db: Db, actor: Actor, id: string, requestId: stri
   if (o.status !== 'OPEN') throw conflict(`This offboarding is already ${o.status.toLowerCase()}.`);
   const loan = await requests.getRequest(db, requestId);
   if (!loan || loan.employee_id.trim().toLowerCase() !== o.employee_id.trim().toLowerCase()) throw notFound('That loan is not on this checklist.');
-  if (loan.status !== RequestStatus.ASSIGNED || !loan.assigned_asset_id) throw conflict('That unit is already back.');
+  if (loan.status !== RequestStatus.ASSIGNED || !loan.assigned_asset_id) throw conflict('That device is already back.');
   return custody.scrap(db, actor, loan.assigned_asset_id, `${LOST_PREFIX}: ${note}`, { accessoriesLost: true });
 }
 
@@ -166,7 +166,7 @@ export async function completeOffboarding(db: Db, actor: Actor, id: string) {
   return db.transaction().execute(async (trx) => {
     const o = await lockOpen(trx, id);
     const open = (await checklist(trx, o)).filter((i) => i.state === 'OUT');
-    if (open.length) throw conflict(`${open.length} unit${open.length === 1 ? ' is' : 's are'} still out. Take the return or mark ${open.length === 1 ? 'it' : 'them'} as lost first.`);
+    if (open.length) throw conflict(`${open.length} device${open.length === 1 ? ' is' : 's are'} still out. Take the return or mark ${open.length === 1 ? 'it' : 'them'} as lost first.`);
     await trx
       .updateTable('offboardings')
       .set({ status: OffboardingStatus.COMPLETED, closed_by_id: actor.id, closed_by_name: actor.name, closed_at: new Date().toISOString() })

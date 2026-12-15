@@ -7,16 +7,16 @@ test.describe('Root: request to return to scrap', () => {
   test('register a unit through the form', async ({ page }) => {
     const id = uid();
     await openTab(page, 'inventory');
-    await page.getByRole('button', { name: 'Register Asset' }).click();
+    await page.getByRole('button', { name: 'Add device' }).click();
     const dialog = page.getByRole('dialog');
-    await dialog.getByLabel('Category').selectOption('Monitor');
+    await dialog.getByLabel('Device type').selectOption('Monitor');
     await dialog.getByLabel('Brand').fill('LG');
     await dialog.getByLabel('Model').fill(`UltraFine ${id}`);
-    await dialog.getByLabel('Serial Number').fill(`SN-${id}`);
-    await dialog.getByLabel('Service Tag').fill(`TAG-${id}`);
+    await dialog.getByLabel('Serial number').fill(`SN-${id}`);
+    await dialog.getByLabel('Asset tag').fill(`TAG-${id}`);
     await dialog.getByLabel(/Specification/).fill('27 inch, 4K');
-    await dialog.getByLabel(/Date of Purchase/).fill('2025-01-15');
-    await dialog.getByRole('button', { name: 'Confirm Entry' }).click();
+    await dialog.getByLabel(/Purchase date/).fill('2025-01-15');
+    await dialog.getByRole('button', { name: 'Save device' }).click();
     await expect(dialog).toBeHidden();
     await page.getByPlaceholder(/search/i).first().fill(`TAG-${id}`);
     await expect(page.getByTestId('asset-row').filter({ hasText: `TAG-${id}` })).toBeVisible();
@@ -26,14 +26,14 @@ test.describe('Root: request to return to scrap', () => {
     const api = await Api.root();
     const existing = await api.createAsset();
     await openTab(page, 'inventory');
-    await page.getByRole('button', { name: 'Register Asset' }).click();
+    await page.getByRole('button', { name: 'Add device' }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Brand').fill('Dell');
     await dialog.getByLabel('Model').fill('Copy');
-    await dialog.getByLabel('Serial Number').fill(existing.serial_number.toLowerCase());
-    await dialog.getByLabel('Service Tag').fill(`TAG-${uid()}`);
-    await dialog.getByLabel(/Date of Purchase/).fill('2025-01-15');
-    await dialog.getByRole('button', { name: 'Confirm Entry' }).click();
+    await dialog.getByLabel('Serial number').fill(existing.serial_number.toLowerCase());
+    await dialog.getByLabel('Asset tag').fill(`TAG-${uid()}`);
+    await dialog.getByLabel(/Purchase date/).fill('2025-01-15');
+    await dialog.getByRole('button', { name: 'Save device' }).click();
     await expect(page.getByText(/serial/i).filter({ hasText: /already/i }).first()).toBeVisible();
     await api.dispose();
   });
@@ -56,7 +56,7 @@ test.describe('Root: request to return to scrap', () => {
     const unit = page.getByTestId('asset-row').filter({ hasText: asset.service_id });
     await unit.getByRole('button', { name: 'Assign' }).click();
     await confirmDialog(page);
-    await expect(page.getByRole('heading', { name: 'Deployment Queue' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Requests', exact: true })).toBeVisible();
 
     // The employee sees it assigned.
     const pub = await browser.newContext({ storageState: { cookies: [], origins: [] } });
@@ -64,7 +64,7 @@ test.describe('Root: request to return to scrap', () => {
     await pubPage.goto('/');
     await pubPage.getByLabel('Request ID').fill(req.id);
     await pubPage.getByLabel('Employee ID').fill(req.employeeId);
-    await pubPage.getByRole('button', { name: 'Track Request' }).click();
+    await pubPage.getByRole('button', { name: 'Track', exact: true }).click();
     await expect(pubPage.getByTestId('tracked-request')).toContainText(/assigned/i);
     // The public page shows the status only: no unit tag, no full name (L3).
     await expect(pubPage.getByTestId('tracked-request')).not.toContainText(asset.service_id);

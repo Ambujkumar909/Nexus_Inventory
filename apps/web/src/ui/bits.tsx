@@ -20,7 +20,7 @@ const BADGE: Record<string, string> = {
 };
 const LABEL: Record<string, string> = { [AssetStatus.MAINTENANCE]: 'In repair', [AssetStatus.SCRAP]: 'Scrapped', [RevisionStatus.STALE]: 'Out of date' };
 
-export function statusLabel(status: string): string {
+function statusLabel(status: string): string {
   return LABEL[status] ?? status.charAt(0) + status.slice(1).toLowerCase();
 }
 

@@ -147,12 +147,12 @@ export function AuthScreen({ onClose }: { onClose: () => void }) {
             <button type="submit" disabled={busy} className="w-full py-5 bg-[#2C2C2C] text-white font-semibold rounded-[28px] shadow-2xl hover:bg-black transition-all text-sm disabled:opacity-60">
               {busy ? 'Signing in…' : 'Sign in'}
             </button>
-            <p className="text-center text-[11px] text-slate-400 font-bold">
+            <p className="text-center text-xs text-slate-500 font-medium">
               <button type="button" onClick={() => switchMode('forgot')} className="text-slate-900 underline">
                 Forgot password?
               </button>
             </p>
-            <p className="text-center text-[11px] text-slate-400 font-bold">
+            <p className="text-center text-xs text-slate-500 font-medium">
               Missing access?{' '}
               <button type="button" onClick={() => switchMode('signup')} className="text-slate-900 underline">
                 Request staff access
@@ -169,7 +169,7 @@ export function AuthScreen({ onClose }: { onClose: () => void }) {
             <button type="submit" disabled={busy} className="w-full py-5 bg-[#2C2C2C] text-white font-semibold rounded-[28px] shadow-2xl hover:bg-black transition-all text-sm disabled:opacity-60">
               {busy ? 'Sending…' : 'Email me a link'}
             </button>
-            <p className="text-center text-[11px] text-slate-400 font-bold">
+            <p className="text-center text-xs text-slate-500 font-medium">
               <button type="button" onClick={() => switchMode('signin')} className="text-slate-900 underline">
                 Back to sign in
               </button>
@@ -225,14 +225,14 @@ export function AuthScreen({ onClose }: { onClose: () => void }) {
                 {fe('confirmPassword')}
               </div>
             </div>
-            <p className="text-[11px] font-bold text-slate-400">At least 12 characters, and not a common password.</p>
+            <p className="text-xs font-medium text-slate-500">At least 12 characters, and not a common password.</p>
             <div className="p-4 bg-amber-50 rounded-xl border border-amber-100 text-center">
               <p className="text-xs font-semibold text-amber-700">A Root admin approves new accounts.</p>
             </div>
-            <button type="submit" disabled={busy} className="w-full py-4 bg-[#2C2C2C] text-white font-black rounded-2xl shadow-xl hover:bg-black transition-all text-[11px] disabled:opacity-50">
+            <button type="submit" disabled={busy} className="w-full py-4 bg-[#2C2C2C] text-white font-semibold rounded-2xl shadow-xl hover:bg-black transition-all text-sm disabled:opacity-50">
               {busy ? 'Sending…' : 'Send request'}
             </button>
-            <p className="text-center text-[11px] text-slate-400 font-bold">
+            <p className="text-center text-xs text-slate-500 font-medium">
               Already have access?{' '}
               <button type="button" onClick={() => switchMode('signin')} className="text-slate-900 underline">
                 Sign in

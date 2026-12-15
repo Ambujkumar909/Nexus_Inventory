@@ -5,13 +5,13 @@ test.describe('public portal', () => {
   test('an employee sends a request and tracks it with request ID and employee ID', async ({ page }) => {
     const emp = `E-${uid()}`;
     await page.goto('/');
-    await page.getByLabel('Corporate ID').fill(emp);
-    await page.getByLabel('Authorized Name').fill('Riya Sen');
-    await page.getByLabel('Corporate Email').fill(`${emp.toLowerCase()}@example.test`);
-    await page.getByLabel('Asset Category').selectOption('Monitor');
+    await page.getByLabel('Employee ID').fill(emp);
+    await page.getByLabel('Name', { exact: true }).fill('Riya Sen');
+    await page.getByLabel('Work email').fill(`${emp.toLowerCase()}@example.test`);
+    await page.getByLabel('Device type').selectOption('Monitor');
     await page.getByRole('radio', { name: 'PERMANENT' }).click();
-    await page.getByLabel('Justification').fill('Second screen for design work');
-    await page.getByRole('button', { name: 'Transmit Request' }).click();
+    await page.getByLabel('Reason').fill('Second screen for design work');
+    await page.getByRole('button', { name: 'Send request' }).click();
 
     const done = page.getByTestId('request-submitted');
     await expect(done).toBeVisible();
@@ -19,7 +19,7 @@ test.describe('public portal', () => {
 
     // The tracking form is filled in for them.
     await expect(page.getByLabel('Request ID')).toHaveValue(id);
-    await page.getByRole('button', { name: 'Track Request' }).click();
+    await page.getByRole('button', { name: 'Track', exact: true }).click();
     const tracked = page.getByTestId('tracked-request');
     await expect(tracked).toContainText(id);
     await expect(tracked).toContainText(/pending/i);
@@ -31,7 +31,7 @@ test.describe('public portal', () => {
     await page.goto('/');
     await page.getByLabel('Request ID').fill(req.id);
     await page.getByLabel('Employee ID').fill('SOMEONE-ELSE');
-    await page.getByRole('button', { name: 'Track Request' }).click();
+    await page.getByRole('button', { name: 'Track', exact: true }).click();
     await expect(page.getByText('Not Found')).toBeVisible();
     await expect(page.getByTestId('tracked-request')).toHaveCount(0);
     await api.dispose();
@@ -40,24 +40,24 @@ test.describe('public portal', () => {
   test('a temporary request needs a return date, and the form says which field is wrong', async ({ page }) => {
     const emp = `E-${uid()}`;
     await page.goto('/');
-    await page.getByLabel('Corporate ID').fill(emp);
-    await page.getByLabel('Authorized Name').fill('Riya Sen');
-    await page.getByLabel('Corporate Email').fill(`${emp.toLowerCase()}@example.test`);
+    await page.getByLabel('Employee ID').fill(emp);
+    await page.getByLabel('Name', { exact: true }).fill('Riya Sen');
+    await page.getByLabel('Work email').fill(`${emp.toLowerCase()}@example.test`);
     await page.getByRole('radio', { name: 'TEMPORARY' }).click();
-    await page.getByLabel('Justification').fill('Short project');
-    await page.getByRole('button', { name: 'Transmit Request' }).click();
+    await page.getByLabel('Reason').fill('Short project');
+    await page.getByRole('button', { name: 'Send request' }).click();
     await expect(page.getByRole('alert')).toHaveText('A temporary request needs a return date');
     await expect(page.getByTestId('request-submitted')).toHaveCount(0);
 
     await page.getByLabel('Return Date').fill(inDays(14));
-    await page.getByRole('button', { name: 'Transmit Request' }).click();
+    await page.getByRole('button', { name: 'Send request' }).click();
     await expect(page.getByTestId('request-submitted')).toBeVisible();
   });
 
   test('a replacement request asks for the tag of the unit being replaced', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('radio', { name: 'REPLACEMENT' }).click();
-    await expect(page.getByLabel('Current Service Tag / Serial Number to Replace')).toBeVisible();
+    await expect(page.getByLabel('Asset tag or serial number of the device to replace')).toBeVisible();
   });
 
   test('request IDs never clash when many are sent at once', async () => {

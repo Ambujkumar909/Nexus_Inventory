@@ -62,15 +62,15 @@ export default function Loans() {
                 <SelectBox label="Select all loans on this page" checked={sel.allOn} disabled={ids.length === 0} onChange={sel.toggleAll} />
               </th>
               <th className="px-6 py-4">Assigned to</th>
-              <th className="px-6 py-4">Loan Details</th>
+              <th className="px-6 py-4">Loan</th>
               <th className="px-6 py-4">Device</th>
-              <th className="px-6 py-4">Return Date</th>
+              <th className="px-6 py-4">Due back</th>
               <th className="px-6 py-4 text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#EAE3D5]">
             {data && data.items.length === 0 ? (
-              <EmptyRow colSpan={6} text="No Active Loans" />
+              <EmptyRow colSpan={6} text="No devices on loan" />
             ) : (
               data?.items.map((r) => {
                 const due = r.return_date ? dueState(r.return_date) : null;

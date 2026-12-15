@@ -175,7 +175,7 @@ export function PublicPortal({ onAdmin }: { onAdmin: () => void }) {
 
               {form.type === RequestType.TEMPORARY && (
                 <div>
-                  <label className={labelClass} htmlFor="pr-ret">Return Date</label>
+                  <label className={labelClass} htmlFor="pr-ret">Return date</label>
                   <input id="pr-ret" type="date" required className={inputClass} value={form.returnDate} min={localToday()} max={oneYearFromToday()} onChange={(e) => set('returnDate', e.target.value)} />
                   {fieldError('returnDate')}
                 </div>
@@ -240,7 +240,7 @@ export function PublicPortal({ onAdmin }: { onAdmin: () => void }) {
             ) : trackError ? (
               <div className="py-12 px-6 text-center border-2 border-dashed border-rose-500/30 bg-rose-500/10 rounded-[32px]" role="alert">
                 <Icons.Alert className="w-8 h-8 text-rose-400 mx-auto mb-3" />
-                <p className="text-rose-300 font-semibold text-xs">Not Found</p>
+                <p className="text-rose-300 font-semibold text-xs">Not found</p>
                 <p className="text-rose-200/80 text-xs font-bold mt-2">{trackError}</p>
               </div>
             ) : (
