@@ -50,7 +50,7 @@ export async function migrate(pool: pg.Pool, dir = defaultMigrationsDir(), log: 
       const checksum = createHash('sha256').update(sql).digest('hex');
       const previous = done.get(file);
       if (previous) {
-        if (previous !== checksum) {
+        if (!sameMigration(previous, sql)) {
           throw new Error(`Migration ${file} was changed after it was applied. Add a new migration instead.`);
         }
         continue;
@@ -83,4 +83,16 @@ function notOwner(err: unknown, what: string): Error | undefined {
     `Can't apply ${what} with this database login (${(err as Error).message}). Run the migrate service first (docker compose run --rm migrate), which signs in as the owner.`,
     { cause: err },
   );
+}
+
+const sha = (text: string) => createHash('sha256').update(text).digest('hex');
+
+/**
+ * Whether a file still matches the checksum it was applied with. Line endings don't
+ * count: a Git checkout on Windows can turn LF into CRLF (or back) without changing a
+ * byte of SQL, and that must not stop the app from starting.
+ */
+export function sameMigration(applied: string, sql: string) {
+  const lf = sql.replace(/\r\n/g, '\n');
+  return [sql, lf, lf.replace(/\n/g, '\r\n')].some((text) => sha(text) === applied);
 }
