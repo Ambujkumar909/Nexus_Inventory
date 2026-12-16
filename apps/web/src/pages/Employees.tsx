@@ -120,6 +120,7 @@ function ImportReportView({ report, onClose }: { report: EmployeeImportReport; o
 type Access = 'EMPLOYEE' | 'ADMIN' | 'ROOT';
 const ACCESS_LABEL: Record<Access, string> = { EMPLOYEE: 'Employee', ADMIN: 'Admin', ROOT: 'Root' };
 const rowButton = 'px-3 py-1.5 bg-surface border border-line text-ink-2 rounded-lg text-xs font-medium';
+const iconButton = 'inline-flex items-center justify-center w-8 h-8 rounded-lg border border-line bg-surface text-ink-3 transition-colors duration-150 disabled:opacity-40';
 
 const ROLE_CHIP: Record<string, string> = {
   ROOT: 'bg-accent-soft text-accent-text border-accent/30',
@@ -337,8 +338,14 @@ export default function Employees() {
                         </select>
                       )}
                       {p.role === 'EMPLOYEE' && (
-                        <button type="button" onClick={() => setSettingPassword(p)} className={rowButton}>
-                          {p.has_password ? 'Reset password' : 'Set password'}
+                        <button
+                          type="button"
+                          onClick={() => setSettingPassword(p)}
+                          className={`${iconButton} hover:text-accent-text hover:border-accent/40 hover:bg-accent-soft`}
+                          aria-label={`${p.has_password ? 'Reset password' : 'Set password'} for ${p.name}`}
+                          title={p.has_password ? 'Reset password' : 'Set password'}
+                        >
+                          <Icons.Key className="w-4 h-4" />
                         </button>
                       )}
                       {isRoot && (
@@ -357,8 +364,15 @@ export default function Employees() {
                         </button>
                       )}
                       {p.role === 'EMPLOYEE' && (
-                        <button type="button" disabled={busy === p.id} onClick={() => void remove(p)} className="px-3 py-1.5 bg-surface border border-rose-200 text-rose-700 rounded-lg text-xs font-medium disabled:opacity-40">
-                          Delete
+                        <button
+                          type="button"
+                          disabled={busy === p.id}
+                          onClick={() => void remove(p)}
+                          className={`${iconButton} hover:text-rose-600 hover:border-rose-200 hover:bg-rose-50`}
+                          aria-label={`Delete ${p.name}`}
+                          title="Delete"
+                        >
+                          <Icons.Trash className="w-4 h-4" />
                         </button>
                       )}
                     </div>
