@@ -14,7 +14,8 @@ import { createEmployeeSession, employeeCookieName } from '../modules/employees'
 import { upsertRoot } from '../modules/identity';
 import { caller, DemoSeedError, ok, signIn, type Call } from './seed';
 
-export const STARTER_DOMAIN = 'nexus.test';
+// Real-looking addresses. Mail on the local stack goes to Mailpit, never out.
+export const STARTER_DOMAIN = 'nexus.com';
 
 export const STARTER_PEOPLE = {
   root: { email: `priya.sharma@${STARTER_DOMAIN}`, name: 'Priya Sharma', employeeId: 'NX-1001', department: 'IT', role: 'Root' },
