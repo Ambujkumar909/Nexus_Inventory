@@ -259,7 +259,7 @@ describe('employee sign-in and sessions', () => {
   it('a sign-in link is sent whatever the case or spaces of the email address', async () => {
     const person = await signInEmployee(env, root);
     await deliverEmails(env);
-    await env.db.deleteFrom('rate_limit_hits' as never).execute();
+    await env.db.deleteFrom('rate_limit_buckets' as never).execute();
     expect((await client(env.app)('POST', '/api/public/employee/sign-in-link', { email: `  ${person.email.toUpperCase()} ` })).statusCode).toBe(202);
     const mail = (await deliverEmails(env)).find((m) => m.to === person.email);
     expect(mail?.text).toMatch(/^Hi Esha,/);
@@ -312,7 +312,7 @@ describe('password reset', () => {
 
   it('a reset opens an account locked by wrong passwords', async () => {
     const a = await signInAdmin(lockEnv, lockRoot, 'Locked Lou');
-    const clearRouteLimits = () => lockEnv.db.deleteFrom('rate_limit_hits' as never).where('key' as never, 'not like', 'account %' as never).execute();
+    const clearRouteLimits = () => lockEnv.db.deleteFrom('rate_limit_buckets' as never).where('key' as never, 'not like', 'account %' as never).execute();
     let last = 0;
     for (let i = 0; i < 15 && last !== 429; i++) {
       await clearRouteLimits(); // so the lock seen is the account's own, not the per-address route limit
@@ -323,7 +323,7 @@ describe('password reset', () => {
     expect((await client(lockEnv.app)('POST', '/api/auth/sign-in', { email: a.email, password: 'Tidy-Lantern-4821' })).statusCode).toBe(429);
     const token = await resetToken(lockEnv, a.email);
     // The account lock is still there before the reset.
-    expect(await lockEnv.db.selectFrom('rate_limit_hits' as never).select('key' as never).where('key' as never, '=', `account ${a.email}` as never).execute()).toHaveLength(1);
+    expect(await lockEnv.db.selectFrom('rate_limit_buckets' as never).select('key' as never).where('key' as never, '=', `account ${a.email}` as never).execute()).toHaveLength(1);
     expect((await confirm(lockEnv, token!, 'Fresh-Meadow-7731')).statusCode).toBe(204);
     await clearRouteLimits();
     expect((await client(lockEnv.app)('POST', '/api/auth/sign-in', { email: a.email, password: 'Fresh-Meadow-7731' })).statusCode).toBe(200);
@@ -331,13 +331,13 @@ describe('password reset', () => {
 
   it('the email address is matched whatever its case or spaces', async () => {
     const a = await signInAdmin(env, root, 'Casey Case');
-    await env.db.deleteFrom('rate_limit_hits' as never).execute();
+    await env.db.deleteFrom('rate_limit_buckets' as never).execute();
     expect(await resetToken(env, `  ${a.email.toUpperCase()}  `)).toBeTruthy();
   });
 
   it('the new password may not be the account email or name', async () => {
     const a = await signInAdmin(env, root, 'Quentin Quokkaberry');
-    await env.db.deleteFrom('rate_limit_hits' as never).execute();
+    await env.db.deleteFrom('rate_limit_buckets' as never).execute();
     const token = (await resetToken(env, a.email))!;
     expect((await confirm(env, token, a.email)).statusCode).toBe(400);
     expect((await confirm(env, token, 'QuentinQuokkaberry')).statusCode).toBe(400);
@@ -347,7 +347,7 @@ describe('password reset', () => {
 
   it('the same link sent twice at once works only once', async () => {
     const a = await signInAdmin(env, root, 'Twin Tabs');
-    await env.db.deleteFrom('rate_limit_hits' as never).execute();
+    await env.db.deleteFrom('rate_limit_buckets' as never).execute();
     const token = (await resetToken(env, a.email))!;
     const codes = (await Promise.all([1, 2, 3, 4].map((n) => confirm(env, token, `Fresh-Meadow-77${n}0`)))).map((r) => r.statusCode).sort();
     expect(codes).toEqual([204, 400, 400, 400]);
@@ -356,7 +356,7 @@ describe('password reset', () => {
   it('the per-address limit is per address', async () => {
     const a = await signInAdmin(env, root, 'Limit One');
     const b = await signInAdmin(env, root, 'Limit Two');
-    await env.db.deleteFrom('rate_limit_hits' as never).execute();
+    await env.db.deleteFrom('rate_limit_buckets' as never).execute();
     for (let i = 0; i < 6; i++) await client(env.app)('POST', '/api/auth/password-reset/request', { email: a.email });
     expect(await resetToken(env, a.email)).toBeNull();
     expect(await resetToken(env, b.email)).toBeTruthy();
@@ -364,7 +364,7 @@ describe('password reset', () => {
 
   it('cleanup removes reset links a day past their expiry only', async () => {
     const a = await signInAdmin(env, root, 'Purge Pat');
-    await env.db.deleteFrom('rate_limit_hits' as never).execute();
+    await env.db.deleteFrom('rate_limit_buckets' as never).execute();
     await resetToken(env, a.email);
     await resetToken(env, a.email);
     const rows = await env.db.selectFrom('password_reset_tokens').select('token_hash').where('user_id', '=', a.id).execute();

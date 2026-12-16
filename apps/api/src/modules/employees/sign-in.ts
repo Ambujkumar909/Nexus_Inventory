@@ -3,13 +3,13 @@ import { sql } from 'kysely';
 import type { Config } from '../../config';
 import type { Db } from '../../db/database';
 import { badRequest } from '../../platform/errors';
-import { hit } from '../../platform/rate-limit';
+import { perWindow, take } from '../../platform/rate-limit';
 import { enqueueEmail } from '../notifications';
 import { createEmployeeSession, hashToken } from './sessions';
 
 /** A sign-in link works once, for this long. */
 export const SIGN_IN_LINK_MINUTES = 15;
-/** Sign-in emails per address per 15 minutes; more are dropped silently. */
+/** Sign-in emails per address: a burst of 3, then one every 5 minutes; more are dropped silently. */
 export const SIGN_IN_EMAILS_PER_WINDOW = 3;
 
 /**
@@ -19,9 +19,9 @@ export const SIGN_IN_EMAILS_PER_WINDOW = 3;
  */
 export async function requestSignInLink(db: Db, config: Config, email: string, ip: string | null): Promise<void> {
   const address = email.trim().toLowerCase();
-  const { hits } = await hit(db, `employee-link ${address}`, 15 * 60_000);
+  const { allowed } = await take(db, `employee-link ${address}`, perWindow(SIGN_IN_EMAILS_PER_WINDOW, 15));
   const person = await db.selectFrom('employees').select(['id', 'name', 'status']).where('email', '=', address).executeTakeFirst();
-  if (!person || person.status !== 'ACTIVE' || hits > SIGN_IN_EMAILS_PER_WINDOW) return;
+  if (!person || person.status !== 'ACTIVE' || !allowed) return;
 
   const token = randomBytes(32).toString('base64url');
   const expiresAt = new Date(Date.now() + SIGN_IN_LINK_MINUTES * 60_000);

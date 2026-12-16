@@ -92,7 +92,7 @@ describe('guessing limits (ASVS 2.2.1)', () => {
     expect(codes.slice(10)).toEqual([429, 429]);
     const blocked = await signIn(ROOT.email, ROOT.password);
     expect(blocked.statusCode).toBe(429);
-    expect(blocked.json()).toMatchObject({ error: 'TOO_MANY_ATTEMPTS', message: 'Too many sign-in attempts for this account. Please try again in 15 minutes.' });
+    expect(blocked.json()).toMatchObject({ error: 'TOO_MANY_ATTEMPTS', message: 'Too many sign-in attempts for this account. Please try again in 2 minutes.' });
   });
 
   it('treats an unknown email the same, so the limit reveals nothing', async () => {
@@ -105,7 +105,7 @@ describe('guessing limits (ASVS 2.2.1)', () => {
   it('a good sign-in clears the count, so a typo or two never builds up', async () => {
     const root = await signInRoot(env).catch(() => null);
     expect(root).toBeNull(); // the account above is still held; use another one
-    await env.pool.query("DELETE FROM rate_limit_hits WHERE key LIKE 'account %'");
+    await env.pool.query("DELETE FROM rate_limit_buckets WHERE key LIKE 'account %'");
     for (let i = 0; i < 9; i++) await signIn(ROOT.email, `typo-${i}-xyz`);
     expect((await signIn(ROOT.email, ROOT.password)).statusCode).toBe(200);
     for (let i = 0; i < 9; i++) expect((await signIn(ROOT.email, `typo-again-${i}`)).statusCode).toBe(401);
@@ -113,14 +113,14 @@ describe('guessing limits (ASVS 2.2.1)', () => {
   });
 
   it('parallel guesses cannot slip past the limit', async () => {
-    await env.pool.query("DELETE FROM rate_limit_hits WHERE key LIKE 'account %'");
+    await env.pool.query("DELETE FROM rate_limit_buckets WHERE key LIKE 'account %'");
     const codes = (await Promise.all(Array.from({ length: 30 }, (_, i) => signIn(ROOT.email, `burst-${i}-guess`)))).map((r) => r.statusCode);
     expect(codes.filter((c) => c === 401)).toHaveLength(10);
     expect(codes.filter((c) => c === 429)).toHaveLength(20);
   });
 
   it('route limits survive a restart and are shared by every API copy', async () => {
-    await env.pool.query('DELETE FROM rate_limit_hits');
+    await env.pool.query('DELETE FROM rate_limit_buckets');
     const track = (app: typeof env.app) => client(app)('POST', '/api/public/track', { requestId: 'REQ-000001', employeeId: 'GUESS' });
     for (let i = 0; i < 20; i++) await track(env.app);
     // A second copy of the API on the same database: as after a restart, or behind a load balancer.
@@ -136,12 +136,12 @@ describe('guessing limits (ASVS 2.2.1)', () => {
     }
   });
 
-  it('ended windows start fresh and are swept away', async () => {
-    await env.pool.query("UPDATE rate_limit_hits SET window_ends = now() - interval '1 second'");
+  it('buckets refill with time, and full ones are swept away', async () => {
+    await env.pool.query("UPDATE rate_limit_buckets SET updated_at = now() - interval '1 hour', full_at = now() - interval '1 second'");
     expect((await signIn(ROOT.email, ROOT.password)).statusCode).toBe(200);
-    await env.pool.query("UPDATE rate_limit_hits SET window_ends = now() - interval '1 second'");
+    await env.pool.query("UPDATE rate_limit_buckets SET updated_at = now() - interval '1 hour', full_at = now() - interval '1 second'");
     expect(await purgeExpiredRateLimits(env.db)).toBeGreaterThan(0);
-    expect((await env.pool.query('SELECT count(*)::int AS n FROM rate_limit_hits')).rows[0].n).toBe(0);
+    expect((await env.pool.query('SELECT count(*)::int AS n FROM rate_limit_buckets')).rows[0].n).toBe(0);
   });
 });
 

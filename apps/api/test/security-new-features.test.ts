@@ -197,7 +197,7 @@ describe('emailed links cannot be guessed, replayed or swapped', () => {
       const c = res.cookies.find((x) => x.name === 'nexus_employee')!;
       calls.push(client(env.app, `nexus_employee=${c.value}`));
       // The sign-in email limit is three per 15 minutes; clear it for this test.
-      await env.db.deleteFrom('rate_limit_hits' as never).execute();
+      await env.db.deleteFrom('rate_limit_buckets' as never).execute();
     }
     const ok = await Promise.all(calls.map(async (c) => (await c('GET', '/api/employee/me')).statusCode));
     expect(ok.filter((s) => s === 200)).toHaveLength(5);

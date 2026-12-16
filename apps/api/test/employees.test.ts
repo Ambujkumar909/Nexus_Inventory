@@ -46,7 +46,7 @@ describe('employee sign-in with an emailed link', () => {
   });
 
   it('only the newest link works, and only within 15 minutes', async () => {
-    await env.db.deleteFrom('rate_limit_hits' as never).execute();
+    await env.db.deleteFrom('rate_limit_buckets' as never).execute();
     await deliverEmails(env);
     await anon()('POST', '/api/public/employee/sign-in-link', { email: 'lina@corp.test' });
     await anon()('POST', '/api/public/employee/sign-in-link', { email: 'lina@corp.test' });
@@ -57,7 +57,7 @@ describe('employee sign-in with an emailed link', () => {
   });
 
   it('limits sign-in emails per address, quietly', async () => {
-    await env.db.deleteFrom('rate_limit_hits' as never).execute();
+    await env.db.deleteFrom('rate_limit_buckets' as never).execute();
     await deliverEmails(env);
     for (let i = 0; i < 6; i++) expect((await anon()('POST', '/api/public/employee/sign-in-link', { email: 'lina@corp.test' })).statusCode).toBe(202);
     expect(await deliverEmails(env)).toHaveLength(3);
@@ -66,7 +66,7 @@ describe('employee sign-in with an emailed link', () => {
   it('two tabs using one link at once: only one gets in', async () => {
     const e = await signInEmployee(env, root);
     await deliverEmails(env);
-    await env.db.deleteFrom('rate_limit_hits' as never).execute();
+    await env.db.deleteFrom('rate_limit_buckets' as never).execute();
     await anon()('POST', '/api/public/employee/sign-in-link', { email: e.email });
     const token = linkToken((await deliverEmails(env))[0]!.text);
     const results = await Promise.all(Array.from({ length: 8 }, () => anon()('POST', '/api/public/employee/session', { token })));

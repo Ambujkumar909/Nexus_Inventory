@@ -4,7 +4,7 @@ import type { Config } from '../../config';
 import type { Executor } from '../../db/database';
 import type { Actor } from '../../platform/actor';
 import { AppError, badRequest, conflict, forbidden, notFound, unauthorized } from '../../platform/errors';
-import { clearHits, hit } from '../../platform/rate-limit';
+import { refill, take, waitText, type Bucket } from '../../platform/rate-limit';
 import { burnVerifyTime, hashPassword, passwordProblem, verifyPassword } from './passwords';
 import { createSession, deleteUserSessions } from './sessions';
 
@@ -48,9 +48,9 @@ export async function signUp(db: Executor, input: SignUpInput): Promise<void> {
     .execute();
 }
 
-/** Sign-in attempts allowed per account in each window. */
+/** Guesses at one account: a burst of 10, then one more every 90 seconds (10 per 15 minutes at most). */
 export const ACCOUNT_MAX_ATTEMPTS = 10;
-const ACCOUNT_WINDOW_MS = 15 * 60_000;
+export const ACCOUNT_BUCKET: Bucket = { capacity: ACCOUNT_MAX_ATTEMPTS, refillMs: 90_000 };
 
 export async function signIn(
   db: Executor,
@@ -66,14 +66,9 @@ export async function signIn(
   // emails are counted the same way, so the limit reveals nothing either.
   const throttleKey = `account ${address}`;
   if (config.RATE_LIMIT_ENABLED) {
-    const { hits, ttlMs } = await hit(db, throttleKey, ACCOUNT_WINDOW_MS);
-    if (hits > ACCOUNT_MAX_ATTEMPTS) {
-      const minutes = Math.max(1, Math.ceil(ttlMs / 60_000));
-      throw new AppError(
-        429,
-        'TOO_MANY_ATTEMPTS',
-        `Too many sign-in attempts for this account. Please try again in ${minutes} minute${minutes === 1 ? '' : 's'}.`,
-      );
+    const { allowed, retryMs } = await take(db, throttleKey, ACCOUNT_BUCKET);
+    if (!allowed) {
+      throw new AppError(429, 'TOO_MANY_ATTEMPTS', `Too many sign-in attempts for this account. Please try again in ${waitText(retryMs)}.`);
     }
   }
   const row = await db.selectFrom('users').selectAll().where('email', '=', address).executeTakeFirst();
@@ -83,7 +78,7 @@ export async function signIn(
   }
   const check = await verifyPassword(row.password_hash, password);
   if (!check.ok) throw unauthorized('Email or password is wrong.');
-  if (config.RATE_LIMIT_ENABLED) await clearHits(db, throttleKey);
+  if (config.RATE_LIMIT_ENABLED) await refill(db, throttleKey);
   // Only after a correct password do we say the account is waiting (issue M8).
   if (!row.is_approved) {
     throw new AppError(403, 'PENDING_APPROVAL', 'Your account is waiting for a Root admin to approve it.');

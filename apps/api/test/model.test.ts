@@ -24,7 +24,7 @@ async function asEmployee(i: number, method: string, url: string, body?: unknown
   if (res.statusCode !== 401) return res;
   const email = `${signedIn[n]!.toLowerCase()}@corp.test`;
   // Pretend 15 minutes passed, so the 3-links-per-15-minutes limit doesn't lock the model out.
-  await env.db.deleteFrom('rate_limit_hits' as never).execute();
+  await env.db.deleteFrom('rate_limit_buckets' as never).execute();
   const ask = await client(env.app)('POST', '/api/public/employee/sign-in-link', { email });
   if (ask.statusCode !== 202) return res;
   const mail = (await deliverEmails(env)).find((m) => m.to === email && /token=/.test(m.text));

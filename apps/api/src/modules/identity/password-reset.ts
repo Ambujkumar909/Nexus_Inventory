@@ -3,7 +3,7 @@ import { sql } from 'kysely';
 import type { Config } from '../../config';
 import type { Db } from '../../db/database';
 import { badRequest } from '../../platform/errors';
-import { clearHits, hit } from '../../platform/rate-limit';
+import { perWindow, refill, take } from '../../platform/rate-limit';
 import { enqueueEmail } from '../notifications';
 import { hashPassword, passwordProblem } from './passwords';
 import { deleteUserSessions } from './sessions';
@@ -24,9 +24,9 @@ const hashToken = (token: string) => createHash('sha256').update(token).digest()
 export async function requestPasswordReset(db: Db, config: Config, email: string, ip: string | null): Promise<void> {
   const address = email.trim().toLowerCase();
   // Counted before the lookup, for every address, so the count reveals nothing.
-  const { hits } = await hit(db, `password-reset ${address}`, 60 * 60_000);
+  const { allowed } = await take(db, `password-reset ${address}`, perWindow(RESET_EMAILS_PER_HOUR, 60));
   const user = await db.selectFrom('users').select(['id', 'name', 'is_approved']).where('email', '=', address).executeTakeFirst();
-  if (!user || !user.is_approved || hits > RESET_EMAILS_PER_HOUR) return;
+  if (!user || !user.is_approved || !allowed) return;
 
   const token = randomBytes(32).toString('base64url');
   const expiresAt = new Date(Date.now() + RESET_LINK_MINUTES * 60_000);
@@ -83,7 +83,7 @@ export async function confirmPasswordReset(db: Db, token: string, newPassword: s
     await trx.updateTable('users').set({ password_hash: hash }).where('id', '=', used.user_id).execute();
     await deleteUserSessions(trx, used.user_id);
   });
-  await clearHits(db, `account ${pending.email}`);
+  await refill(db, `account ${pending.email}`);
 }
 
 export async function purgeExpiredResetTokens(db: Db): Promise<number> {
