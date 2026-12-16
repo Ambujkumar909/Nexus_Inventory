@@ -38,10 +38,10 @@ describe('dates (L2)', () => {
   });
   it('age tones follow the purchase age', () => {
     const now = new Date(2026, 11, 14);
-    expect(ageTone('2026-11-01', now)).toBe('border-rose-400');
-    expect(ageTone('2026-03-01', now)).toBe('border-amber-400');
-    expect(ageTone('2020-01-01', now)).toBe('border-slate-400');
-    expect(ageTone(null, now)).toBe('border-slate-300');
+    expect(ageTone('2026-11-01', now)).toBe('border-age-1');
+    expect(ageTone('2026-03-01', now)).toBe('border-age-2');
+    expect(ageTone('2020-01-01', now)).toBe('border-age-6');
+    expect(ageTone(null, now)).toBe('border-age-none');
   });
 });
 

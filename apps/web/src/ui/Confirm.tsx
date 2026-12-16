@@ -71,7 +71,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
           }
         >
           <div className="space-y-6">
-            <div className="text-sm text-slate-700 leading-relaxed">{open.message}</div>
+            <div className="text-sm text-ink-2 leading-relaxed">{open.message}</div>
             {open.input && (
               <div>
                 <label className={labelClass} htmlFor="confirm-input">
@@ -85,8 +85,8 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
               </div>
             )}
             {open.checkbox && (
-              <label className="flex items-center gap-3 text-sm font-bold text-slate-700 cursor-pointer">
-                <input type="checkbox" className="w-5 h-5 accent-[#2C2C2C]" checked={checked} onChange={(e) => setChecked(e.target.checked)} />
+              <label className="flex items-center gap-3 text-sm font-medium text-ink-2 cursor-pointer">
+                <input type="checkbox" className="w-5 h-5 accent-accent" checked={checked} onChange={(e) => setChecked(e.target.checked)} />
                 {open.checkbox.label}
               </label>
             )}

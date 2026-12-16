@@ -96,43 +96,43 @@ export default function History() {
         <FilterSelect label="Status" allLabel="Active & Returned" value={filters.status} onChange={(v) => set('status', v)} options={[{ value: RequestStatus.ASSIGNED, label: 'Active' }, { value: RequestStatus.RETURNED, label: 'Returned' }]} />
         <DateRange label="Assigned or returned" from={filters.from} to={filters.to} onFrom={(v) => set('from', v)} onTo={(v) => set('to', v)} />
       </FilterBar>
-      {badRange && <p className="text-xs font-bold text-rose-600 px-2">The start date is after the end date, so the date filter is off.</p>}
+      {badRange && <p className="text-xs font-medium text-rose-600 px-2">The start date is after the end date, so the date filter is off.</p>}
       <LoadingBar show={loading} />
       {error && <ListError message={error} onRetry={reload} />}
       <div className={tableWrap}>
         <table className="w-full text-left mobile-stack-table">
           <thead className={theadClass}>
             <tr>
-              <th className="px-6 py-4">Assigned to</th>
-              <th className="px-6 py-4">Device</th>
-              <th className="px-6 py-4">Assigned</th>
-              <th className="px-6 py-4">Returned</th>
-              <th className="px-6 py-4">Status</th>
-              <th className="px-6 py-4 text-right">Details</th>
+              <th className="px-4 sm:px-6 py-3">Assigned to</th>
+              <th className="px-4 sm:px-6 py-3">Device</th>
+              <th className="px-4 sm:px-6 py-3">Assigned</th>
+              <th className="px-4 sm:px-6 py-3">Returned</th>
+              <th className="px-4 sm:px-6 py-3">Status</th>
+              <th className="px-4 sm:px-6 py-3 text-right">Details</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#EAE3D5]">
+          <tbody className="divide-y divide-line">
             {data && data.items.length === 0 ? (
               <EmptyRow colSpan={6} text="No records" />
             ) : (
               data?.items.map((r) => (
-                <tr key={r.id} className="hover:bg-slate-50 transition-colors" data-testid="history-row">
-                  <td data-label="Assigned to" className="px-6 py-4">
-                    <p className="font-bold text-xs text-slate-900">{r.employee_name}</p>
-                    <p className="text-xs text-slate-400 font-mono mt-0.5">
+                <tr key={r.id} className="hover:bg-subtle transition-colors" data-testid="history-row">
+                  <td data-label="Assigned to" className="px-4 sm:px-6 py-3">
+                    <p className="font-medium text-xs text-ink">{r.employee_name}</p>
+                    <p className="text-xs text-ink-3 font-mono mt-0.5">
                       {r.employee_id} · {r.id}
                     </p>
                   </td>
-                  <td data-label="Device" className="px-6 py-4">
+                  <td data-label="Device" className="px-4 sm:px-6 py-3">
                     <AssetLabel asset={r.asset} />
                   </td>
-                  <td data-label="Assigned" className="px-6 py-4 text-xs font-bold text-slate-500">{formatDateTime(r.assigned_at)}</td>
-                  <td data-label="Returned" className="px-6 py-4 text-xs font-bold text-slate-500">{r.actual_return_date ? formatDateTime(r.actual_return_date) : '—'}</td>
-                  <td data-label="Status" className="px-6 py-4">
+                  <td data-label="Assigned" className="px-4 sm:px-6 py-3 text-xs text-ink-3">{formatDateTime(r.assigned_at)}</td>
+                  <td data-label="Returned" className="px-4 sm:px-6 py-3 text-xs text-ink-3">{r.actual_return_date ? formatDateTime(r.actual_return_date) : '—'}</td>
+                  <td data-label="Status" className="px-4 sm:px-6 py-3">
                     <StatusBadge status={r.status} />
                   </td>
-                  <td data-label="Details" className="px-6 py-4 text-left md:text-right">
-                    <button type="button" onClick={() => setViewing(r)} className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg" aria-label={`Details of ${r.id}`} title="Details">
+                  <td data-label="Details" className="px-4 sm:px-6 py-3 text-left md:text-right">
+                    <button type="button" onClick={() => setViewing(r)} className="p-1.5 text-ink-3 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg" aria-label={`Details of ${r.id}`} title="Details">
                       <Icons.Clipboard className="w-4 h-4" />
                     </button>
                   </td>

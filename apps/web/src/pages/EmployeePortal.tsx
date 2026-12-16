@@ -6,8 +6,8 @@ import { formatDay, typeLabel } from '../lib/format';
 import { goHash } from '../state/useHash';
 import { StatusBadge } from '../ui/bits';
 import { useConfirm } from '../ui/Confirm';
-import { Icons } from '../ui/icons';
-import { inputClass, labelClass, primaryButton, secondaryButton } from '../ui/styles';
+import { BrandMark } from '../layout/Layout';
+import { inputClass, labelClass, primaryButton, secondaryButton, selectClass } from '../ui/styles';
 import { useToast } from '../ui/Toast';
 
 interface Draft {
@@ -63,20 +63,20 @@ function RequestForm({ initial, editingId, onDone, onCancel }: { initial: Draft;
     }
   };
 
-  const fe = (k: string) => errors[k] && <p className="mt-2 px-1 text-xs font-bold text-rose-600">{errors[k]}</p>;
+  const fe = (k: string) => errors[k] && <p className="mt-1.5 text-sm text-rose-600">{errors[k]}</p>;
   return (
     <form onSubmit={(e) => void submit(e)} className="space-y-5" noValidate data-testid={editingId ? 'edit-request-form' : 'new-request-form'}>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
         <div>
           <label className={labelClass} htmlFor={`ep-cat-${editingId ?? 'new'}`}>Device type</label>
-          <select id={`ep-cat-${editingId ?? 'new'}`} className={inputClass} value={d.category} onChange={(e) => set('category', e.target.value as AssetCategory)}>
+          <select id={`ep-cat-${editingId ?? 'new'}`} className={`${selectClass} w-full`} value={d.category} onChange={(e) => set('category', e.target.value as AssetCategory)}>
             {ASSET_CATEGORIES.map((c) => (
               <option key={c} value={c}>{c}</option>
             ))}
           </select>
           {fe('category')}
         </div>
-        <div className="grid grid-cols-3 gap-2 self-end" role="radiogroup" aria-label="Request type">
+        <div className="grid grid-cols-3 gap-1 p-1 self-end rounded-lg bg-subtle border border-line" role="radiogroup" aria-label="Request type">
           {[RequestType.PERMANENT, RequestType.TEMPORARY, RequestType.REPLACEMENT].map((t) => (
             <button
               key={t}
@@ -84,7 +84,7 @@ function RequestForm({ initial, editingId, onDone, onCancel }: { initial: Draft;
               role="radio"
               aria-checked={d.type === t}
               onClick={() => set('type', t)}
-              className={`py-4 rounded-2xl text-xs font-semibold border ${d.type === t ? 'bg-[#2C2C2C] text-white border-[#2C2C2C]' : 'bg-white text-slate-400 border-[#EAE3D5]'}`}
+              className={`min-h-10 sm:min-h-9 px-1 rounded-md text-[13px] sm:text-sm font-medium truncate transition-colors duration-150 ${d.type === t ? 'bg-surface text-ink shadow-sm ring-1 ring-line' : 'text-ink-3 hover:text-ink'}`}
             >
               {typeLabel(t)}
             </button>
@@ -111,7 +111,7 @@ function RequestForm({ initial, editingId, onDone, onCancel }: { initial: Draft;
         {fe('reason')}
       </div>
       {formError && (
-        <p className="text-sm font-bold text-rose-600" role="alert">
+        <p className="text-sm font-medium text-rose-600" role="alert">
           {formError}
         </p>
       )}
@@ -153,25 +153,25 @@ function RequestCard({ r, onChanged }: { r: EmployeeRequestView; onChanged: () =
   };
 
   return (
-    <li className="p-5 rounded-3xl border border-[#EAE3D5] bg-white" data-testid="my-request">
+    <li className="p-4 sm:p-5 rounded-xl border border-line bg-surface shadow-sm" data-testid="my-request">
       <div className="flex flex-wrap justify-between items-start gap-3">
         <div>
-          <p className="font-mono text-sm font-semibold text-slate-900">{r.id}</p>
-          <p className="text-xs font-bold text-slate-400 mt-1">
+          <p className="font-mono text-sm font-medium text-ink">{r.id}</p>
+          <p className="text-xs text-ink-3 mt-1">
             {typeLabel(r.type)}
             {r.category ? ` · ${r.category}` : ''} · sent {formatDay(r.requested_at.slice(0, 10))}
           </p>
         </div>
         <StatusBadge status={r.status} />
       </div>
-      <p className="text-sm text-slate-600 mt-3 whitespace-pre-wrap break-words">{r.reason}</p>
+      <p className="text-sm text-ink-2 mt-3 whitespace-pre-wrap break-words">{r.reason}</p>
       {r.unit && (
-        <p className="text-xs font-bold text-slate-700 mt-3">
-          Your unit: {r.unit.brand} {r.unit.model} <span className="font-mono text-slate-400">{r.unit.service_id}</span>
+        <p className="text-sm text-ink-2 mt-3">
+          Your unit: {r.unit.brand} {r.unit.model} <span className="tag">{r.unit.service_id}</span>
         </p>
       )}
-      {r.return_date && <p className="text-xs font-bold text-slate-500 mt-1">Return by {formatDay(r.return_date)}</p>}
-      {r.rejection_reason && <p className="text-xs font-bold text-rose-600 mt-1">{r.rejection_reason}</p>}
+      {r.return_date && <p className="text-sm text-ink-3 mt-1">Return by {formatDay(r.return_date)}</p>}
+      {r.rejection_reason && <p className="text-sm text-rose-600 mt-1">{r.rejection_reason}</p>}
       {editing ? (
         <div className="mt-5">
           <RequestForm
@@ -188,12 +188,12 @@ function RequestCard({ r, onChanged }: { r: EmployeeRequestView; onChanged: () =
         (r.status === RequestStatus.PENDING || canCancel) && (
           <div className="flex gap-2 mt-4">
             {r.status === RequestStatus.PENDING && (
-              <button type="button" onClick={() => setEditing(true)} className="px-4 py-2 bg-white border border-[#EAE3D5] rounded-xl text-xs font-semibold text-slate-700">
+              <button type="button" onClick={() => setEditing(true)} className={`${secondaryButton} !min-h-9`}>
                 Edit
               </button>
             )}
             {canCancel && (
-              <button type="button" disabled={busy} onClick={() => void cancel()} className="px-4 py-2 bg-white border border-rose-200 rounded-xl text-xs font-semibold text-rose-600 disabled:opacity-40">
+              <button type="button" disabled={busy} onClick={() => void cancel()} className={`${secondaryButton} !min-h-9 !text-rose-600 hover:!bg-rose-50 hover:!border-rose-200`}>
                 Cancel request
               </button>
             )}
@@ -223,18 +223,18 @@ function AskForLink() {
   };
   return (
     <form onSubmit={(e) => void submit(e)} className="space-y-5 max-w-md" data-testid="ask-for-link">
-      <p className="text-sm font-bold text-slate-500">Sign in with your work email to send requests and see the ones you have sent. We email you a link; there is no password.</p>
+      <p className="text-sm text-ink-2">Sign in with your work email to send requests and see the ones you have sent. We email you a link; there is no password.</p>
       <div>
         <label className={labelClass} htmlFor="ep-email">Work email</label>
         <input id="ep-email" type="email" required autoComplete="email" maxLength={254} className={inputClass} value={email} onChange={(e) => setEmail(e.target.value)} />
       </div>
       {message && (
-        <p className="p-4 bg-emerald-50 border border-emerald-100 text-emerald-700 rounded-2xl text-xs font-bold" role="status">
+        <p className="px-4 py-3 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-lg text-sm" role="status">
           {message}
         </p>
       )}
       {error && (
-        <p className="p-4 bg-rose-50 border border-rose-100 text-rose-700 rounded-2xl text-xs font-bold" role="alert">
+        <p className="px-4 py-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-lg text-sm" role="alert">
           {error}
         </p>
       )}
@@ -302,54 +302,58 @@ export function EmployeePortal({ token }: { token: string | null }) {
   const open = me?.requests.filter((r) => r.status === RequestStatus.PENDING || r.status === RequestStatus.APPROVED).length ?? 0;
 
   return (
-    <main className="min-h-screen bg-[#FDFBF7] p-6 md:p-12 lg:p-20">
-      <div className="max-w-5xl mx-auto w-full space-y-10">
-        <header className="flex justify-between items-center gap-4">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 bg-[#2C2C2C] rounded-[20px] flex items-center justify-center text-white shadow-xl rotate-3">
-              <Icons.Laptop className="w-7 h-7" />
-            </div>
-            <div>
-              <h1 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">My requests</h1>
-              <p className="text-slate-400 text-xs font-bold mt-1">{me ? `${me.employee.name} · ${me.employee.employeeId}` : 'Employee sign-in'}</p>
+    <div className="min-h-dvh bg-canvas">
+      <header className="border-b border-line bg-surface">
+        <div className="mx-auto max-w-4xl h-16 px-3 sm:px-6 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-3 min-w-0">
+            <BrandMark />
+            <div className="min-w-0">
+              <p className="text-sm sm:text-[15px] font-semibold text-ink leading-5 whitespace-nowrap">Nexus Inventory</p>
+              <p className="hidden sm:block text-xs text-ink-3 leading-4">Employee portal</p>
             </div>
           </div>
-          <div className="flex gap-2">
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             {me && (
-              <button type="button" onClick={() => void signOut()} className={secondaryButton}>
+              <button type="button" onClick={() => void signOut()} className="min-h-10 px-2 sm:px-3 rounded-lg text-sm font-medium text-ink-2 hover:bg-subtle hover:text-ink transition-colors duration-150">
                 Sign out
               </button>
             )}
-            <button type="button" onClick={() => goHash('', true)} className={secondaryButton}>
+            <button type="button" onClick={() => goHash('', true)} className={`${secondaryButton} !min-h-10 !px-3`}>
               Back
             </button>
           </div>
-        </header>
+        </div>
+      </header>
+      <main className="mx-auto max-w-4xl px-4 sm:px-6 py-8 sm:py-10 space-y-6">
+        <div>
+          <h1 className="text-[28px] leading-9 font-semibold text-ink">My requests</h1>
+          <p className="mt-1 text-[15px] text-ink-2">{me ? `${me.employee.name}, ${me.employee.employeeId}` : 'Employee sign-in'}</p>
+        </div>
 
         {linkError && (
-          <p className="p-4 bg-rose-50 border border-rose-100 text-rose-700 rounded-2xl text-xs font-bold" role="alert">
+          <p className="px-4 py-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-lg text-sm" role="alert">
             {linkError}
           </p>
         )}
-        {state === 'loading' && <p className="text-xs font-semibold text-slate-300">Loading…</p>}
+        {state === 'loading' && <p className="text-sm text-ink-3">Loading…</p>}
         {state === 'signed-out' && (
-          <div className="bg-white rounded-[40px] p-8 md:p-12 border border-[#EAE3D5]">
+          <div className="bg-surface rounded-2xl p-5 sm:p-8 border border-line shadow-sm">
             <AskForLink />
           </div>
         )}
         {state === 'ready' && me && (
           <>
-            <section className="bg-white rounded-[40px] p-8 md:p-12 border border-[#EAE3D5]">
-              <h2 className="text-2xl font-black text-slate-900 mb-2">New request</h2>
-              <p className="text-xs font-bold text-slate-400 mb-6">
+            <section className="bg-surface rounded-2xl p-5 sm:p-8 border border-line shadow-sm">
+              <h2 className="text-lg font-semibold text-ink">New request</h2>
+              <p className="text-sm text-ink-3 mt-1 mb-5">
                 You have {open} open of {me.limits.maxOpen} allowed.
               </p>
               <RequestForm initial={EMPTY} onDone={reload} />
             </section>
             <section>
-              <h2 className="text-2xl font-black text-slate-900 mb-4">Your requests</h2>
+              <h2 className="text-lg font-semibold text-ink mb-3">Your requests</h2>
               {me.requests.length === 0 ? (
-                <p className="text-xs font-semibold text-slate-300">Nothing sent yet</p>
+                <p className="text-sm text-ink-3">Nothing sent yet</p>
               ) : (
                 <ul className="space-y-3">
                   {me.requests.map((r) => (
@@ -360,7 +364,7 @@ export function EmployeePortal({ token }: { token: string | null }) {
             </section>
           </>
         )}
-      </div>
-    </main>
+      </main>
+    </div>
   );
 }

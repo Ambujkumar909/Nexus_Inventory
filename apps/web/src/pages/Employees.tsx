@@ -58,7 +58,7 @@ function EmployeeForm({ editing, onClose, onSaved }: { editing: EmployeeDto | nu
         {label}
       </label>
       <input id={`emp-${k}`} type={type} required={required} maxLength={k === 'email' ? 254 : 120} className={inputClass} value={v[k]} onChange={(e) => set(k, e.target.value)} />
-      {errors[k] && <p className="mt-2 px-1 text-xs font-bold text-rose-600">{errors[k]}</p>}
+      {errors[k] && <p className="mt-2 px-1 text-xs font-medium text-rose-600">{errors[k]}</p>}
     </div>
   );
 
@@ -91,13 +91,13 @@ function EmployeeForm({ editing, onClose, onSaved }: { editing: EmployeeDto | nu
 function ImportReportView({ report, onClose }: { report: EmployeeImportReport; onClose: () => void }) {
   return (
     <Modal title="Import finished" subtitle="Employee directory" onClose={onClose} footer={<button type="button" className={secondaryButton} onClick={onClose}>Close</button>}>
-      <p className="text-sm font-bold text-slate-700" data-testid="employee-import-summary">
+      <p className="text-sm font-medium text-ink-2" data-testid="employee-import-summary">
         {report.added} added, {report.updated} updated, {report.skipped.length} skipped.
       </p>
       {report.skipped.length > 0 && (
         <ul className="mt-4 space-y-1 max-h-64 overflow-auto">
           {report.skipped.map((s) => (
-            <li key={s.line} className="text-xs font-bold text-rose-700">
+            <li key={s.line} className="text-xs font-medium text-rose-700">
               Line {s.line}: {s.reason}
             </li>
           ))}
@@ -184,42 +184,42 @@ export default function Employees() {
         <table className="w-full text-left mobile-stack-table">
           <thead className={theadClass}>
             <tr>
-              <th className="px-6 py-4">Person</th>
-              <th className="px-6 py-4">Email</th>
-              <th className="px-6 py-4">Department</th>
-              <th className="px-6 py-4">Status</th>
-              {isRoot && <th className="px-6 py-4 text-right">Actions</th>}
+              <th className="px-4 sm:px-6 py-3">Person</th>
+              <th className="px-4 sm:px-6 py-3">Email</th>
+              <th className="px-4 sm:px-6 py-3">Department</th>
+              <th className="px-4 sm:px-6 py-3">Status</th>
+              {isRoot && <th className="px-4 sm:px-6 py-3 text-right">Actions</th>}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#EAE3D5]">
+          <tbody className="divide-y divide-line">
             {data && data.items.length === 0 ? (
               <EmptyRow colSpan={isRoot ? 5 : 4} text="No employees match" />
             ) : (
               data?.items.map((p) => (
-                <tr key={p.id} className="hover:bg-slate-50" data-testid="employee-row">
-                  <td data-label="Person" className="px-6 py-4">
-                    <p className="font-bold text-xs text-slate-900">{p.name}</p>
-                    <p className="text-xs font-mono text-slate-400">{p.employee_id}</p>
+                <tr key={p.id} className="hover:bg-subtle" data-testid="employee-row">
+                  <td data-label="Person" className="px-4 sm:px-6 py-3">
+                    <p className="font-medium text-xs text-ink">{p.name}</p>
+                    <p className="text-xs font-mono text-ink-3">{p.employee_id}</p>
                   </td>
-                  <td data-label="Email" className="px-6 py-4 text-xs font-bold text-slate-500 break-all">{p.email}</td>
-                  <td data-label="Department" className="px-6 py-4 text-xs font-bold text-slate-600">{p.department ?? '—'}</td>
-                  <td data-label="Status" className="px-6 py-4">
-                    <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold border ${p.status === 'ACTIVE' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-500 border-slate-200'}`}>
+                  <td data-label="Email" className="px-4 sm:px-6 py-3 text-xs text-ink-3 break-all">{p.email}</td>
+                  <td data-label="Department" className="px-4 sm:px-6 py-3 text-sm text-ink-2">{p.department ?? '—'}</td>
+                  <td data-label="Status" className="px-4 sm:px-6 py-3">
+                    <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-medium border ${p.status === 'ACTIVE' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-ink-3 border-line'}`}>
                       {p.status === 'ACTIVE' ? 'Working here' : 'Left'}
                     </span>
-                    {p.left_at && <p className="text-xs font-bold text-slate-400 mt-1">{formatDateTime(p.left_at)}</p>}
+                    {p.left_at && <p className="text-xs text-ink-3 mt-1">{formatDateTime(p.left_at)}</p>}
                   </td>
                   {isRoot && (
-                    <td data-label="Actions" className="px-6 py-4 text-left md:text-right">
+                    <td data-label="Actions" className="px-4 sm:px-6 py-3 text-left md:text-right">
                       <div className="flex md:justify-end gap-2 flex-wrap">
-                        <button type="button" onClick={() => setForm({ editing: p })} className="px-3 py-1.5 bg-white border border-[#EAE3D5] text-slate-700 rounded-lg text-xs font-semibold">
+                        <button type="button" onClick={() => setForm({ editing: p })} className="px-3 py-1.5 bg-surface border border-line text-ink-2 rounded-lg text-xs font-medium">
                           Edit
                         </button>
                         <button
                           type="button"
                           disabled={busy === p.id}
                           onClick={() => void setStatus(p, p.status === 'ACTIVE' ? 'LEFT' : 'ACTIVE')}
-                          className="px-3 py-1.5 bg-white border border-amber-200 text-amber-700 rounded-lg text-xs font-semibold disabled:opacity-40"
+                          className="px-3 py-1.5 bg-surface border border-amber-200 text-amber-700 rounded-lg text-xs font-medium disabled:opacity-40"
                         >
                           {p.status === 'ACTIVE' ? 'Mark as left' : 'Mark as active'}
                         </button>

@@ -24,15 +24,15 @@ const show = (field: EditableAssetField, v: unknown) => (v === null || v === und
 /** Only the fields this edit changes, old value then new (issue H7). */
 function Changes({ r }: { r: RevisionRow }) {
   const fields = EDITABLE_ASSET_FIELDS.filter((f) => f in r.new_values);
-  if (fields.length === 0) return <span className="text-xs text-slate-300 font-bold">No changes</span>;
+  if (fields.length === 0) return <span className="text-xs text-ink-3 font-medium">No changes</span>;
   return (
     <ul className="space-y-1">
       {fields.map((f) => (
         <li key={f} className="text-xs leading-snug">
-          <span className="font-black text-slate-400 mr-1">{FIELD_LABEL[f]}:</span>
+          <span className="font-semibold text-ink-3 mr-1">{FIELD_LABEL[f]}:</span>
           <span className="line-through text-rose-500 break-all">{show(f, r.old_values[f])}</span>
-          <span className="mx-1 text-slate-300">→</span>
-          <span className="font-bold text-emerald-700 break-all">{show(f, r.new_values[f])}</span>
+          <span className="mx-1 text-ink-3">→</span>
+          <span className="font-medium text-emerald-700 break-all">{show(f, r.new_values[f])}</span>
         </li>
       ))}
     </ul>
@@ -80,7 +80,7 @@ export default function Revisions() {
               setView(v);
               setPage(1);
             }}
-            className={`px-5 py-2.5 rounded-xl text-xs font-semibold border ${view === v ? 'bg-[#2C2C2C] text-white border-[#2C2C2C]' : 'bg-white text-slate-500 border-[#EAE3D5]'}`}
+            className={`px-5 py-2.5 rounded-xl text-xs font-medium border ${view === v ? 'bg-accent text-white border-accent' : 'bg-surface text-ink-3 border-line'}`}
           >
             {v === 'pending' ? 'Pending' : 'Reviewed'}
           </button>
@@ -108,52 +108,52 @@ export default function Revisions() {
         <table className="w-full text-left mobile-stack-table">
           <thead className={theadClass}>
             <tr>
-              <th className="px-6 py-4">Device</th>
-              <th className="px-6 py-4">Changes</th>
-              <th className="px-6 py-4">Proposed</th>
-              <th className="px-6 py-4 text-right">{view === 'pending' ? 'Decision' : 'Outcome'}</th>
+              <th className="px-4 sm:px-6 py-3">Device</th>
+              <th className="px-4 sm:px-6 py-3">Changes</th>
+              <th className="px-4 sm:px-6 py-3">Proposed</th>
+              <th className="px-4 sm:px-6 py-3 text-right">{view === 'pending' ? 'Decision' : 'Outcome'}</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#EAE3D5]">
+          <tbody className="divide-y divide-line">
             {data && data.items.length === 0 ? (
               <EmptyRow colSpan={4} text={view === 'pending' ? 'No edits waiting' : 'No reviewed edits'} />
             ) : (
               data?.items.map((r) => (
-                <tr key={r.id} className="hover:bg-slate-50 align-top" data-testid="revision-row">
-                  <td data-label="Device" className="px-6 py-4">
+                <tr key={r.id} className="hover:bg-subtle align-top" data-testid="revision-row">
+                  <td data-label="Device" className="px-4 sm:px-6 py-3">
                     {r.asset ? (
                       <>
-                        <p className="text-xs font-bold text-slate-800">
+                        <p className="text-sm text-ink">
                           {r.asset.brand} {r.asset.model}
                         </p>
-                        <p className="text-xs font-mono text-slate-400">{r.asset.service_id}</p>
+                        <p className="text-xs font-mono text-ink-3">{r.asset.service_id}</p>
                       </>
                     ) : (
-                      <span className="text-xs text-slate-300 font-bold">Device removed</span>
+                      <span className="text-xs text-ink-3 font-medium">Device removed</span>
                     )}
                   </td>
-                  <td data-label="Changes" className="px-6 py-4 max-w-md">
+                  <td data-label="Changes" className="px-4 sm:px-6 py-3 max-w-md">
                     <Changes r={r} />
                   </td>
-                  <td data-label="Proposed" className="px-6 py-4 text-xs font-bold text-slate-500">
+                  <td data-label="Proposed" className="px-4 sm:px-6 py-3 text-xs text-ink-3">
                     {r.proposed_by_name ?? 'Unknown'}
                     <br />
                     {formatDateTime(r.requested_at)}
                   </td>
-                  <td data-label={view === 'pending' ? 'Decision' : 'Outcome'} className="px-6 py-4 text-left md:text-right">
+                  <td data-label={view === 'pending' ? 'Decision' : 'Outcome'} className="px-4 sm:px-6 py-3 text-left md:text-right">
                     {view === 'pending' ? (
                       <div className="flex md:justify-end gap-2">
-                        <button type="button" disabled={busy === r.id} onClick={() => void decide(r, true)} className="px-3 py-1.5 bg-emerald-600 text-white rounded-lg text-xs font-semibold hover:bg-emerald-700 disabled:opacity-40">
+                        <button type="button" disabled={busy === r.id} onClick={() => void decide(r, true)} className="px-3 py-1.5 bg-emerald-solid text-white rounded-lg text-xs font-medium hover:bg-emerald-solid/90 disabled:opacity-40">
                           Apply
                         </button>
-                        <button type="button" disabled={busy === r.id} onClick={() => void decide(r, false)} className="px-3 py-1.5 bg-white border border-rose-200 text-rose-600 rounded-lg text-xs font-semibold hover:bg-rose-50 disabled:opacity-40">
+                        <button type="button" disabled={busy === r.id} onClick={() => void decide(r, false)} className="px-3 py-1.5 bg-surface border border-rose-200 text-rose-600 rounded-lg text-xs font-medium hover:bg-rose-50 disabled:opacity-40">
                           Reject
                         </button>
                       </div>
                     ) : (
                       <div className="space-y-1">
                         <StatusBadge status={r.status} />
-                        <p className="text-xs font-bold text-slate-400">
+                        <p className="text-xs text-ink-3">
                           {r.reviewed_by_name ?? ''} {r.reviewed_at ? formatDateTime(r.reviewed_at) : ''}
                         </p>
                         {r.rejection_reason && <p className="text-xs text-rose-600 break-words">{r.rejection_reason}</p>}

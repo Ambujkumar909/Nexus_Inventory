@@ -14,7 +14,7 @@ import { RequestDetails } from './RequestDetails';
 import { useRequestActions } from './useActions';
 
 const PAGE_SIZE = 50;
-const iconBtn = 'p-1.5 rounded-lg transition-all disabled:opacity-40';
+const iconBtn = 'p-1.5 rounded-lg transition-colors disabled:opacity-40';
 
 export default function Queue({ onAssign }: { onAssign: (r: RequestRow) => void }) {
   const version = useLiveVersion('asset_requests', 'assets');
@@ -65,8 +65,8 @@ export default function Queue({ onAssign }: { onAssign: (r: RequestRow) => void 
           options={[RequestStatus.PENDING, RequestStatus.APPROVED, RequestStatus.ASSIGNED, RequestStatus.REJECTED, RequestStatus.CANCELLED].map((s) => ({ value: s, label: s[0] + s.slice(1).toLowerCase() }))}
         />
         <FilterSelect label="Type" allLabel="All types" value={filters.type} onChange={(v) => set('type', v)} options={[RequestType.PERMANENT, RequestType.TEMPORARY, RequestType.REPLACEMENT].map((t) => ({ value: t, label: typeLabel(t) }))} />
-        <label className="flex items-center gap-2 px-4 py-3 text-xs font-bold text-slate-600 cursor-pointer select-none">
-          <input type="checkbox" checked={filters.includeRejected} onChange={(e) => set('includeRejected', e.target.checked)} className="w-4 h-4 accent-[#2C2C2C]" />
+        <label className="flex items-center gap-2 px-4 py-3 text-sm text-ink-2 cursor-pointer select-none">
+          <input type="checkbox" checked={filters.includeRejected} onChange={(e) => set('includeRejected', e.target.checked)} className="w-4 h-4 accent-accent" />
           Show rejected and cancelled
         </label>
       </FilterBar>
@@ -93,36 +93,36 @@ export default function Queue({ onAssign }: { onAssign: (r: RequestRow) => void 
               <th className="px-4 py-3 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#EAE3D5]">
+          <tbody className="divide-y divide-line">
             {data && data.items.length === 0 ? (
               <EmptyRow colSpan={6} text="No requests match" />
             ) : (
               data?.items.map((r) => (
-                <tr key={r.id} className="hover:bg-slate-50 transition-colors" data-testid="queue-row">
+                <tr key={r.id} className="hover:bg-subtle transition-colors" data-testid="queue-row">
                   <td data-label="Select" className="pl-4 py-3">
                     {r.status === RequestStatus.PENDING && <SelectBox label={`Select ${r.id}`} checked={sel.picked.has(r.id)} onChange={() => sel.toggle(r.id)} />}
                   </td>
                   <td data-label="Employee" className="px-4 py-3">
-                    <p className="font-bold text-xs text-slate-900">
+                    <p className="font-medium text-xs text-ink">
                       {r.employee_name}
                       {r.verified && (
-                        <span className="ml-2 align-middle inline-block px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-700" title="Sent by the employee after signing in with their work email">
+                        <span className="ml-2 align-middle inline-block px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-xs font-medium text-emerald-700" title="Sent by the employee after signing in with their work email">
                           Verified
                         </span>
                       )}
                     </p>
-                    <p className="text-xs text-slate-400 font-mono mt-0.5">
+                    <p className="text-xs text-ink-3 font-mono mt-0.5">
                       {r.id} · {r.employee_id}
                     </p>
                   </td>
                   <td data-label="Type" className="px-4 py-3">
                     <div className="flex flex-col items-start gap-2">
-                      <span className="text-xs font-semibold px-2 py-1 bg-slate-100 rounded text-slate-500">
+                      <span className="text-xs font-medium px-2 py-1 bg-slate-100 rounded text-ink-3">
                         {typeLabel(r.type)}
                         {r.category ? ` · ${r.category}` : ''}
                       </span>
                       {r.type === RequestType.REPLACEMENT && r.replacement_service_id && (
-                        <span className="inline-flex items-center gap-1.5 bg-rose-50 border border-rose-100 px-2 py-1 rounded-md text-xs font-semibold text-rose-600 whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1.5 bg-rose-50 border border-rose-100 px-2 py-1 rounded-md text-xs font-medium text-rose-600 whitespace-nowrap">
                           <Icons.Laptop className="w-3 h-3" /> Return: {r.replacement_service_id}
                         </span>
                       )}
@@ -132,7 +132,7 @@ export default function Queue({ onAssign }: { onAssign: (r: RequestRow) => void 
                     {r.asset ? (
                       <AssetLabel asset={r.asset} />
                     ) : (
-                      <span className="text-xs text-slate-300 font-bold">{r.status === RequestStatus.REJECTED ? 'Rejected' : 'Not assigned yet'}</span>
+                      <span className="text-xs text-ink-3 font-medium">{r.status === RequestStatus.REJECTED ? 'Rejected' : 'Not assigned yet'}</span>
                     )}
                   </td>
                   <td data-label="Status" className="px-4 py-3">
@@ -140,7 +140,7 @@ export default function Queue({ onAssign }: { onAssign: (r: RequestRow) => void 
                   </td>
                   <td data-label="Actions" className="px-4 py-3 text-left md:text-right">
                     <div className="flex justify-start md:justify-end items-center gap-2">
-                      <button type="button" onClick={() => setViewing(r)} className={`${iconBtn} text-slate-400 hover:text-indigo-600 hover:bg-indigo-50`} aria-label={`Details of ${r.id}`} title="Details">
+                      <button type="button" onClick={() => setViewing(r)} className={`${iconBtn} text-ink-3 hover:text-indigo-600 hover:bg-indigo-50`} aria-label={`Details of ${r.id}`} title="Details">
                         <Icons.Clipboard className="w-4 h-4" />
                       </button>
                       {r.status === RequestStatus.PENDING && (
@@ -154,12 +154,12 @@ export default function Queue({ onAssign }: { onAssign: (r: RequestRow) => void 
                         </>
                       )}
                       {r.status === RequestStatus.APPROVED && (
-                        <button type="button" onClick={() => onAssign(r)} className="px-3 py-1.5 bg-[#2C2C2C] text-white rounded-lg text-xs font-semibold hover:bg-black">
+                        <button type="button" onClick={() => onAssign(r)} className="px-3 py-1.5 bg-accent text-white rounded-lg text-xs font-medium hover:bg-accent-hover">
                           Assign
                         </button>
                       )}
                       {r.status === RequestStatus.ASSIGNED && (
-                        <button type="button" disabled={busy === r.id} onClick={() => void act(r.id, () => actions.acceptReturn(r))} className="px-3 py-1.5 bg-white border border-[#EAE3D5] text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-50 disabled:opacity-40">
+                        <button type="button" disabled={busy === r.id} onClick={() => void act(r.id, () => actions.acceptReturn(r))} className="px-3 py-1.5 bg-surface border border-line text-ink-2 rounded-lg text-xs font-medium hover:bg-subtle disabled:opacity-40">
                           Accept return
                         </button>
                       )}

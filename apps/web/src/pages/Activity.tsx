@@ -26,8 +26,8 @@ function Changes({ e }: { e: AuditEventDto }) {
     <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
       {keys.slice(0, 12).map((k) => (
         <div key={k} className="contents">
-          <dt className="font-black text-slate-400">{k.replace(/_/g, ' ')}</dt>
-          <dd className="font-bold text-slate-600 break-all">
+          <dt className="font-semibold text-ink-3">{k.replace(/_/g, ' ')}</dt>
+          <dd className="font-medium text-ink-2 break-all">
             {e.action === 'update' ? `${show(e.before?.[k])} → ${show(e.after?.[k])}` : show((e.after ?? e.before)?.[k])}
           </dd>
         </div>
@@ -62,33 +62,33 @@ function AuditLog() {
         <table className="w-full text-left mobile-stack-table">
           <thead className={theadClass}>
             <tr>
-              <th className="px-6 py-4">When</th>
-              <th className="px-6 py-4">Who</th>
-              <th className="px-6 py-4">What happened</th>
-              <th className="px-6 py-4">Record</th>
+              <th className="px-4 sm:px-6 py-3">When</th>
+              <th className="px-4 sm:px-6 py-3">Who</th>
+              <th className="px-4 sm:px-6 py-3">What happened</th>
+              <th className="px-4 sm:px-6 py-3">Record</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#EAE3D5]">
+          <tbody className="divide-y divide-line">
             {data && data.items.length === 0 ? (
               <EmptyRow colSpan={4} text="Nothing recorded for these filters" />
             ) : (
               data?.items.map((e) => (
-                <tr key={e.id} className="hover:bg-slate-50 align-top cursor-pointer" data-testid="audit-row" onClick={() => setOpen(open === e.id ? null : e.id)}>
-                  <td data-label="When" className="px-6 py-4 text-xs font-bold text-slate-500 whitespace-nowrap">{formatDateTime(e.at)}</td>
-                  <td data-label="Who" className="px-6 py-4">
-                    <p className="text-xs font-bold text-slate-800">{e.actor_name ?? ACTOR_LABELS[e.actor_type]}</p>
-                    <p className="text-xs font-bold text-slate-400">
+                <tr key={e.id} className="hover:bg-subtle align-top cursor-pointer" data-testid="audit-row" onClick={() => setOpen(open === e.id ? null : e.id)}>
+                  <td data-label="When" className="px-4 sm:px-6 py-3 text-xs text-ink-3 whitespace-nowrap">{formatDateTime(e.at)}</td>
+                  <td data-label="Who" className="px-4 sm:px-6 py-3">
+                    <p className="text-sm text-ink">{e.actor_name ?? ACTOR_LABELS[e.actor_type]}</p>
+                    <p className="text-xs text-ink-3">
                       {ACTOR_LABELS[e.actor_type]}
                       {e.ip ? ` · ${e.ip}` : ''}
                     </p>
                   </td>
-                  <td data-label="What happened" className="px-6 py-4">
-                    <p className="text-xs font-bold text-slate-700">{describeAuditEvent(e)}</p>
+                  <td data-label="What happened" className="px-4 sm:px-6 py-3">
+                    <p className="text-sm text-ink-2">{describeAuditEvent(e)}</p>
                     {open === e.id && <Changes e={e} />}
                   </td>
-                  <td data-label="Record" className="px-6 py-4">
-                    <p className="text-xs font-semibold text-slate-400">{AUDIT_ENTITY_LABELS[e.entity_type as keyof typeof AUDIT_ENTITY_LABELS] ?? e.entity_type}</p>
-                    {e.record_label && <p className="text-xs font-semibold text-slate-600 break-all">{e.record_label}</p>}
+                  <td data-label="Record" className="px-4 sm:px-6 py-3">
+                    <p className="text-xs text-ink-3">{AUDIT_ENTITY_LABELS[e.entity_type as keyof typeof AUDIT_ENTITY_LABELS] ?? e.entity_type}</p>
+                    {e.record_label && <p className="text-sm text-ink-2 break-all">{e.record_label}</p>}
                   </td>
                 </tr>
               ))
@@ -119,30 +119,30 @@ function EmailOutbox() {
         <table className="w-full text-left mobile-stack-table">
           <thead className={theadClass}>
             <tr>
-              <th className="px-6 py-4">Queued</th>
-              <th className="px-6 py-4">To</th>
-              <th className="px-6 py-4">Subject</th>
-              <th className="px-6 py-4">Status</th>
-              <th className="px-6 py-4 text-right">Actions</th>
+              <th className="px-4 sm:px-6 py-3">Queued</th>
+              <th className="px-4 sm:px-6 py-3">To</th>
+              <th className="px-4 sm:px-6 py-3">Subject</th>
+              <th className="px-4 sm:px-6 py-3">Status</th>
+              <th className="px-4 sm:px-6 py-3 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#EAE3D5]">
+          <tbody className="divide-y divide-line">
             {data && data.items.length === 0 ? (
               <EmptyRow colSpan={5} text="No emails" />
             ) : (
               data?.items.map((m) => (
-                <tr key={m.id} className="hover:bg-slate-50" data-testid="email-row">
-                  <td data-label="Queued" className="px-6 py-4 text-xs font-bold text-slate-500">{formatDateTime(m.created_at)}</td>
-                  <td data-label="To" className="px-6 py-4 text-xs font-bold text-slate-600 break-all">{m.to_address}</td>
-                  <td data-label="Subject" className="px-6 py-4">
-                    <p className="text-xs font-bold text-slate-700">{m.subject}</p>
-                    {m.last_error && <p className="text-xs font-bold text-rose-600 mt-1">{m.last_error}</p>}
+                <tr key={m.id} className="hover:bg-subtle" data-testid="email-row">
+                  <td data-label="Queued" className="px-4 sm:px-6 py-3 text-xs text-ink-3">{formatDateTime(m.created_at)}</td>
+                  <td data-label="To" className="px-4 sm:px-6 py-3 text-sm text-ink-2 break-all">{m.to_address}</td>
+                  <td data-label="Subject" className="px-4 sm:px-6 py-3">
+                    <p className="text-sm text-ink-2">{m.subject}</p>
+                    {m.last_error && <p className="text-xs font-medium text-rose-600 mt-1">{m.last_error}</p>}
                   </td>
-                  <td data-label="Status" className="px-6 py-4">
-                    <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold border ${EMAIL_TONE[m.status]}`}>{m.status}</span>
-                    {m.attempts > 0 && <p className="text-xs font-bold text-slate-400 mt-1">{`${m.attempts} tr${m.attempts === 1 ? 'y' : 'ies'}`}</p>}
+                  <td data-label="Status" className="px-4 sm:px-6 py-3">
+                    <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-medium border ${EMAIL_TONE[m.status]}`}>{m.status}</span>
+                    {m.attempts > 0 && <p className="text-xs text-ink-3 mt-1">{`${m.attempts} tr${m.attempts === 1 ? 'y' : 'ies'}`}</p>}
                   </td>
-                  <td data-label="Actions" className="px-6 py-4 text-left md:text-right">
+                  <td data-label="Actions" className="px-4 sm:px-6 py-3 text-left md:text-right">
                     {m.status === 'FAILED' && m.kind.startsWith('request') && (
                       <button
                         type="button"
@@ -155,7 +155,7 @@ function EmailOutbox() {
                             setBusy(null);
                           }
                         }}
-                        className="px-3 py-1.5 bg-white border border-[#EAE3D5] rounded-lg text-xs font-semibold text-slate-700 disabled:opacity-40"
+                        className="px-3 py-1.5 bg-surface border border-line rounded-lg text-sm text-ink-2 disabled:opacity-40"
                       >
                         Send again
                       </button>
@@ -181,7 +181,7 @@ export default function Activity() {
       role="tab"
       aria-selected={view === v}
       onClick={() => setView(v)}
-      className={`px-5 py-3 rounded-2xl text-xs font-semibold ${view === v ? 'bg-[#2C2C2C] text-white' : 'bg-white border border-[#EAE3D5] text-slate-600'}`}
+      className={`px-5 py-3 rounded-2xl text-xs font-medium ${view === v ? 'bg-accent text-white' : 'bg-surface border border-line text-ink-2'}`}
     >
       {label}
     </button>

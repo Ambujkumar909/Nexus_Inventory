@@ -31,9 +31,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   );
 
   const toneClass: Record<Tone, string> = {
-    success: 'bg-emerald-600 text-white',
-    error: 'bg-rose-600 text-white',
-    info: 'bg-[#2C2C2C] text-white',
+    success: 'bg-emerald-500',
+    error: 'bg-rose-500',
+    info: 'bg-accent',
   };
 
   return (
@@ -44,9 +44,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div
             key={t.id}
             data-testid={`toast-${t.tone}`}
-            className={`pointer-events-auto max-w-md w-full sm:w-auto px-5 py-3 rounded-2xl shadow-xl text-sm font-bold animate-fadeIn ${toneClass[t.tone]}`}
+            className="pointer-events-auto max-w-md w-full sm:w-auto flex items-start gap-3 pl-3 pr-4 py-3 rounded-xl border border-line bg-surface text-sm text-ink shadow-lg animate-fadeIn"
           >
-            {t.text}
+            <span className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${toneClass[t.tone]}`} aria-hidden="true" />
+            <span>{t.text}</span>
           </div>
         ))}
       </div>

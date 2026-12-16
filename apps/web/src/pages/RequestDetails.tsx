@@ -7,13 +7,13 @@ import { secondaryButton } from '../ui/styles';
 
 function Box({ tone, icon: I, label, who, when, empty }: { tone: string; icon: typeof Icons.Check; label: string; who: string | null; when: string | null; empty: string }) {
   return (
-    <div className="border border-[#EAE3D5] rounded-2xl p-5">
+    <div className="border border-line rounded-2xl p-5">
       <div className={`flex items-center gap-2 mb-3 ${tone}`}>
         <I className="w-4 h-4" />
-        <span className="text-xs font-semibold">{label}</span>
+        <span className="text-xs font-medium">{label}</span>
       </div>
-      <p className="font-bold text-slate-900">{who ?? '—'}</p>
-      <p className={`text-xs font-bold ${when ? 'text-slate-400' : 'text-slate-300'}`}>{when ? formatDateTime(when) : empty}</p>
+      <p className="font-medium text-ink">{who ?? '—'}</p>
+      <p className={`text-xs font-medium ${when ? 'text-ink-3' : 'text-ink-3'}`}>{when ? formatDateTime(when) : empty}</p>
     </div>
   );
 }
@@ -34,28 +34,28 @@ export function RequestDetails({ request: r, title, onClose }: { request: Reques
       <div className="space-y-6" data-testid="request-details">
         <div className="flex flex-wrap items-center gap-2">
           <StatusBadge status={r.status} />
-          <span className="text-xs font-semibold px-2 py-1 bg-slate-100 rounded text-slate-500">{typeLabel(r.type)}</span>
-          {r.category && <span className="text-xs font-semibold px-2 py-1 bg-slate-100 rounded text-slate-500">{r.category}</span>}
-          <span className="text-xs font-bold text-slate-400">Sent {formatDateTime(r.requested_at)}</span>
+          <span className="text-xs font-medium px-2 py-1 bg-slate-100 rounded text-ink-3">{typeLabel(r.type)}</span>
+          {r.category && <span className="text-xs font-medium px-2 py-1 bg-slate-100 rounded text-ink-3">{r.category}</span>}
+          <span className="text-xs text-ink-3">Sent {formatDateTime(r.requested_at)}</span>
         </div>
 
-        <div className="bg-slate-50 p-6 rounded-2xl border border-slate-100 space-y-4">
+        <div className="bg-subtle p-6 rounded-2xl border border-line space-y-4">
           {r.type === RequestType.REPLACEMENT && r.replacement_service_id && (
-            <div className="pb-4 border-b border-slate-200">
-              <h4 className="text-xs font-semibold text-rose-500 mb-1">Device to replace</h4>
-              <p className="font-mono text-sm font-bold text-slate-800">{r.replacement_service_id}</p>
+            <div className="pb-4 border-b border-line">
+              <h4 className="text-xs font-medium text-rose-500 mb-1">Device to replace</h4>
+              <p className="font-mono text-sm font-medium text-ink">{r.replacement_service_id}</p>
             </div>
           )}
           <div>
-            <h4 className="text-xs font-semibold text-slate-400 mb-2">Reason</h4>
-            <p className="text-sm font-medium text-slate-700 whitespace-pre-wrap break-words">{r.reason}</p>
+            <h4 className="text-xs text-ink-3 mb-2">Reason</h4>
+            <p className="text-sm font-medium text-ink-2 whitespace-pre-wrap break-words">{r.reason}</p>
           </div>
-          {r.employee_email && <p className="text-xs font-bold text-slate-500 break-all">{r.employee_email}</p>}
-          {r.return_date && <p className="text-xs font-bold text-slate-500">Return by {formatDay(r.return_date)}</p>}
+          {r.employee_email && <p className="text-xs text-ink-3 break-all">{r.employee_email}</p>}
+          {r.return_date && <p className="text-xs text-ink-3">Return by {formatDay(r.return_date)}</p>}
         </div>
 
         <div>
-          <h4 className="text-xs font-semibold text-slate-400 mb-2">Device</h4>
+          <h4 className="text-xs text-ink-3 mb-2">Device</h4>
           <AssetLabel asset={r.asset} />
         </div>
 
@@ -65,19 +65,19 @@ export function RequestDetails({ request: r, title, onClose }: { request: Reques
           ) : (
             <Box tone="text-emerald-600" icon={Icons.Check} label="Approved by" who={r.approved_by_name} when={r.approved_at} empty="Not yet approved" />
           )}
-          <Box tone="text-slate-700" icon={Icons.Laptop} label="Assigned by" who={r.assigned_by_name} when={r.assigned_at} empty="Not yet assigned" />
+          <Box tone="text-ink-2" icon={Icons.Laptop} label="Assigned by" who={r.assigned_by_name} when={r.assigned_at} empty="Not yet assigned" />
           <Box tone="text-amber-600" icon={Icons.History} label="Return accepted by" who={r.return_approved_by_name} when={r.actual_return_date} empty="Not returned" />
         </div>
 
         {r.rejection_reason && (
           <div className="bg-rose-50 p-4 rounded-2xl border border-rose-100">
-            <h4 className="text-xs font-semibold text-rose-500 mb-1">Reason for rejection</h4>
+            <h4 className="text-xs font-medium text-rose-500 mb-1">Reason for rejection</h4>
             <p className="text-sm text-rose-800 whitespace-pre-wrap break-words">{r.rejection_reason}</p>
           </div>
         )}
         {r.return_note && (
           <div className="bg-amber-50 p-4 rounded-2xl border border-amber-100">
-            <h4 className="text-xs font-semibold text-amber-600 mb-1">Return note</h4>
+            <h4 className="text-xs font-medium text-amber-600 mb-1">Return note</h4>
             <p className="text-sm text-amber-900 whitespace-pre-wrap break-words">{r.return_note}</p>
           </div>
         )}

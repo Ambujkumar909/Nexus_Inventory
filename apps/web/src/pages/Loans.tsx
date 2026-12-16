@@ -61,44 +61,44 @@ export default function Loans() {
               <th className="pl-6 py-4 w-8">
                 <SelectBox label="Select all loans on this page" checked={sel.allOn} disabled={ids.length === 0} onChange={sel.toggleAll} />
               </th>
-              <th className="px-6 py-4">Assigned to</th>
-              <th className="px-6 py-4">Loan</th>
-              <th className="px-6 py-4">Device</th>
-              <th className="px-6 py-4">Due back</th>
-              <th className="px-6 py-4 text-right">Actions</th>
+              <th className="px-4 sm:px-6 py-3">Assigned to</th>
+              <th className="px-4 sm:px-6 py-3">Loan</th>
+              <th className="px-4 sm:px-6 py-3">Device</th>
+              <th className="px-4 sm:px-6 py-3">Due back</th>
+              <th className="px-4 sm:px-6 py-3 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#EAE3D5]">
+          <tbody className="divide-y divide-line">
             {data && data.items.length === 0 ? (
               <EmptyRow colSpan={6} text="No devices on loan" />
             ) : (
               data?.items.map((r) => {
                 const due = r.return_date ? dueState(r.return_date) : null;
                 return (
-                  <tr key={r.id} className="hover:bg-slate-50 transition-colors" data-testid="loan-row">
+                  <tr key={r.id} className="hover:bg-subtle transition-colors" data-testid="loan-row">
                     <td data-label="Select" className="pl-6 py-4">
                       <SelectBox label={`Select ${r.id}`} checked={sel.picked.has(r.id)} onChange={() => sel.toggle(r.id)} />
                     </td>
-                    <td data-label="Assigned to" className="px-6 py-4">
-                      <p className="font-bold text-xs text-slate-900">{r.employee_name}</p>
-                      <p className="text-xs text-slate-400 font-mono mt-0.5">{r.employee_id}</p>
+                    <td data-label="Assigned to" className="px-4 sm:px-6 py-3">
+                      <p className="font-medium text-xs text-ink">{r.employee_name}</p>
+                      <p className="text-xs text-ink-3 font-mono mt-0.5">{r.employee_id}</p>
                     </td>
-                    <td data-label="Loan Details" className="px-6 py-4">
-                      <p className="text-xs font-mono text-slate-500">{r.id}</p>
-                      <p className="text-xs font-bold text-slate-400">Since {formatDay(r.assigned_at?.slice(0, 10))}</p>
+                    <td data-label="Loan Details" className="px-4 sm:px-6 py-3">
+                      <p className="text-xs font-mono text-ink-3">{r.id}</p>
+                      <p className="text-xs text-ink-3">Since {formatDay(r.assigned_at?.slice(0, 10))}</p>
                     </td>
-                    <td data-label="Device" className="px-6 py-4">
+                    <td data-label="Device" className="px-4 sm:px-6 py-3">
                       <AssetLabel asset={r.asset} />
                     </td>
-                    <td data-label="Return Date" className="px-6 py-4">
-                      <p className="text-xs font-bold text-slate-700">{formatDay(r.return_date)}</p>
+                    <td data-label="Return Date" className="px-4 sm:px-6 py-3">
+                      <p className="text-sm text-ink-2">{formatDay(r.return_date)}</p>
                       {due && (
-                        <span className={`inline-block mt-1 px-2 py-0.5 rounded text-xs font-semibold ${due.overdue ? 'bg-rose-600 text-white' : due.hoursLeft < 48 ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-500'}`}>
+                        <span className={`inline-block mt-1 px-2 py-0.5 rounded text-xs font-medium ${due.overdue ? 'bg-rose-solid text-white' : due.hoursLeft < 48 ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-ink-3'}`}>
                           {due.label}
                         </span>
                       )}
                     </td>
-                    <td data-label="Actions" className="px-6 py-4 text-left md:text-right">
+                    <td data-label="Actions" className="px-4 sm:px-6 py-3 text-left md:text-right">
                       <button
                         type="button"
                         disabled={busy === r.id}
@@ -110,7 +110,7 @@ export default function Loans() {
                             setBusy(null);
                           }
                         }}
-                        className="px-4 py-2 bg-[#2C2C2C] text-white rounded-xl text-xs font-semibold hover:bg-black disabled:opacity-40"
+                        className="px-4 py-2 bg-accent text-white rounded-xl text-xs font-medium hover:bg-accent-hover disabled:opacity-40"
                       >
                         Accept return
                       </button>

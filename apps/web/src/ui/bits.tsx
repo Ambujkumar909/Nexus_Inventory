@@ -4,19 +4,25 @@ import { pageGroup } from '../lib/format';
 import { Icons, type Icon } from './icons';
 import { selectClass } from './styles';
 
+// Status reads by colour and by word: a dot in the state colour, the label in text that passes AA on its tint.
+const OK = 'bg-emerald-50 text-emerald-700 border-emerald-200 [--dot:rgb(var(--ok-mid))]';
+const WARN = 'bg-amber-50 text-amber-700 border-amber-200 [--dot:rgb(var(--warn-mid))]';
+const BAD = 'bg-rose-50 text-rose-700 border-rose-200 [--dot:rgb(var(--danger-mid))]';
+const INFO = 'bg-blue-50 text-blue-700 border-blue-200 [--dot:rgb(var(--info-mid))]';
+const NEUTRAL = 'bg-subtle text-ink-2 border-line [--dot:rgb(var(--ink-3))]';
 const BADGE: Record<string, string> = {
-  [RequestStatus.PENDING]: 'bg-amber-50 text-amber-700 border-amber-200',
-  [RequestStatus.APPROVED]: 'bg-blue-50 text-blue-700 border-blue-200',
-  [RequestStatus.ASSIGNED]: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  [AssetStatus.AVAILABLE]: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  [RequestStatus.REJECTED]: 'bg-rose-50 text-rose-700 border-rose-200',
-  [AssetStatus.SCRAP]: 'bg-rose-50 text-rose-700 border-rose-200',
-  [RequestStatus.RETURNED]: 'bg-slate-50 text-slate-700 border-slate-200',
-  [AssetStatus.MAINTENANCE]: 'bg-amber-50 text-amber-700 border-amber-200',
-  [RevisionStatus.STALE]: 'bg-slate-100 text-slate-600 border-slate-300',
-  [RequestStatus.CANCELLED]: 'bg-slate-50 text-slate-500 border-slate-200',
-  OPEN: 'bg-amber-50 text-amber-700 border-amber-200',
-  COMPLETED: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  [RequestStatus.PENDING]: WARN,
+  [RequestStatus.APPROVED]: INFO,
+  [RequestStatus.ASSIGNED]: OK,
+  [AssetStatus.AVAILABLE]: OK,
+  [RequestStatus.REJECTED]: BAD,
+  [AssetStatus.SCRAP]: BAD,
+  [RequestStatus.RETURNED]: NEUTRAL,
+  [AssetStatus.MAINTENANCE]: WARN,
+  [RevisionStatus.STALE]: NEUTRAL,
+  [RequestStatus.CANCELLED]: NEUTRAL,
+  OPEN: WARN,
+  COMPLETED: OK,
 };
 const LABEL: Record<string, string> = { [AssetStatus.MAINTENANCE]: 'In repair', [AssetStatus.SCRAP]: 'Scrapped', [RevisionStatus.STALE]: 'Out of date' };
 
@@ -26,7 +32,8 @@ function statusLabel(status: string): string {
 
 export function StatusBadge({ status }: { status: string }) {
   return (
-    <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold border whitespace-nowrap ${BADGE[status] ?? 'bg-slate-100 text-slate-600 border-slate-300'}`}>
+    <span className={`inline-flex items-center gap-1.5 h-6 pl-2 pr-2.5 rounded-full text-xs font-medium border whitespace-nowrap ${BADGE[status] ?? NEUTRAL}`}>
+      <span className="w-1.5 h-1.5 rounded-full bg-[var(--dot)]" aria-hidden="true" />
       {statusLabel(status)}
     </span>
   );
@@ -34,23 +41,24 @@ export function StatusBadge({ status }: { status: string }) {
 
 export function MetricCard({ title, value, icon: I, tone = 'default', hint }: { title: string; value: number | string; icon: Icon; tone?: 'default' | 'rose' | 'amber'; hint?: string }) {
   const tones = {
-    default: { box: 'bg-white border-[#EAE3D5]', icon: 'bg-[#F9F6F0] text-[#2C2C2C]', title: 'text-slate-500', value: 'text-slate-900' },
-    rose: { box: 'bg-rose-50 border-rose-100', icon: 'bg-white text-rose-500', title: 'text-rose-400', value: 'text-rose-900' },
-    amber: { box: 'bg-amber-50 border-amber-100', icon: 'bg-white text-amber-500', title: 'text-amber-600', value: 'text-amber-900' },
+    default: { value: 'text-ink', icon: 'text-ink-3', edge: 'before:bg-transparent' },
+    rose: { value: 'text-rose-600', icon: 'text-rose-500', edge: 'before:bg-rose-500' },
+    amber: { value: 'text-amber-600', icon: 'text-amber-500', edge: 'before:bg-amber-500' },
   }[tone];
   return (
-    <div className={`p-4 md:p-6 rounded-2xl border shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow min-h-[144px] md:min-h-0 ${tones.box}`} data-testid={`metric-${title}`}>
-      <div className="flex justify-between items-start mb-4">
-        <div className={`p-2.5 md:p-3 rounded-xl shadow-sm ${tones.icon}`}>
-          <I className="w-5 h-5 md:w-6 md:h-6" />
-        </div>
-        {hint && <span className="text-xs font-medium px-2 py-1 rounded-full bg-emerald-50 text-emerald-600">{hint}</span>}
+    <div
+      className={`relative overflow-hidden p-4 sm:p-5 rounded-2xl border border-line bg-surface shadow-sm flex flex-col gap-3 before:absolute before:inset-x-0 before:top-0 before:h-0.5 ${tones.edge}`}
+      data-testid={`metric-${title}`}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-sm font-medium text-ink-2 truncate">{title}</p>
+        <I className={`w-4 h-4 shrink-0 ${tones.icon}`} />
       </div>
-      <div>
-        <p className={`text-xs font-semibold mb-1 ${tones.title}`}>{title}</p>
-        <p className={`text-2xl md:text-3xl font-black leading-none ${tones.value}`} data-testid="metric-value">
+      <div className="flex items-end justify-between gap-2">
+        <p className={`text-[28px] leading-8 font-semibold tabular-nums tracking-tight ${tones.value}`} data-testid="metric-value">
           {value}
         </p>
+        {hint && <span className="text-xs font-medium text-emerald-600">{hint}</span>}
       </div>
     </div>
   );
@@ -58,27 +66,25 @@ export function MetricCard({ title, value, icon: I, tone = 'default', hint }: { 
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
   return (
-    <header className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-4">
-      <div>
-        <h2 className="text-3xl md:text-4xl font-black text-slate-900 tracking-tight">{title}</h2>
-        {subtitle && <p className="text-sm text-slate-500 mt-2">{subtitle}</p>}
+    <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-2">
+      <div className="min-w-0">
+        <h2 className="text-2xl sm:text-[28px] sm:leading-9 font-semibold text-ink">{title}</h2>
+        {subtitle && <p className="text-sm text-ink-3 mt-1">{subtitle}</p>}
       </div>
-      {actions && <div className="flex flex-wrap gap-3">{actions}</div>}
+      {actions && <div className="flex flex-wrap gap-2 [&>*]:flex-1 sm:[&>*]:flex-none">{actions}</div>}
     </header>
   );
 }
 
 export function SearchBox({ value, onChange, placeholder, label }: { value: string; onChange: (v: string) => void; placeholder: string; label: string }) {
   return (
-    <div className="relative flex-1 w-full min-w-[220px]">
-      <div className="absolute left-6 top-1/2 -translate-y-1/2 text-slate-400">
-        <Icons.Search className="w-5 h-5" />
-      </div>
+    <div className="relative w-full sm:flex-1 sm:min-w-[240px]">
+      <Icons.Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-3" />
       <input
         type="search"
         aria-label={label}
         placeholder={placeholder}
-        className="w-full pl-14 pr-6 py-4 bg-slate-50 border border-slate-200 rounded-2xl font-bold text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-200 transition-all placeholder:text-slate-400"
+        className="w-full min-h-11 sm:min-h-10 pl-9 pr-3 py-2 rounded-lg border border-line bg-surface text-sm text-ink placeholder:text-ink-3 outline-none transition-colors duration-150 hover:border-line-strong focus:border-accent focus:ring-2 focus:ring-accent/20"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         maxLength={120}
@@ -89,7 +95,7 @@ export function SearchBox({ value, onChange, placeholder, label }: { value: stri
 
 export function FilterSelect({ label, value, onChange, options, allLabel }: { label: string; value: string; onChange: (v: string) => void; options: (string | { value: string; label: string })[]; allLabel: string }) {
   return (
-    <select aria-label={label} className={selectClass} value={value} onChange={(e) => onChange(e.target.value)}>
+    <select aria-label={label} className={`${selectClass} w-full sm:w-auto`} value={value} onChange={(e) => onChange(e.target.value)}>
       <option value="ALL">{allLabel}</option>
       {options.map((o) => {
         const v = typeof o === 'string' ? o : o.value;
@@ -106,18 +112,30 @@ export function FilterSelect({ label, value, onChange, options, allLabel }: { la
 
 export function DateRange({ label, from, to, onFrom, onTo }: { label: string; from: string; to: string; onFrom: (v: string) => void; onTo: (v: string) => void }) {
   const invalid = Boolean(from && to && from > to);
+  const date = 'min-w-0 flex-1 bg-transparent text-sm text-ink outline-none';
   return (
-    <div className={`flex items-center gap-2 px-4 py-2 bg-slate-50 border rounded-2xl ${invalid ? 'border-rose-300' : 'border-slate-200'}`}>
-      <span className="text-xs font-semibold text-slate-400 whitespace-nowrap">{label}</span>
-      <input type="date" aria-label={`${label} from`} className="bg-transparent text-xs font-bold text-slate-600 focus:outline-none" value={from} max={to || undefined} onChange={(e) => onFrom(e.target.value)} />
-      <span className="text-slate-300">–</span>
-      <input type="date" aria-label={`${label} to`} className="bg-transparent text-xs font-bold text-slate-600 focus:outline-none" value={to} min={from || undefined} onChange={(e) => onTo(e.target.value)} />
+    <div
+      className={`flex w-full sm:w-auto flex-wrap items-center gap-x-2 gap-y-1 min-h-11 sm:min-h-10 px-3 py-1.5 rounded-lg border bg-surface ${invalid ? 'border-rose-300' : 'border-line'}`}
+    >
+      <span className="text-sm text-ink-3 whitespace-nowrap">{label}</span>
+      <div className="flex flex-1 items-center gap-2 min-w-[220px]">
+        <input type="date" aria-label={`${label} from`} className={date} value={from} max={to || undefined} onChange={(e) => onFrom(e.target.value)} />
+        <span className="text-ink-3" aria-hidden="true">
+          to
+        </span>
+        <input type="date" aria-label={`${label} to`} className={date} value={to} min={from || undefined} onChange={(e) => onTo(e.target.value)} />
+      </div>
     </div>
   );
 }
 
 export function FilterBar({ children }: { children: ReactNode }) {
-  return <div className="bg-white p-4 md:p-6 rounded-[32px] border border-[#EAE3D5] shadow-sm flex flex-wrap gap-3 items-center">{children}</div>;
+  // Phones: two filters per row, search and date ranges across the full width.
+  return (
+    <div className="bg-surface p-3 sm:p-4 rounded-2xl border border-line shadow-sm grid grid-cols-2 gap-2 [&>*]:min-w-0 [&>div]:col-span-2 [&>label]:col-span-2 sm:flex sm:flex-wrap sm:items-center">
+      {children}
+    </div>
+  );
 }
 
 export function Pagination({
@@ -138,20 +156,21 @@ export function Pagination({
   if (total === 0) return null;
   const first = (page - 1) * pageSize + 1;
   const last = Math.min(total, page * pageSize);
-  const btn = 'min-w-9 h-9 px-3 rounded-xl text-xs font-semibold transition-colors disabled:opacity-40';
+  const btn = 'min-w-9 h-9 px-2.5 rounded-lg text-sm font-medium tabular-nums transition-colors duration-150 disabled:opacity-40 disabled:cursor-not-allowed';
+  const idle = 'border border-line bg-surface text-ink-2 hover:bg-subtle';
   return (
-    <nav className="flex flex-col sm:flex-row items-center justify-between gap-3 px-2" aria-label="Pages">
-      <p className="text-xs font-semibold text-slate-400" data-testid="page-summary">
+    <nav className="flex flex-col sm:flex-row items-center justify-between gap-3" aria-label="Pages">
+      <p className="text-sm text-ink-3 tabular-nums" data-testid="page-summary">
         {first}–{last} of {total.toLocaleString('en-IN')}
         {capped ? '+ (narrow the filters to see the rest)' : ''}
       </p>
-      <div className="flex items-center gap-1 flex-wrap">
-        <button type="button" className={`${btn} bg-white border border-[#EAE3D5] text-slate-600`} disabled={page <= 1} onClick={() => onPage(page - 1)}>
+      <div className="flex items-center gap-1 flex-wrap justify-center">
+        <button type="button" className={`${btn} ${idle}`} disabled={page <= 1} onClick={() => onPage(page - 1)}>
           Prev
         </button>
         {pageGroup(page, pages).map((p, i) =>
           p === null ? (
-            <span key={`gap-${i}`} className="px-1 text-slate-300">
+            <span key={`gap-${i}`} className="px-1 text-ink-3">
               …
             </span>
           ) : (
@@ -159,14 +178,14 @@ export function Pagination({
               type="button"
               key={p}
               aria-current={p === page ? 'page' : undefined}
-              className={`${btn} ${p === page ? 'bg-[#2C2C2C] text-white' : 'bg-white border border-[#EAE3D5] text-slate-600 hover:bg-slate-50'}`}
+              className={`${btn} ${p === page ? 'bg-accent text-white' : idle}`}
               onClick={() => onPage(p)}
             >
               {p}
             </button>
           ),
         )}
-        <button type="button" className={`${btn} bg-white border border-[#EAE3D5] text-slate-600`} disabled={page >= pages} onClick={() => onPage(page + 1)}>
+        <button type="button" className={`${btn} ${idle}`} disabled={page >= pages} onClick={() => onPage(page + 1)}>
           Next
         </button>
       </div>
@@ -177,7 +196,7 @@ export function Pagination({
 export function EmptyRow({ colSpan, text }: { colSpan: number; text: string }) {
   return (
     <tr>
-      <td colSpan={colSpan} className="p-12 text-center text-slate-300 font-bold text-xs">
+      <td colSpan={colSpan} className="px-6 py-12 text-center text-sm text-ink-3">
         {text}
       </td>
     </tr>
@@ -186,9 +205,9 @@ export function EmptyRow({ colSpan, text }: { colSpan: number; text: string }) {
 
 export function ListError({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <div className="bg-rose-50 border border-rose-200 rounded-2xl p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3" role="alert">
-      <p className="text-sm font-bold text-rose-700">{message}</p>
-      <button type="button" onClick={onRetry} className="px-4 py-2 bg-white border border-rose-200 rounded-xl text-xs font-semibold text-rose-700">
+    <div className="bg-rose-50 border border-rose-200 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3" role="alert">
+      <p className="text-sm font-medium text-rose-700">{message}</p>
+      <button type="button" onClick={onRetry} className="min-h-9 px-3 bg-surface border border-rose-200 rounded-lg text-sm font-medium text-rose-700 hover:bg-rose-50">
         Try again
       </button>
     </div>
@@ -196,18 +215,24 @@ export function ListError({ message, onRetry }: { message: string; onRetry: () =
 }
 
 export function LoadingBar({ show }: { show: boolean }) {
-  return <div className={`h-1 rounded-full overflow-hidden transition-opacity ${show ? 'opacity-100' : 'opacity-0'}`} aria-hidden={!show}><div className="h-full w-1/3 bg-[#2C2C2C] animate-pulse rounded-full" /></div>;
+  return (
+    <div className={`h-0.5 rounded-full overflow-hidden bg-line transition-opacity duration-150 ${show ? 'opacity-100' : 'opacity-0'}`} aria-hidden={!show}>
+      <div className="h-full w-1/3 bg-accent rounded-full animate-[loading_1.1s_ease-in-out_infinite]" />
+    </div>
+  );
 }
 
 export function AssetLabel({ asset }: { asset: { category: string; brand: string; model: string; service_id: string } | null }) {
-  if (!asset) return <span className="text-xs text-slate-300 font-bold">No device</span>;
+  if (!asset) return <span className="text-sm text-ink-3">No device</span>;
   return (
-    <div className="leading-tight">
-      <span className="bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded text-xs font-semibold mr-1">{asset.category}</span>
-      <span className="text-xs font-bold text-slate-800">
+    <div className="leading-tight min-w-0">
+      <p className="text-sm font-medium text-ink truncate">
         {asset.brand} {asset.model}
-      </span>
-      <p className="text-xs font-bold text-slate-400 mt-0.5">{asset.service_id}</p>
+      </p>
+      <p className="mt-1 flex items-center gap-1.5 text-xs text-ink-3">
+        <span>{asset.category}</span>
+        <span className="tag">{asset.service_id}</span>
+      </p>
     </div>
   );
 }

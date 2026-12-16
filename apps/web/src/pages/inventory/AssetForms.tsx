@@ -22,7 +22,7 @@ const EMPTY: Values = { brand: '', model: '', category: 'Laptop', serialNumber: 
 function Fields({ v, set, errors, requireDate }: { v: Values; set: (k: keyof Values, value: string) => void; errors: Record<string, string>; requireDate: boolean }) {
   const fe = (...keys: string[]) => {
     const msg = keys.map((k) => errors[k]).find(Boolean);
-    return msg ? <p className="mt-2 px-1 text-xs font-bold text-rose-600">{msg}</p> : null;
+    return msg ? <p className="mt-2 px-1 text-xs font-medium text-rose-600">{msg}</p> : null;
   };
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
@@ -113,7 +113,7 @@ export function AddAssetModal({ onClose, onSaved }: { onClose: () => void; onSav
     <Modal title="Add device" onClose={onClose}>
       <form onSubmit={save} className="space-y-6" noValidate>
         <Fields v={f.v} set={f.set} errors={f.errors} requireDate />
-        {f.error && <p className="text-sm font-bold text-rose-600" role="alert">{f.error}</p>}
+        {f.error && <p className="text-sm font-medium text-rose-600" role="alert">{f.error}</p>}
         <div className="flex gap-3 justify-end">
           <button type="button" className={secondaryButton} onClick={onClose}>Cancel</button>
           <button type="submit" className={primaryButton} disabled={f.busy}>{f.busy ? 'Saving…' : 'Save device'}</button>
@@ -158,7 +158,7 @@ export function EditAssetModal({ asset: a, onClose }: { asset: AssetDto; onClose
     <Modal title="Edit device" subtitle={`${a.service_id} · applied after approval`} onClose={onClose}>
       <form onSubmit={save} className="space-y-6" noValidate>
         <Fields v={f.v} set={f.set} errors={f.errors} requireDate={false} />
-        {f.error && <p className="text-sm font-bold text-rose-600" role="alert">{f.error}</p>}
+        {f.error && <p className="text-sm font-medium text-rose-600" role="alert">{f.error}</p>}
         <div className="flex gap-3 justify-end">
           <button type="button" className={secondaryButton} onClick={onClose}>Cancel</button>
           <button type="submit" className={primaryButton} disabled={f.busy}>{f.busy ? 'Sending…' : 'Send for approval'}</button>

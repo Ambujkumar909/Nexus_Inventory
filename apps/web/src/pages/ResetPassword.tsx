@@ -2,8 +2,8 @@ import { useState, type FormEvent } from 'react';
 import { ApiError } from '../api/client';
 import { auth } from '../api/endpoints';
 import { goHash } from '../state/useHash';
-import { Icons } from '../ui/icons';
-import { inputClass, labelClass } from '../ui/styles';
+import { BrandMark } from '../layout/Layout';
+import { inputClass, labelClass, primaryButton } from '../ui/styles';
 
 /** Opened from the emailed reset link. The token is read from the link and sent once. */
 export function ResetPassword({ token }: { token: string }) {
@@ -35,27 +35,26 @@ export function ResetPassword({ token }: { token: string }) {
   }
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-[#FDFBF7] px-4 py-10">
-      <div className="w-full max-w-[480px] bg-white p-8 sm:p-10 rounded-[32px] border border-[#EAE3D5] shadow-2xl">
-        <div className="text-center mb-8">
-          <div className="w-16 h-16 bg-[#2C2C2C] rounded-[24px] flex items-center justify-center mx-auto mb-5 text-white shadow-2xl rotate-3">
-            <Icons.Key className="w-8 h-8" />
-          </div>
-          <h2 className="text-3xl font-black text-slate-900 tracking-tight">Set a new password</h2>
+    <main className="min-h-dvh flex items-start sm:items-center justify-center bg-canvas px-4 py-10 sm:py-12">
+      <div className="w-full max-w-[400px] bg-surface p-6 sm:p-8 rounded-2xl border border-line shadow-lg">
+        <div className="mb-6">
+          <BrandMark />
+          <h2 className="mt-5 text-[22px] leading-7 font-semibold text-ink">Set a new password</h2>
+          <p className="mt-1 text-sm text-ink-3">Every other session signs out when you save.</p>
         </div>
         {done ? (
-          <div className="space-y-6">
-            <p className="p-4 bg-emerald-50 border border-emerald-100 text-emerald-700 rounded-2xl text-xs font-bold" role="status">
+          <div className="space-y-4">
+            <p className="px-4 py-3 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-lg text-sm" role="status">
               Your password is set. Every other session was signed out.
             </p>
-            <button type="button" onClick={() => goHash('', true)} className="w-full py-5 bg-[#2C2C2C] text-white font-semibold rounded-[28px] text-sm">
+            <button type="button" onClick={() => goHash('', true)} className={`${primaryButton} w-full`}>
               Go to sign in
             </button>
           </div>
         ) : (
-          <form onSubmit={submit} className="space-y-6">
+          <form onSubmit={submit} className="space-y-4">
             {error && (
-              <p className="p-4 bg-rose-50 border border-rose-100 text-rose-700 rounded-2xl text-xs font-bold" role="alert">
+              <p className="px-4 py-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-lg text-sm" role="alert">
                 {error}
               </p>
             )}
@@ -67,12 +66,12 @@ export function ResetPassword({ token }: { token: string }) {
               <label className={labelClass} htmlFor="rp-pass2">Confirm new password</label>
               <input id="rp-pass2" type="password" required autoComplete="new-password" maxLength={200} className={inputClass} value={confirm} onChange={(e) => setConfirm(e.target.value)} />
             </div>
-            <p className="text-xs font-medium text-slate-500">At least 12 characters, and not a common password. The link works once, for 30 minutes.</p>
-            <button type="submit" disabled={busy} className="w-full py-5 bg-[#2C2C2C] text-white font-semibold rounded-[28px] shadow-2xl hover:bg-black transition-all text-sm disabled:opacity-60">
+            <p className="text-sm text-ink-3">At least 12 characters, and not a common password. The link works once, for 30 minutes.</p>
+            <button type="submit" disabled={busy} className={`${primaryButton} w-full`}>
               {busy ? 'Saving…' : 'Set password'}
             </button>
             <p className="text-center">
-              <button type="button" onClick={() => goHash('', true)} className="text-xs font-medium text-slate-500 underline">
+              <button type="button" onClick={() => goHash('', true)} className="min-h-10 px-2 text-sm font-medium text-accent-text underline-offset-4 hover:underline">
                 Back
               </button>
             </p>

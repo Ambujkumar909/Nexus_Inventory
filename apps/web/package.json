@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",
-    "@fontsource-variable/space-grotesk": "^5.3.1",
+    "@fontsource-variable/geist-mono": "^5.3.1",
     "@nexus/shared": "1.0.0",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.7",

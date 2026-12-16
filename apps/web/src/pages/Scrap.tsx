@@ -24,36 +24,36 @@ function ScrapRecord({ asset: a, onClose }: { asset: AssetDto; onClose: () => vo
       }
     >
       <div className="space-y-6">
-        <div className="border border-slate-200 rounded-2xl p-5 bg-slate-50">
-          <p className="text-xs font-semibold text-slate-400 mb-1">Device</p>
-          <p className="font-black text-lg text-slate-900">
-            <span className="text-xs bg-slate-200 px-2 py-0.5 rounded text-slate-600 mr-2">{a.category}</span>
+        <div className="border border-line rounded-2xl p-5 bg-subtle">
+          <p className="text-xs text-ink-3 mb-1">Device</p>
+          <p className="font-semibold text-lg text-ink">
+            <span className="text-xs bg-slate-200 px-2 py-0.5 rounded text-ink-2 mr-2">{a.category}</span>
             {a.brand} {a.model}
           </p>
-          <div className="flex flex-wrap gap-6 mt-3 pt-3 border-t border-slate-200">
+          <div className="flex flex-wrap gap-6 mt-3 pt-3 border-t border-line">
             <div>
-              <p className="text-xs font-semibold text-slate-400 mb-1">Serial number</p>
-              <p className="font-mono text-xs font-bold text-slate-700">{a.serial_number}</p>
+              <p className="text-xs text-ink-3 mb-1">Serial number</p>
+              <p className="font-mono text-sm text-ink-2">{a.serial_number}</p>
             </div>
             <div>
-              <p className="text-xs font-semibold text-slate-400 mb-1">Asset tag</p>
-              <p className="font-mono text-xs font-bold text-slate-700">{a.service_id}</p>
+              <p className="text-xs text-ink-3 mb-1">Asset tag</p>
+              <p className="font-mono text-sm text-ink-2">{a.service_id}</p>
             </div>
           </div>
         </div>
-        <div className="border border-rose-100 rounded-2xl p-5 bg-white grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="border border-rose-100 rounded-2xl p-5 bg-surface grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <p className="text-xs font-semibold text-slate-400 mb-1">Scrapped by</p>
-            <p className="font-bold text-slate-900">{a.scrapped_by_name ?? 'Not recorded (older record)'}</p>
+            <p className="text-xs text-ink-3 mb-1">Scrapped by</p>
+            <p className="font-medium text-ink">{a.scrapped_by_name ?? 'Not recorded (older record)'}</p>
           </div>
           <div>
-            <p className="text-xs font-semibold text-slate-400 mb-1">When</p>
-            <p className="text-xs font-bold text-slate-500">{a.scrapped_at ? formatDateTime(a.scrapped_at) : 'Not recorded'}</p>
+            <p className="text-xs text-ink-3 mb-1">When</p>
+            <p className="text-xs text-ink-3">{a.scrapped_at ? formatDateTime(a.scrapped_at) : 'Not recorded'}</p>
           </div>
           {a.last_assigned_to && (
             <div className="sm:col-span-2">
-              <p className="text-xs font-semibold text-slate-400 mb-1">Last assigned to</p>
-              <p className="text-xs font-bold text-slate-700">{a.last_assigned_to}</p>
+              <p className="text-xs text-ink-3 mb-1">Last assigned to</p>
+              <p className="text-sm text-ink-2">{a.last_assigned_to}</p>
             </div>
           )}
         </div>
@@ -82,17 +82,17 @@ export default function Scrap() {
         <FilterSelect label="Device type" allLabel="All types" value={filters.category} onChange={(v) => set('category', v)} options={ASSET_CATEGORIES} />
         <DateRange label="Scrapped" from={filters.from} to={filters.to} onFrom={(v) => set('from', v)} onTo={(v) => set('to', v)} />
       </FilterBar>
-      {badRange && <p className="text-xs font-bold text-rose-600 px-2">The start date is after the end date, so the date filter is off.</p>}
+      {badRange && <p className="text-xs font-medium text-rose-600 px-2">The start date is after the end date, so the date filter is off.</p>}
       <LoadingBar show={loading} />
       {error && <ListError message={error} onRetry={reload} />}
-      <div className="bg-white rounded-2xl border border-rose-100 overflow-hidden shadow-sm mobile-stack-table-wrapper">
+      <div className="bg-surface rounded-2xl border border-rose-100 overflow-hidden shadow-sm mobile-stack-table-wrapper">
         <table className="w-full text-left mobile-stack-table">
           <thead className={theadClass}>
             <tr>
-              <th className="px-6 py-4">Device</th>
-              <th className="px-6 py-4">Serial and asset tag</th>
-              <th className="px-6 py-4">Outcome</th>
-              <th className="px-6 py-4 text-right">Details</th>
+              <th className="px-4 sm:px-6 py-3">Device</th>
+              <th className="px-4 sm:px-6 py-3">Serial and asset tag</th>
+              <th className="px-4 sm:px-6 py-3">Outcome</th>
+              <th className="px-4 sm:px-6 py-3 text-right">Details</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-rose-50">
@@ -101,22 +101,22 @@ export default function Scrap() {
             ) : (
               data?.items.map((a) => (
                 <tr key={a.id} className="hover:bg-rose-50/40 transition-colors" data-testid="scrap-row">
-                  <td data-label="Device" className="px-6 py-4">
-                    <span className="bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded text-xs font-semibold mr-1">{a.category}</span>
-                    <span className="text-xs font-bold text-slate-800">
+                  <td data-label="Device" className="px-4 sm:px-6 py-3">
+                    <span className="bg-slate-100 text-ink-3 px-1.5 py-0.5 rounded text-xs font-medium mr-1">{a.category}</span>
+                    <span className="text-sm text-ink">
                       {a.brand} {a.model}
                     </span>
                   </td>
-                  <td data-label="Serial and asset tag" className="px-6 py-4 font-mono text-xs text-slate-500">
+                  <td data-label="Serial and asset tag" className="px-4 sm:px-6 py-3 font-mono text-xs text-ink-3">
                     {a.serial_number}
                     <br />
                     {a.service_id}
                   </td>
-                  <td data-label="Outcome" className="px-6 py-4 text-xs font-bold text-rose-600">
+                  <td data-label="Outcome" className="px-4 sm:px-6 py-3 text-xs font-medium text-rose-600">
                     {a.scrapped_at ? formatDateTime(a.scrapped_at) : 'Date not recorded'}
-                    {a.scrapped_by_name && <span className="block text-slate-400">by {a.scrapped_by_name}</span>}
+                    {a.scrapped_by_name && <span className="block text-ink-3">by {a.scrapped_by_name}</span>}
                   </td>
-                  <td data-label="Details" className="px-6 py-4 text-left md:text-right">
+                  <td data-label="Details" className="px-4 sm:px-6 py-3 text-left md:text-right">
                     <button type="button" onClick={() => setViewing(a)} className="p-1.5 text-rose-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg" aria-label={`Scrap record of ${a.service_id}`} title="Scrap record">
                       <Icons.Clipboard className="w-4 h-4" />
                     </button>
