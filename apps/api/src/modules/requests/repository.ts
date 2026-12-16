@@ -168,7 +168,7 @@ export async function markAssigned(trx: Executor, id: string, assetId: string, a
       category: eb.fn.coalesce('category', eb.val(category)),
       status: RequestStatus.ASSIGNED,
       assigned_asset_id: assetId,
-      assigned_at: new Date().toISOString(),
+      assigned_at: sql<string>`now()`,
       assigned_by_id: actor.id,
       assigned_by_name: actor.name,
     }))
@@ -181,7 +181,7 @@ export async function markReturned(trx: Executor, id: string, actor: Actor, note
     .updateTable('asset_requests')
     .set({
       status: RequestStatus.RETURNED,
-      actual_return_date: new Date().toISOString(),
+      actual_return_date: sql<string>`now()`,
       return_approved_by_id: actor.id,
       return_approved_by_name: actor.name,
       return_note: note,

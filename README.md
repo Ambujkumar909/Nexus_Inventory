@@ -15,6 +15,8 @@ docker compose run --rm api node dist/cli/seed-root.js \
 
 The seed command asks for a password (or set `ROOT_PASSWORD`). Open http://localhost:8080 and sign in.
 
+To start from real-looking starter data instead (on an empty stack, in place of seed-root): `docker compose run --rm -e SEED_PASSWORD api node dist/cli/seed-starter.js`. It adds three people (a Root, an Admin and an employee, all three in the employee directory so the Root and the Admin can also sign in as employees) and 10 to 15 units in each category, with loans, a return, repairs and write-offs. The Root and the Admin share `SEED_PASSWORD` (or a generated one, printed once).
+
 To add the one Super Admin (the platform owner), run `docker compose run --rm api node dist/cli/seed-super-admin.js --email owner@company.com --name "Owner" --employee-id E000` (password from `SUPER_ADMIN_PASSWORD`, a prompt, or generated).
 
 `COOKIE_SECURE=true` (the default) means sign-in cookies are only sent over HTTPS. Put the app behind an HTTPS reverse proxy in production. To try it over plain `http://localhost`, set `COOKIE_SECURE=false` in `.env`.

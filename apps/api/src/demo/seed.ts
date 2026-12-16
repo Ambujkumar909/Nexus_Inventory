@@ -54,7 +54,7 @@ const person = (id: string) => {
   return { employeeId: p[0], name: p[1], email: emailOf(p[1]) };
 };
 
-type Call = (method: 'GET' | 'POST' | 'PATCH' | 'DELETE', url: string, body?: unknown) => Promise<LightMyRequestResponse>;
+export type Call = (method: 'GET' | 'POST' | 'PATCH' | 'DELETE', url: string, body?: unknown) => Promise<LightMyRequestResponse>;
 
 export interface DemoSummary {
   units: number;
@@ -72,22 +72,22 @@ export class DemoSeedError extends Error {
   }
 }
 
-function caller(app: FastifyInstance, cookie?: string): Call {
+export function caller(app: FastifyInstance, cookie?: string): Call {
   return (method, url, body) =>
     app.inject({ method, url, payload: body as never, headers: { 'x-requested-with': 'nexus', ...(cookie ? { cookie } : {}) } });
 }
 
-async function ok<T = unknown>(res: Promise<LightMyRequestResponse>, what: string, expected = [200, 201]): Promise<T> {
+export async function ok<T = unknown>(res: Promise<LightMyRequestResponse>, what: string, expected = [200, 201]): Promise<T> {
   const r = await res;
   if (!expected.includes(r.statusCode)) throw new DemoSeedError(`${what} failed (${r.statusCode}): ${r.body}`);
   return (r.body ? r.json() : undefined) as T;
 }
 
-async function signIn(app: FastifyInstance, email: string): Promise<Call> {
+export async function signIn(app: FastifyInstance, email: string, password = DEMO_PASSWORD): Promise<Call> {
   const res = await app.inject({
     method: 'POST',
     url: '/api/auth/sign-in',
-    payload: { email, password: DEMO_PASSWORD },
+    payload: { email, password },
     headers: { 'x-requested-with': 'nexus' },
   });
   const c = res.cookies.find((x) => x.name === 'nexus_session');
