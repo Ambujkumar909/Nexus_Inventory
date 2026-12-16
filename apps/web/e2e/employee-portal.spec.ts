@@ -119,11 +119,11 @@ test.describe('Employee sign-in with a password', () => {
     const row = rootPage.getByTestId('employee-row').filter({ hasText: person.employee_id });
     await expect(row).toContainText('Employee');
     await expect(row).toContainText('No password yet');
-    await row.getByRole('button', { name: 'Set password' }).click();
+    await row.getByRole('button', { name: /^Set password for/ }).click();
     const dialog = rootPage.getByRole('dialog', { name: 'Set password' });
     await dialog.getByLabel('New password').fill('Set-By-Root-2026');
     await dialog.getByRole('button', { name: 'Set password' }).click();
-    await expect(row.getByRole('button', { name: 'Reset password' })).toBeVisible();
+    await expect(row.getByRole('button', { name: /^Reset password for/ })).toBeVisible();
     await ctx.close();
 
     const anon = await Api.anonymous();
@@ -183,7 +183,7 @@ test.describe('Employees page: add, promote, demote, delete', () => {
     await adminPage.getByRole('dialog', { name: 'Make Admin' }).getByTestId('confirm-ok').click();
     await expect(roleCell).toHaveText(/^Admin/);
     expect((await anon.ctx.post('/api/auth/sign-in', { data: { email, password: EMPLOYEE_PASSWORD } })).status()).toBe(200);
-    await expect(row.getByRole('button', { name: 'Delete' })).toHaveCount(0);
+    await expect(row.getByRole('button', { name: /^Delete / })).toHaveCount(0);
 
     const rootCtx = await browser.newContext({ storageState: STATE.root });
     const rootPage = await rootCtx.newPage();
@@ -199,7 +199,7 @@ test.describe('Employees page: add, promote, demote, delete', () => {
     await adminPage.reload();
     await openTab(adminPage, 'employees');
     await adminPage.getByPlaceholder(/search/i).first().fill(`N-${id}`);
-    await row.getByRole('button', { name: 'Delete' }).click();
+    await row.getByRole('button', { name: /^Delete / }).click();
     await adminPage.getByRole('dialog', { name: 'Delete employee' }).getByTestId('confirm-ok').click();
     await expect(row).toHaveCount(0);
     expect((await anon.ctx.post('/api/public/employee/sign-in', { data: { email, password: EMPLOYEE_PASSWORD } })).status()).toBe(401);
