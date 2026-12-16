@@ -1,74 +1,197 @@
+/* Hallmark · redesign (app scope) · genre modern-minimal · theme: custom "store room" (graphite neutrals, one deep teal accent, Geist + Geist Mono asset tags) · signature: the mono asset-tag chip */
+/* critique: an IT store-room tool; quiet chrome, one accent for primary actions and selection, state colours only where they mean something. */
+/* waive 19: "Nexus" is the product's real name. waive 19 (dash): en dash marks numeric ranges (1–8 of 8). waive 48: fonts come from the Tailwind token map. waive 7b: white cards on a tinted canvas are the surface step. waive 74: Tailwind state names (rose, emerald, amber) are remapped to the theme tokens in tailwind.config.js. */
+/* Nexus Inventory design tokens. Graphite neutrals, one teal accent, four state colours.
+   Values are RGB channels so Tailwind's /opacity modifiers work (see tailwind.config.js). */
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
+  :root {
+    color-scheme: light;
+    --canvas: 246 247 249;
+    --surface: 255 255 255;
+    --subtle: 243 245 247;
+    --subtle-2: 236 239 242;
+    --line: 226 230 235;
+    --line-strong: 203 209 216;
+    --ink: 17 24 32;
+    --ink-2: 71 80 92;
+    --ink-3: 104 113 125;
+    --accent: 15 118 110;
+    --accent-hover: 17 94 89;
+    --accent-soft: 230 244 242;
+    --accent-text: 15 118 110;
+    --shadow: 15 23 42;
+
+    --ok-soft: 236 247 240;   --ok-line: 187 226 200;   --ok-mid: 34 197 94;   --ok-text: 21 128 61;   --ok-ink: 22 101 52;    --ok-solid: 21 128 61;
+    --warn-soft: 254 245 231; --warn-line: 247 214 160; --warn-mid: 245 158 11; --warn-text: 180 83 9;  --warn-ink: 146 64 14;  --warn-solid: 180 83 9;
+    --danger-soft: 253 238 238; --danger-line: 245 194 194; --danger-mid: 239 68 68; --danger-text: 220 38 38; --danger-ink: 153 27 27; --danger-solid: 220 38 38;
+    --info-soft: 238 243 254; --info-line: 196 213 250; --info-mid: 59 130 246; --info-text: 37 99 235; --info-ink: 30 64 175; --info-solid: 37 99 235;
+    --brand-deep: 10 59 56; --brand-deep-2: 16 82 77; --brand-glow: 153 246 228;
+    --age-1: 20 184 166; --age-2: 34 197 94; --age-3: 59 130 246; --age-4: 234 179 8; --age-5: 249 115 22; --age-6: 225 29 72; --age-none: 203 209 216;
+  }
+
+  body.dark {
+    color-scheme: dark;
+    --canvas: 12 14 17;
+    --surface: 21 24 29;
+    --subtle: 28 32 38;
+    --subtle-2: 35 40 47;
+    --line: 42 47 55;
+    --line-strong: 61 68 78;
+    --ink: 233 236 240;
+    --ink-2: 184 191 200;
+    --ink-3: 140 149 161;
+    --accent: 17 135 125;
+    --accent-hover: 20 154 143;
+    --accent-soft: 18 52 50;
+    --accent-text: 94 234 212;
+    --shadow: 0 0 0;
+
+    --ok-soft: 18 48 31;   --ok-line: 31 81 52;   --ok-mid: 74 222 128;  --ok-text: 110 231 160; --ok-ink: 187 247 208; --ok-solid: 21 128 61;
+    --warn-soft: 51 36 15; --warn-line: 92 67 24; --warn-mid: 251 191 36; --warn-text: 252 211 77; --warn-ink: 253 230 138; --warn-solid: 180 83 9;
+    --danger-soft: 58 22 26; --danger-line: 99 38 44; --danger-mid: 248 113 113; --danger-text: 252 165 165; --danger-ink: 254 202 202; --danger-solid: 220 38 38;
+    --info-soft: 23 35 64; --info-line: 38 57 106; --info-mid: 96 165 250; --info-text: 147 197 253; --info-ink: 191 219 254; --info-solid: 37 99 235;
+    --brand-deep: 8 38 36; --brand-deep-2: 14 60 56; --brand-glow: 153 246 228;
+    --age-1: 45 212 191; --age-2: 74 222 128; --age-3: 96 165 250; --age-4: 250 204 21; --age-5: 251 146 60; --age-6: 251 113 133; --age-none: 71 80 92;
+  }
+
+  html,
   body {
-    @apply bg-[#FDFBF7] text-slate-900 antialiased;
-    font-family: 'Geist Variable', system-ui, sans-serif;
+    overflow-x: clip;
+  }
+
+  body {
+    @apply bg-canvas text-ink antialiased;
+    font-family: theme('fontFamily.sans');
+    font-feature-settings: 'cv11', 'ss01';
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply text-ink;
+    text-wrap: balance;
+    letter-spacing: -0.015em;
+  }
+
+  ::selection {
+    background: rgb(var(--accent) / 0.22);
+  }
+
+  input,
+  textarea {
+    caret-color: rgb(var(--accent));
+  }
+
+  /* One focus ring for keyboard users, shown at once. */
+  :focus-visible {
+    outline: 2px solid rgb(var(--accent));
+    outline-offset: 2px;
+  }
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline-offset: 0;
+  }
+
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+
+  input[type='date']::-webkit-calendar-picker-indicator {
+    opacity: 0.6;
+    cursor: pointer;
+  }
+  body.dark input[type='date']::-webkit-calendar-picker-indicator {
+    filter: invert(1);
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(var(--line-strong)) transparent;
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgb(var(--line-strong));
+    border-radius: 10px;
+    border: 3px solid rgb(var(--canvas));
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 }
 
 @layer components {
-  .cream-glass {
-    @apply bg-white/70 backdrop-blur-md border border-[#EAE3D5]/50;
-  }
-
-  /* Enterprise Scrollbar */
-  ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
-  }
-  ::-webkit-scrollbar-track {
-    background: #F9F6F0;
-  }
-  ::-webkit-scrollbar-thumb {
-    background: #EAE3D5;
-    border-radius: 10px;
-    border: 2px solid #F9F6F0;
-  }
-  ::-webkit-scrollbar-thumb:hover {
-    background: #D8CDBA;
+  /* Asset tags, serials and request IDs: the printed label on every device. */
+  .tag {
+    @apply inline-flex items-center rounded-md border border-line bg-subtle px-1.5 py-px font-mono text-[12px] leading-5 text-ink-2;
   }
 }
 
-/* Custom Animation Utility Classes */
+/* Entrances: one short fade and rise. */
 .animate-fadeIn {
-  animation: fadeIn 0.5s ease-out forwards;
+  animation: fadeIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) backwards; /* backwards: no transform left behind, so fixed dialogs inside stay on the viewport */
 }
-
 .animate-fadeInDown {
-  animation: fadeInDown 0.4s ease-out forwards;
+  animation: fadeInDown 0.2s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
-
 .animate-shake {
   animation: shake 0.3s ease-in-out;
 }
+/* The device's place on the home page journey: a soft halo, scale and opacity only. */
+.animate-ping-soft {
+  animation: pingSoft 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+@keyframes pingSoft {
+  0% { transform: scale(0.9); opacity: 0.9; }
+  70%, 100% { transform: scale(1.9); opacity: 0; }
+}
 
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(10px); }
+  from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: translateY(0); }
 }
-
 @keyframes fadeInDown {
-  from { opacity: 0; transform: translateY(-20px); }
+  from { opacity: 0; transform: translateY(-4px); }
   to { opacity: 1; transform: translateY(0); }
 }
-
 @keyframes shake {
   0%, 100% { transform: translateX(0); }
-  20% { transform: translateX(-5px); }
-  40% { transform: translateX(5px); }
-  60% { transform: translateX(-5px); }
-  80% { transform: translateX(5px); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+@keyframes slideIn {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
 }
 
+/* Tables become one card per row on phones; each cell shows its column name. */
 @media (max-width: 767px) {
   .mobile-stack-table-wrapper {
     overflow: visible;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
   }
-
   .mobile-stack-table,
   .mobile-stack-table thead,
   .mobile-stack-table tbody,
@@ -77,141 +200,71 @@
     display: block;
     width: 100%;
   }
-
   .mobile-stack-table thead {
     display: none;
   }
-
   .mobile-stack-table tbody {
-    padding: 0.75rem;
+    display: grid;
+    gap: 12px;
   }
-
   .mobile-stack-table tbody tr {
-    margin-bottom: 0.75rem;
-    border: 1px solid #eae3d5;
-    border-radius: 1.25rem;
-    background: #ffffff;
-    padding: 1rem;
-    box-shadow: 0 14px 32px -24px rgba(15, 23, 42, 0.35);
+    border: 1px solid rgb(var(--line));
+    border-radius: 12px;
+    background: rgb(var(--surface));
+    padding: 16px;
+    box-shadow: 0 1px 2px rgb(var(--shadow) / 0.06);
   }
-
-  .mobile-stack-table tbody tr:last-child {
-    margin-bottom: 0;
-  }
-
   .mobile-stack-table tbody td {
-    padding: 0;
+    padding: 0 !important;
     border: 0;
     text-align: left !important;
     white-space: normal;
+    min-width: 0;
   }
-
   .mobile-stack-table tbody td + td {
-    margin-top: 0.875rem;
-    padding-top: 0.875rem;
-    border-top: 1px dashed #e7ded0;
+    margin-top: 12px;
+    padding-top: 12px !important;
+    border-top: 1px solid rgb(var(--line));
   }
-
   .mobile-stack-table tbody td::before {
     content: attr(data-label);
     display: block;
-    margin-bottom: 0.35rem;
-    color: #94a3b8;
-    font-size: 0.55rem;
-    font-weight: 900;
-    letter-spacing: 0.24em;
-    text-transform: uppercase;
+    margin-bottom: 4px;
+    color: rgb(var(--ink-3));
+    font-size: 12px;
+    font-weight: 500;
   }
-
-  .mobile-stack-table tbody td[colspan] {
-    padding: 1.5rem 1rem;
-    text-align: center !important;
-  }
-
+  .mobile-stack-table tbody td:not([data-label])::before,
+  .mobile-stack-table tbody td[data-label='']::before,
   .mobile-stack-table tbody td[colspan]::before {
     display: none;
   }
-
-  .asset-mobile-table tbody {
-    padding: 0.5rem;
+  .mobile-stack-table tbody td[colspan] {
+    text-align: center !important;
+    padding: 24px 0 !important;
   }
-
-  .asset-mobile-table tbody tr {
-    padding: 0;
-    overflow: hidden;
-    border-radius: 1.35rem;
-    box-shadow: 0 20px 40px -28px rgba(15, 23, 42, 0.4);
+  .mobile-stack-table tbody tr:has(td[colspan]) {
+    border-style: dashed;
   }
-
-  .asset-mobile-table tbody td {
-    padding: 1rem;
-  }
-
-  .asset-mobile-table tbody td + td {
-    margin-top: 0;
-    padding-top: 1rem;
-    border-top: 1px solid #f1ece2;
-  }
-
-  .asset-mobile-table tbody td[data-label="Asset Identity"] {
-    border-left-width: 0 !important;
-    border-top: 4px solid currentColor;
-    padding-top: 1.1rem;
-  }
-
-  .asset-mobile-table tbody td[data-label="Asset Identity"].border-amber-400,
-  .asset-mobile-table tbody td[data-label="Asset Identity"].border-amber-500 {
-    color: #f59e0b;
-  }
-
-  .asset-mobile-table tbody td[data-label="Asset Identity"].border-emerald-400,
-  .asset-mobile-table tbody td[data-label="Asset Identity"].border-emerald-500 {
-    color: #10b981;
-  }
-
-  .asset-mobile-table tbody td[data-label="Asset Identity"].border-blue-400,
-  .asset-mobile-table tbody td[data-label="Asset Identity"].border-blue-500 {
-    color: #60a5fa;
-  }
-
-  .asset-mobile-table tbody td[data-label="Asset Identity"].border-purple-400,
-  .asset-mobile-table tbody td[data-label="Asset Identity"].border-purple-500 {
-    color: #a78bfa;
-  }
-
-  .asset-mobile-table tbody td[data-label="Asset Identity"].border-slate-400,
-  .asset-mobile-table tbody td[data-label="Asset Identity"].border-slate-500 {
-    color: #94a3b8;
-  }
-
-  .asset-mobile-table tbody td[data-label="Asset Identity"]::before {
-    color: rgba(100, 116, 139, 0.8);
-  }
-
-  .asset-mobile-table tbody td[data-label="Asset Identity"] > * {
-    color: initial;
-  }
-
-  .asset-mobile-table tbody td[data-label="Specifications"] p {
+  .asset-mobile-table tbody td[data-label='Specifications'] p {
     max-width: none !important;
     white-space: normal !important;
     overflow: visible !important;
     text-overflow: unset !important;
-    line-height: 1.5;
   }
-
-  .asset-mobile-table tbody td[data-label="Status"] {
+  .asset-mobile-table tbody td[data-label='Status'],
+  .mobile-stack-table tbody td[data-label='Status'] {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.75rem;
+    gap: 12px;
   }
-
-  .asset-mobile-table tbody td[data-label="Status"]::before {
+  .asset-mobile-table tbody td[data-label='Status']::before,
+  .mobile-stack-table tbody td[data-label='Status']::before {
     margin-bottom: 0;
   }
-
-  .asset-mobile-table tbody td[data-label="Actions"] {
-    background: #fcfaf6;
-  }
+}
+@keyframes loading {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(300%); }
 }

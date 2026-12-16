@@ -1,16 +1,17 @@
 import { lazy, Suspense, useCallback, useState, type ReactNode } from 'react';
 import { type RequestRow } from '@nexus/shared/browser';
-import Layout, { type Tab } from './layout/Layout';
+import Layout, { BrandMark, type Tab } from './layout/Layout';
 import { AuthScreen } from './pages/AuthScreen';
 import { ChangePassword } from './pages/ChangePassword';
 import { EmployeePortal } from './pages/EmployeePortal';
-import { PublicPortal } from './pages/PublicPortal';
+import { Home } from './pages/Home';
 import { ResetPassword } from './pages/ResetPassword';
-import { useHashRoute } from './state/useHash';
+import { goHash, useHashRoute } from './state/useHash';
 import { LiveProvider } from './state/live';
 import { useSession } from './state/session';
 import { LoadingBar } from './ui/bits';
 import { Icons } from './ui/icons';
+import { primaryButton } from './ui/styles';
 
 // Each admin page is its own chunk; the charts library loads only with the dashboard.
 const Dashboard = lazy(() => import('./pages/Dashboard'));
@@ -26,7 +27,7 @@ const Offboarding = lazy(() => import('./pages/Offboarding'));
 const Activity = lazy(() => import('./pages/Activity'));
 
 function FullScreen({ children }: { children: ReactNode }) {
-  return <div className="min-h-screen flex flex-col items-center justify-center bg-[#FDFBF7] p-8 text-center">{children}</div>;
+  return <div className="min-h-dvh flex flex-col items-center justify-center bg-canvas p-6 text-center">{children}</div>;
 }
 
 function SignedIn() {
@@ -89,7 +90,6 @@ function SignedIn() {
 
 export default function App() {
   const { user, checking, bootError, retry, notice } = useSession();
-  const [showAuth, setShowAuth] = useState(false);
   const route = useHashRoute();
 
   // Links from emails open these screens whoever is signed in; the secret is in the fragment.
@@ -99,27 +99,34 @@ export default function App() {
   if (checking) {
     return (
       <FullScreen>
-        <Icons.History className="w-12 h-12 animate-spin text-slate-900 mb-6" />
-        <p className="text-xs font-semibold text-slate-400">Loading</p>
+        <BrandMark />
+        <p className="mt-4 text-sm text-ink-3">Loading</p>
       </FullScreen>
     );
   }
   if (bootError) {
     return (
       <FullScreen>
-        <div className="max-w-xl w-full bg-white p-12 rounded-[48px] border-2 border-dashed border-rose-200 shadow-xl" role="alert">
-          <Icons.Alert className="w-10 h-10 text-rose-500 mx-auto mb-6" />
-          <h2 className="text-2xl font-black text-slate-900 mb-3">Can't reach the server</h2>
-          <p className="text-sm text-slate-500 mb-6">{bootError}</p>
-          <button type="button" onClick={retry} className="px-8 py-3 bg-[#2C2C2C] text-white rounded-2xl text-xs font-semibold">
+        <div className="max-w-md w-full bg-surface p-6 sm:p-8 rounded-2xl border border-line shadow-lg" role="alert">
+          <Icons.Alert className="w-8 h-8 text-rose-600 mx-auto mb-4" />
+          <h2 className="text-lg font-semibold text-ink mb-2">Can't reach the server</h2>
+          <p className="text-sm text-ink-2 mb-6">{bootError}</p>
+          <button type="button" onClick={retry} className={primaryButton}>
             Try again
           </button>
         </div>
       </FullScreen>
     );
   }
+  // The sign-in page opens for signed-in staff too (the Employee tab); after a session ends it shows the notice (issue M8).
+  if (route.path === '/sign-in' || (!user && notice)) {
+    return (
+      <AuthScreen
+        initialTab={route.params.get('as') === 'staff' ? 'staff' : 'employee'}
+        onClose={() => goHash('')}
+      />
+    );
+  }
   if (user) return <SignedIn />;
-  // After a session ends, go straight to the sign-in screen with the notice (issue M8).
-  if (showAuth || notice) return <AuthScreen onClose={() => setShowAuth(false)} />;
-  return <PublicPortal onAdmin={() => setShowAuth(true)} />;
+  return <Home />;
 }

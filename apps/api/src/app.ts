@@ -1,5 +1,4 @@
 import cookie from '@fastify/cookie';
-import rateLimit from '@fastify/rate-limit';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { sql } from 'kysely';
 import type { Config } from './config';
@@ -7,7 +6,7 @@ import type { Db } from './db/database';
 import { runWithActor } from './platform/context';
 import { registerCsrfGuard } from './platform/csrf';
 import { ChangeSignal } from './platform/changes';
-import { postgresRateLimitStore } from './platform/rate-limit';
+import { registerRateLimits } from './platform/rate-limit';
 import type { ModuleDeps } from './platform/deps';
 import { registerErrorHandler } from './platform/errors';
 import './platform/types';
@@ -60,7 +59,7 @@ export async function buildApp({ config, db, logger = true }: BuildOptions): Pro
   });
 
   await app.register(cookie);
-  await app.register(rateLimit, { global: false, store: postgresRateLimitStore(db) });
+  registerRateLimits(app, db);
   registerErrorHandler(app);
   registerCsrfGuard(app);
 

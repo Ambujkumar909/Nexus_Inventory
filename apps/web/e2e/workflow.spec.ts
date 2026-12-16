@@ -38,7 +38,7 @@ test.describe('Root: request to return to scrap', () => {
     await api.dispose();
   });
 
-  test('approve, assign a matching unit, track it, accept the return into repair, finish repair, then scrap', async ({ page, browser }) => {
+  test('approve, assign a matching unit, track it, accept the return into repair, finish repair, then scrap', async ({ page }) => {
     const api = await Api.root();
     const asset = await api.createAsset({ category: 'Keyboard', brand: 'Logitech' });
     const req = await api.publicRequest({ category: 'Keyboard' });
@@ -58,18 +58,15 @@ test.describe('Root: request to return to scrap', () => {
     await confirmDialog(page);
     await expect(page.getByRole('heading', { name: 'Requests', exact: true })).toBeVisible();
 
-    // The employee sees it assigned.
-    const pub = await browser.newContext({ storageState: { cookies: [], origins: [] } });
-    const pubPage = await pub.newPage();
-    await pubPage.goto('/');
-    await pubPage.getByRole('form', { name: 'Track a request' }).getByLabel('Request ID').fill(req.id);
-    await pubPage.getByRole('form', { name: 'Track a request' }).getByLabel('Employee ID').fill(req.employeeId);
-    await pubPage.getByRole('button', { name: 'Track', exact: true }).click();
-    await expect(pubPage.getByTestId('tracked-request')).toContainText(/assigned/i);
-    // The public page shows the status only: no unit tag, no full name (L3).
-    await expect(pubPage.getByTestId('tracked-request')).not.toContainText(asset.service_id);
-    await expect(pubPage.getByTestId('tracked-request')).not.toContainText(req.name);
-    await pub.close();
+    // Tracking by request ID and employee ID (only open when REQUIRE_EMPLOYEE_SIGN_IN is off) shows the status only: no unit tag, no full name (L3).
+    const pub = await Api.anonymous();
+    const tracked = await pub.ctx.post('/api/public/track', { data: { requestId: req.id, employeeId: req.employeeId } });
+    expect(tracked.status()).toBe(200);
+    const body = await tracked.text();
+    expect(body).toMatch(/assigned/i);
+    expect(body).not.toContain(asset.service_id);
+    expect(body).not.toContain(req.name);
+    await pub.dispose();
 
     // Return it with a note, straight to repair.
     await page.getByPlaceholder(/search/i).first().fill(req.employeeId);

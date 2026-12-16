@@ -37,6 +37,9 @@ export function registerRequestRoutes(app: FastifyInstance, { db, config }: Modu
   });
 
   app.post('/api/public/track', { config: limit(30, 15) }, async (request) => {
+    if (config.REQUIRE_EMPLOYEE_SIGN_IN) {
+      throw forbidden('Please sign in to see your requests.');
+    }
     const { requestId, employeeId } = parse(trackSchema, request.body);
     const result = await repo.track(db, requestId, employeeId);
     // Same answer whether the ID is wrong or belongs to someone else.

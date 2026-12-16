@@ -7,11 +7,12 @@ export default async function globalSetup() {
   // The demo walkthrough signs in on its own and must not add accounts to the demo data.
   if (process.env.DEMO_WALKTHROUGH === '1') return;
   mkdirSync('e2e/.auth', { recursive: true });
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ channel: process.env.E2E_CHANNEL });
 
   const page = await browser.newPage({ baseURL: BASE_URL });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Staff sign in' }).click();
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.getByRole('tab', { name: 'Staff' }).click();
   await page.getByLabel('Email', { exact: true }).fill(ROOT_EMAIL);
   await page.getByLabel('Password', { exact: true }).fill(ROOT_PASSWORD);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();

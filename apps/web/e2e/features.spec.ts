@@ -209,7 +209,8 @@ test.describe('Admin role on the new pages', () => {
 
     await openTab(page, 'employees');
     await expect(page.getByRole('heading', { name: 'Employees' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Add employee' })).toHaveCount(0);
+    // Admins add people; import, edit and leaving stay with Roots.
+    await expect(page.getByRole('button', { name: 'Add employee' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Import CSV' })).toHaveCount(0);
 
     await openTab(page, 'offboarding');

@@ -20,7 +20,8 @@ test.describe('Password reset by email', () => {
     const other = await Api.signedIn(email, oldPassword);
 
     await page.goto('/');
-    await page.getByRole('button', { name: 'Staff sign in' }).click();
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await page.getByRole('tab', { name: 'Staff' }).click();
     await page.getByRole('button', { name: 'Forgot password?' }).click();
     await page.getByLabel('Email', { exact: true }).fill(email);
     await page.getByRole('button', { name: 'Email me a link' }).click();
@@ -55,7 +56,8 @@ test.describe('Password reset by email', () => {
     await again.close();
 
     await page.goto('/');
-    await page.getByRole('button', { name: 'Staff sign in' }).click();
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await page.getByRole('tab', { name: 'Staff' }).click();
     await page.getByLabel('Email', { exact: true }).fill(email);
     await page.getByLabel('Password', { exact: true }).fill(newPassword);
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();

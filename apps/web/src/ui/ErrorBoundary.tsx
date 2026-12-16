@@ -17,8 +17,8 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
     return (
       <div role="alert" className="min-h-screen flex items-center justify-center p-6">
         <div className="max-w-sm text-center space-y-4">
-          <h1 className="text-lg font-semibold text-slate-800">This page could not be shown</h1>
-          <p className="text-sm text-slate-600">Please reload. Your saved work is not affected.</p>
+          <h1 className="text-lg font-medium text-ink">This page could not be shown</h1>
+          <p className="text-sm text-ink-2">Please reload. Your saved work is not affected.</p>
           <button type="button" onClick={() => window.location.reload()} className="px-4 py-2 rounded-lg bg-slate-900 text-white text-sm font-semibold">
             Reload
           </button>

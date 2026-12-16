@@ -42,15 +42,15 @@ export function dueState(returnDate: string, now: Date = new Date()): DueState {
 
 /** Border colour by how long ago a unit was bought, as the old registry showed it. */
 export function ageTone(purchaseDate: string | null, now: Date = new Date()): string {
-  if (!purchaseDate) return 'border-slate-300';
+  if (!purchaseDate) return 'border-age-none';
   const [y, m, d] = purchaseDate.split('-').map(Number);
   const days = (now.getTime() - new Date(y, m - 1, d).getTime()) / 86_400_000;
-  if (days < 90) return 'border-rose-400';
-  if (days < 365) return 'border-amber-400';
-  if (days < 730) return 'border-emerald-400';
-  if (days < 1095) return 'border-blue-400';
-  if (days < 1460) return 'border-purple-400';
-  return 'border-slate-400';
+  if (days < 90) return 'border-age-1';
+  if (days < 365) return 'border-age-2';
+  if (days < 730) return 'border-age-3';
+  if (days < 1095) return 'border-age-4';
+  if (days < 1460) return 'border-age-5';
+  return 'border-age-6';
 }
 
 /** Page numbers to show, with null where a gap goes: 1 … 4 5 6 … 20. */

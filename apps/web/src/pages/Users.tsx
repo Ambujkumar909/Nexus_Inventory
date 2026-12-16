@@ -105,33 +105,33 @@ export default function Users() {
         <table className="w-full text-left mobile-stack-table">
           <thead className={theadClass}>
             <tr>
-              <th className="px-6 py-4">Name</th>
-              <th className="px-6 py-4">Contact</th>
-              <th className="px-6 py-4">Role</th>
-              <th className="px-6 py-4">Access</th>
-              <th className="px-6 py-4 text-right">Actions</th>
+              <th className="px-4 sm:px-6 py-3">Name</th>
+              <th className="px-4 sm:px-6 py-3">Contact</th>
+              <th className="px-4 sm:px-6 py-3">Role</th>
+              <th className="px-4 sm:px-6 py-3">Access</th>
+              <th className="px-4 sm:px-6 py-3 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#EAE3D5]">
+          <tbody className="divide-y divide-line">
             {list && shown.length === 0 ? (
               <EmptyRow colSpan={5} text="No accounts" />
             ) : (
               shown.map((u) => {
                 const self = u.id === me?.id;
                 return (
-                  <tr key={u.id} className="hover:bg-slate-50" data-testid="user-row">
-                    <td data-label="Name" className="px-6 py-4">
-                      <p className="font-bold text-xs text-slate-900">
-                        {u.name} {self && <span className="text-xs text-slate-400">(you)</span>}
+                  <tr key={u.id} className="hover:bg-subtle" data-testid="user-row">
+                    <td data-label="Name" className="px-4 sm:px-6 py-3">
+                      <p className="font-medium text-xs text-ink">
+                        {u.name} {self && <span className="text-xs text-ink-3">(you)</span>}
                       </p>
-                      <p className="text-xs font-mono text-slate-400">{u.employee_id}</p>
+                      <p className="text-xs font-mono text-ink-3">{u.employee_id}</p>
                     </td>
-                    <td data-label="Contact" className="px-6 py-4 text-xs font-bold text-slate-500 break-all">
+                    <td data-label="Contact" className="px-4 sm:px-6 py-3 text-xs text-ink-3 break-all">
                       {u.email}
                       {u.mobile_number && <span className="block">{u.mobile_number}</span>}
-                      <span className="block text-slate-300">Joined {formatDateTime(u.created_at)}</span>
+                      <span className="block text-ink-3">Joined {formatDateTime(u.created_at)}</span>
                     </td>
-                    <td data-label="Role" className="px-6 py-4">
+                    <td data-label="Role" className="px-4 sm:px-6 py-3">
                       <select
                         aria-label={`Role of ${u.name}`}
                         className={smallSelectClass}
@@ -144,26 +144,26 @@ export default function Users() {
                         {u.role === UserRole.SUPER_ADMIN && <option value={UserRole.SUPER_ADMIN}>Super Admin</option>}
                       </select>
                     </td>
-                    <td data-label="Access" className="px-6 py-4">
-                      <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold border ${u.is_approved ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200'}`}>
+                    <td data-label="Access" className="px-4 sm:px-6 py-3">
+                      <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-medium border ${u.is_approved ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200'}`}>
                         {u.is_approved ? 'Active' : 'Not active'}
                       </span>
                     </td>
-                    <td data-label="Actions" className="px-6 py-4 text-left md:text-right">
+                    <td data-label="Actions" className="px-4 sm:px-6 py-3 text-left md:text-right">
                       {self ? (
-                        <span className="text-xs font-bold text-slate-300">{u.role === UserRole.SUPER_ADMIN ? 'Your account' : 'Another Root admin manages your account'}</span>
+                        <span className="text-xs text-ink-3">{u.role === UserRole.SUPER_ADMIN ? 'Your account' : 'Another Root admin manages your account'}</span>
                       ) : (
                         <div className="flex md:justify-end gap-2 flex-wrap">
                           {u.is_approved ? (
-                            <button type="button" disabled={busy === u.id} onClick={() => void setApproval(u, false)} className="px-3 py-1.5 bg-white border border-amber-200 text-amber-700 rounded-lg text-xs font-semibold disabled:opacity-40">
+                            <button type="button" disabled={busy === u.id} onClick={() => void setApproval(u, false)} className="px-3 py-1.5 bg-surface border border-amber-200 text-amber-700 rounded-lg text-xs font-medium disabled:opacity-40">
                               Suspend
                             </button>
                           ) : (
-                            <button type="button" disabled={busy === u.id} onClick={() => void setApproval(u, true)} className="px-3 py-1.5 bg-emerald-600 text-white rounded-lg text-xs font-semibold disabled:opacity-40">
+                            <button type="button" disabled={busy === u.id} onClick={() => void setApproval(u, true)} className="px-3 py-1.5 bg-emerald-solid text-white rounded-lg text-xs font-medium disabled:opacity-40">
                               Approve
                             </button>
                           )}
-                          <button type="button" disabled={busy === u.id} onClick={() => void remove(u)} className="px-3 py-1.5 bg-white border border-rose-200 text-rose-600 rounded-lg text-xs font-semibold disabled:opacity-40">
+                          <button type="button" disabled={busy === u.id} onClick={() => void remove(u)} className="px-3 py-1.5 bg-surface border border-rose-200 text-rose-600 rounded-lg text-xs font-medium disabled:opacity-40">
                             Remove
                           </button>
                         </div>

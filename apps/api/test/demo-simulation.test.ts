@@ -78,7 +78,7 @@ describe('who can do what', () => {
       ['POST', '/api/assets', { brand: 'X', model: 'Y', category: 'Laptop', serialNumber: 'S-1', serviceId: 'T-1', purchaseDate: '2024-01-01' }],
       ['GET', '/api/users', undefined],
       ['GET', '/api/audit', undefined],
-      ['POST', '/api/employees', { employeeId: 'X1', name: 'X Y', email: 'x@kestrel.test' }],
+      ['PATCH', `/api/employees/${(await root('GET', '/api/employees?q=KS-2001')).json().items[0].id}`, { employeeId: 'KS-2001', name: 'X Y', email: 'x@kestrel.test' }],
       ['POST', '/api/offboardings', { employeeId: 'KS-2001' }],
       ['POST', '/api/bulk/scrap', { assetIds: [free.id] }],
     ];

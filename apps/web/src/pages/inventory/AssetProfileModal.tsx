@@ -12,8 +12,8 @@ import { secondaryButton } from '../../ui/styles';
 function Fact({ label, value }: { label: string; value: string | null | undefined }) {
   return (
     <div>
-      <p className="text-xs font-semibold text-slate-400 mb-1">{label}</p>
-      <p className="text-xs font-bold text-slate-700 break-words">{value || '—'}</p>
+      <p className="text-xs text-ink-3 mb-1">{label}</p>
+      <p className="text-sm text-ink-2 break-words">{value || '—'}</p>
     </div>
   );
 }
@@ -48,19 +48,19 @@ function Accessories({ unit, linked, onChanged }: { unit: AssetDto; linked: Asse
 
   return (
     <div data-testid="accessories">
-      <h4 className="text-xs font-semibold text-slate-400 mb-3">Accessories that go with it</h4>
-      {linked.length === 0 && <p className="text-xs font-bold text-slate-300 mb-3">No accessories linked.</p>}
+      <h4 className="text-xs text-ink-3 mb-3">Accessories that go with it</h4>
+      {linked.length === 0 && <p className="text-xs text-ink-3 mb-3">No accessories linked.</p>}
       <ul className="space-y-2 mb-3">
         {linked.map((a) => (
-          <li key={a.id} className="p-3 rounded-xl border border-[#EAE3D5] flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-bold text-slate-700">
-              <span className="bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded text-xs font-semibold mr-1">{a.category}</span>
-              {a.brand} {a.model} <span className="font-mono text-xs text-slate-400">{a.service_id}</span>
+          <li key={a.id} className="p-3 rounded-xl border border-line flex flex-wrap items-center justify-between gap-2">
+            <span className="text-sm text-ink-2">
+              <span className="bg-slate-100 text-ink-3 px-1.5 py-0.5 rounded text-xs font-medium mr-1">{a.category}</span>
+              {a.brand} {a.model} <span className="font-mono text-xs text-ink-3">{a.service_id}</span>
             </span>
             <span className="flex items-center gap-2">
               <StatusBadge status={a.status} />
               {!locked && (
-                <button type="button" disabled={busy} onClick={() => void act(() => assets.unlinkAccessory(unit.id, a.id), `${a.service_id} unlinked.`)} className="px-3 py-1 bg-white border border-[#EAE3D5] rounded-lg text-xs font-semibold text-slate-600 disabled:opacity-40">
+                <button type="button" disabled={busy} onClick={() => void act(() => assets.unlinkAccessory(unit.id, a.id), `${a.service_id} unlinked.`)} className="px-3 py-1 bg-surface border border-line rounded-lg text-sm text-ink-2 disabled:opacity-40">
                   Unlink
                 </button>
               )}
@@ -69,7 +69,7 @@ function Accessories({ unit, linked, onChanged }: { unit: AssetDto; linked: Asse
         ))}
       </ul>
       {locked ? (
-        <p className="text-xs font-medium text-slate-500">{unit.status === AssetStatus.ASSIGNED ? 'Out with its accessories. Link or unlink once it is back.' : 'Scrapped devices keep no accessories.'}</p>
+        <p className="text-xs text-ink-3">{unit.status === AssetStatus.ASSIGNED ? 'Out with its accessories. Link or unlink once it is back.' : 'Scrapped devices keep no accessories.'}</p>
       ) : (
         <div className="space-y-2">
           <form
@@ -79,18 +79,18 @@ function Accessories({ unit, linked, onChanged }: { unit: AssetDto; linked: Asse
               void search();
             }}
           >
-            <input aria-label="Find an accessory to link" placeholder="Find a charger, dock, mouse… by tag or serial" className="flex-1 px-4 py-2 rounded-xl border border-[#EAE3D5] text-xs font-bold" value={q} onChange={(e) => setQ(e.target.value)} maxLength={120} />
-            <button type="submit" className="px-4 py-2 bg-[#2C2C2C] text-white rounded-xl text-xs font-semibold">
+            <input aria-label="Find an accessory to link" placeholder="Find a charger, dock, mouse… by tag or serial" className="flex-1 px-4 py-2 rounded-xl border border-line text-xs font-medium" value={q} onChange={(e) => setQ(e.target.value)} maxLength={120} />
+            <button type="submit" className="px-4 py-2 bg-accent text-white rounded-xl text-xs font-medium">
               Find
             </button>
           </form>
-          {found && found.length === 0 && <p className="text-xs font-medium text-slate-500">No free accessories match.</p>}
+          {found && found.length === 0 && <p className="text-xs text-ink-3">No free accessories match.</p>}
           {found?.map((a) => (
-            <div key={a.id} className="flex items-center justify-between gap-2 p-2 rounded-lg bg-slate-50">
-              <span className="text-xs font-bold text-slate-700">
-                {a.category} · {a.brand} {a.model} <span className="font-mono text-slate-400">{a.service_id}</span>
+            <div key={a.id} className="flex items-center justify-between gap-2 p-2 rounded-lg bg-subtle">
+              <span className="text-sm text-ink-2">
+                {a.category} · {a.brand} {a.model} <span className="font-mono text-ink-3">{a.service_id}</span>
               </span>
-              <button type="button" disabled={busy} onClick={() => void act(() => assets.linkAccessory(unit.id, a.id), `${a.service_id} linked.`)} className="px-3 py-1 bg-emerald-600 text-white rounded-lg text-xs font-semibold disabled:opacity-40">
+              <button type="button" disabled={busy} onClick={() => void act(() => assets.linkAccessory(unit.id, a.id), `${a.service_id} linked.`)} className="px-3 py-1 bg-emerald-solid text-white rounded-lg text-xs font-medium disabled:opacity-40">
                 Link
               </button>
             </div>
@@ -105,15 +105,15 @@ function Accessories({ unit, linked, onChanged }: { unit: AssetDto; linked: Asse
 function Timeline({ events }: { events: AuditEventDto[] | null }) {
   return (
     <div data-testid="timeline">
-      <h4 className="text-xs font-semibold text-slate-400 mb-3">Timeline</h4>
+      <h4 className="text-xs text-ink-3 mb-3">Timeline</h4>
       {!events && <LoadingBar show />}
-      {events && events.length === 0 && <p className="text-xs font-bold text-slate-300">Nothing recorded yet.</p>}
+      {events && events.length === 0 && <p className="text-xs text-ink-3">Nothing recorded yet.</p>}
       {events && events.length > 0 && (
-        <ol className="space-y-2 max-h-72 overflow-auto border-l-2 border-[#EAE3D5] pl-4">
+        <ol className="space-y-2 max-h-72 overflow-auto border-l-2 border-line pl-4">
           {events.map((e) => (
             <li key={e.id}>
-              <p className="text-xs font-bold text-slate-800">{describeAuditEvent(e)}</p>
-              <p className="text-xs font-medium text-slate-500">
+              <p className="text-sm text-ink">{describeAuditEvent(e)}</p>
+              <p className="text-xs text-ink-3">
                 {formatDateTime(e.at)} · {e.actor_name ?? (e.actor_type === 'system' ? 'System' : e.actor_type === 'public' ? 'Request form' : 'Someone')}
               </p>
             </li>
@@ -163,9 +163,9 @@ export function AssetProfileModal({ asset, onClose }: { asset: AssetDto; onClose
       <div className="space-y-6" data-testid="asset-profile">
         <div className="flex items-center gap-3">
           <StatusBadge status={a.status} />
-          <span className="text-xs bg-slate-100 px-2 py-0.5 rounded font-semibold text-slate-500">{a.category}</span>
+          <span className="text-xs bg-slate-100 px-2 py-0.5 rounded font-semibold text-ink-3">{a.category}</span>
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-5 p-5 bg-slate-50 rounded-2xl border border-slate-100">
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-5 p-5 bg-subtle rounded-2xl border border-line">
           <Fact label="Serial number" value={a.serial_number} />
           <Fact label="Asset tag" value={a.service_id} />
           <Fact label="Purchased" value={a.purchase_date ? formatDay(a.purchase_date) : null} />
@@ -175,37 +175,37 @@ export function AssetProfileModal({ asset, onClose }: { asset: AssetDto; onClose
         </div>
         {a.maintenance_note && (
           <div className="p-4 bg-amber-50 rounded-2xl border border-amber-100">
-            <p className="text-xs font-semibold text-amber-600 mb-1">Repair note</p>
+            <p className="text-xs font-medium text-amber-600 mb-1">Repair note</p>
             <p className="text-sm text-amber-900 whitespace-pre-wrap break-words">{a.maintenance_note}</p>
-            <p className="text-xs font-bold text-amber-700 mt-1">
+            <p className="text-xs font-medium text-amber-700 mt-1">
               {a.maintenance_by_name ?? ''} {a.maintenance_at ? formatDateTime(a.maintenance_at) : ''}
             </p>
           </div>
         )}
         {profile?.parent && (
-          <p className="text-xs font-bold text-slate-600 p-3 rounded-xl bg-slate-50 border border-slate-100">
-            Goes with {profile.parent.brand} {profile.parent.model} <span className="font-mono text-slate-400">{profile.parent.service_id}</span>
+          <p className="text-sm text-ink-2 p-3 rounded-xl bg-subtle border border-line">
+            Goes with {profile.parent.brand} {profile.parent.model} <span className="font-mono text-ink-3">{profile.parent.service_id}</span>
           </p>
         )}
         {profile && isMain(a.category) && <Accessories unit={a} linked={profile.accessories} onChanged={() => setNudge((n) => n + 1)} />}
         <div>
-          <h4 className="text-xs font-semibold text-slate-400 mb-3">Assignment history</h4>
-          {error && <p className="text-xs font-bold text-rose-600">{error}</p>}
+          <h4 className="text-xs text-ink-3 mb-3">Assignment history</h4>
+          {error && <p className="text-xs font-medium text-rose-600">{error}</p>}
           {!profile && !error && <LoadingBar show />}
-          {profile && profile.loans.length === 0 && <p className="text-xs font-bold text-slate-300">This device has never been assigned.</p>}
+          {profile && profile.loans.length === 0 && <p className="text-xs text-ink-3">This device has never been assigned.</p>}
           {profile && profile.loans.length > 0 && (
             <ol className="space-y-2 max-h-72 overflow-auto">
               {profile.loans.map((l) => (
-                <li key={l.id} className="p-3 rounded-xl border border-[#EAE3D5] flex flex-wrap justify-between gap-2">
+                <li key={l.id} className="p-3 rounded-xl border border-line flex flex-wrap justify-between gap-2">
                   <div>
-                    <p className="text-xs font-bold text-slate-800">
-                      {l.employee_name} <span className="font-mono text-xs text-slate-400">{l.employee_id}</span>
+                    <p className="text-sm text-ink">
+                      {l.employee_name} <span className="font-mono text-xs text-ink-3">{l.employee_id}</span>
                     </p>
-                    <p className="text-xs font-medium text-slate-500">
+                    <p className="text-xs text-ink-3">
                       {typeLabel(l.type)} · {l.id}
                     </p>
                   </div>
-                  <div className="text-right text-xs font-bold text-slate-500">
+                  <div className="text-right text-xs text-ink-3">
                     <p>Out {formatDateTime(l.assigned_at)}</p>
                     <p>{l.actual_return_date ? `Back ${formatDateTime(l.actual_return_date)}` : 'Still out'}</p>
                   </div>

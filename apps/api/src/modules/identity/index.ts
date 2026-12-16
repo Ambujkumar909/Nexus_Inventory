@@ -8,8 +8,8 @@ import { registerIdentityRoutes } from './routes';
 export type { Guards } from './guards';
 export { actorOf } from './routes';
 export { sessionCookieName, findSession, purgeExpiredSessions } from './sessions';
-export { countRoots, setPassword, upsertRoot, upsertSuperAdmin, superAdminEmail, listUsers } from './service';
-export { hashPassword, passwordProblem } from './passwords';
+export { ACCOUNT_BUCKET, countRoots, grantStaff, revokeStaff, setPassword, staffLogin, staffRolesByEmail, upsertRoot, upsertSuperAdmin, superAdminEmail, listUsers } from './service';
+export { burnVerifyTime, hashPassword, passwordProblem, verifyPassword } from './passwords';
 export { purgeExpiredResetTokens } from './password-reset';
 
 export function identityModule(app: FastifyInstance, deps: ModuleDeps): Guards {

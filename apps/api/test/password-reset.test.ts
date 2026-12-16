@@ -13,7 +13,7 @@ beforeAll(async () => {
 afterAll(() => env.close());
 
 const anon = () => client(env.app);
-const clearLimits = () => env.db.deleteFrom('rate_limit_hits' as never).execute();
+const clearLimits = () => env.db.deleteFrom('rate_limit_buckets' as never).execute();
 
 async function resetLink(email: string): Promise<string> {
   await deliverEmails(env);

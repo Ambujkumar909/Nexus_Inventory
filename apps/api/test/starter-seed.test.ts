@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { seedStarter, STARTER_PEOPLE } from '../src/demo/starter';
+import { seedStarter, STARTER_PEOPLE, STARTER_TEAM } from '../src/demo/starter';
 import { brokenRules, client, sessionCookie, setup, type TestEnv } from './helpers';
 
 const PASSWORD = 'Granite-Orchard-Lamp-71';
@@ -12,14 +12,14 @@ describe('starter data', () => {
   }, 120_000);
   afterAll(() => env.close());
 
-  it('has exactly three people, all in the directory', async () => {
+  it('has three sign-ins (Root, Admin, Employee) and eight people in the directory', async () => {
     const users = await env.owner.query<{ email: string; role: string }>('select email, role from users order by role');
     expect(users.rows).toEqual([
       { email: STARTER_PEOPLE.admin.email, role: 'ADMIN' },
       { email: STARTER_PEOPLE.root.email, role: 'ROOT' },
     ]);
     const dir = await env.owner.query<{ email: string }>('select email from employees order by email');
-    expect(dir.rows.map((r) => r.email).sort()).toEqual(Object.values(STARTER_PEOPLE).map((p) => p.email).sort());
+    expect(dir.rows.map((r) => r.email).sort()).toEqual([...Object.values(STARTER_PEOPLE), ...STARTER_TEAM].map((p) => p.email).sort());
   });
 
   it('Root and Admin sign in with the password', async () => {
@@ -28,6 +28,15 @@ describe('starter data', () => {
       expect(res.statusCode).toBe(200);
       expect(sessionCookie(res)).toBeTruthy();
     }
+  });
+
+  it('all three sign in to My requests with a password; the employee also has the starter one', async () => {
+    for (const p of [...Object.values(STARTER_PEOPLE), ...STARTER_TEAM]) {
+      const res = await client(env.app)('POST', '/api/public/employee/sign-in', { email: p.email, password: PASSWORD });
+      expect(res.statusCode, p.email).toBe(204);
+    }
+    const list = await env.owner.query<{ email: string; has: boolean }>('select email, password_hash is not null as has from employees order by email');
+    expect(list.rows.filter((r) => r.has).map((r) => r.email).sort()).toEqual([STARTER_PEOPLE.employee, ...STARTER_TEAM].map((p) => p.email).sort());
   });
 
   it('has 10 to 15 units in every category, unique tags, and units in every state', async () => {

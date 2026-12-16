@@ -44,25 +44,25 @@ export function ImportReportModal({ report, onClose }: { report: ImportReport; o
     >
       <div className="space-y-6" data-testid="import-report">
         <div className="grid grid-cols-3 gap-4">
-          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
-            <p className="text-xs font-semibold text-slate-400">Rows</p>
-            <p className="text-2xl font-black text-slate-900">{report.total}</p>
+          <div className="p-4 rounded-2xl bg-subtle border border-line">
+            <p className="text-xs text-ink-3">Rows</p>
+            <p className="text-2xl font-medium text-ink">{report.total}</p>
           </div>
           <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-100">
-            <p className="text-xs font-semibold text-emerald-600">Imported</p>
-            <p className="text-2xl font-black text-emerald-800" data-testid="import-success-count">{report.successCount}</p>
+            <p className="text-xs font-medium text-emerald-600">Imported</p>
+            <p className="text-2xl font-semibold text-emerald-800" data-testid="import-success-count">{report.successCount}</p>
           </div>
           <div className="p-4 rounded-2xl bg-rose-50 border border-rose-100">
-            <p className="text-xs font-semibold text-rose-500">Rejected</p>
-            <p className="text-2xl font-black text-rose-800" data-testid="import-rejected-count">{report.rejected.length}</p>
+            <p className="text-xs font-medium text-rose-500">Rejected</p>
+            <p className="text-2xl font-semibold text-rose-800" data-testid="import-rejected-count">{report.rejected.length}</p>
           </div>
         </div>
         {report.rejected.length > 0 && (
           <div>
-            <h4 className="text-xs font-semibold text-rose-500 mb-2">Rejected rows</h4>
+            <h4 className="text-xs font-medium text-rose-500 mb-2">Rejected rows</h4>
             <div className="max-h-72 overflow-auto rounded-2xl border border-rose-100">
               <table className="w-full text-left text-xs">
-                <thead className="bg-rose-50 text-xs font-semibold text-rose-500 sticky top-0">
+                <thead className="bg-rose-50 text-xs font-medium text-rose-500 sticky top-0">
                   <tr>
                     <th className="px-3 py-2">Row</th>
                     <th className="px-3 py-2">Serial</th>
@@ -80,7 +80,7 @@ export function ImportReportModal({ report, onClose }: { report: ImportReport; o
                 </tbody>
               </table>
             </div>
-            {report.rejected.length > SHOWN && <p className="text-xs font-bold text-slate-400 mt-2">The PDF lists all {report.rejected.length} rejected rows.</p>}
+            {report.rejected.length > SHOWN && <p className="text-xs text-ink-3 mt-2">The PDF lists all {report.rejected.length} rejected rows.</p>}
           </div>
         )}
       </div>

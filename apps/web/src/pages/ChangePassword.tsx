@@ -5,8 +5,8 @@ import { Modal } from '../ui/Modal';
 import { inputClass, labelClass, primaryButton, secondaryButton } from '../ui/styles';
 import { useToast } from '../ui/Toast';
 
-/** Change your own password. Other sessions of this account are signed out. */
-export function ChangePassword({ onClose }: { onClose: () => void }) {
+/** Change your own password. Other sessions of this account are signed out. Staff by default; the employee portal passes its own save. */
+export function ChangePassword({ onClose, save: change = auth.changePassword }: { onClose: () => void; save?: (current: string, next: string) => Promise<unknown> }) {
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [again, setAgain] = useState('');
@@ -24,7 +24,7 @@ export function ChangePassword({ onClose }: { onClose: () => void }) {
     setBusy(true);
     setError(null);
     try {
-      await auth.changePassword(current, next);
+      await change(current, next);
       toast.success('Password changed. Other devices were signed out.');
       onClose();
     } catch (err) {
@@ -45,13 +45,13 @@ export function ChangePassword({ onClose }: { onClose: () => void }) {
         <div>
           <label className={labelClass} htmlFor="cp-new">New password</label>
           <input id="cp-new" type="password" required minLength={12} autoComplete="new-password" className={inputClass} value={next} onChange={(e) => setNext(e.target.value)} />
-          <p className="mt-2 px-1 text-xs font-medium text-slate-500">At least 12 characters, and not a common password.</p>
+          <p className="mt-1.5 text-sm text-ink-3">At least 12 characters, and not a common password.</p>
         </div>
         <div>
           <label className={labelClass} htmlFor="cp-again">New password again</label>
           <input id="cp-again" type="password" required autoComplete="new-password" className={inputClass} value={again} onChange={(e) => setAgain(e.target.value)} />
         </div>
-        {error && <p className="text-sm font-bold text-rose-600" role="alert">{error}</p>}
+        {error && <p className="text-sm text-rose-600" role="alert">{error}</p>}
         <div className="flex gap-3 justify-end">
           <button type="button" className={secondaryButton} onClick={onClose}>Cancel</button>
           <button type="submit" className={primaryButton} disabled={busy}>{busy ? 'Saving…' : 'Change password'}</button>

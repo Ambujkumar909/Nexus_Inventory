@@ -24,7 +24,8 @@ export function registerIdentityRoutes(app: FastifyInstance, { db, config }: Mod
     return reply.status(201).send({ message: 'Application sent. A Root admin needs to approve your account before you can sign in.' });
   });
 
-  app.post('/api/auth/sign-in', { config: limit(10, 15) }, async (request, reply) => {
+  // Per address: 20 in a burst, then one every 45 seconds. An office behind one address shares it; guesses at one account are capped separately (10).
+  app.post('/api/auth/sign-in', { config: limit(20, 15) }, async (request, reply) => {
     const input = parse(signInSchema, request.body);
     const { token, user } = await users
       .signIn(db, config, input.email, input.password, { ip: request.ip, userAgent: request.headers['user-agent'] })

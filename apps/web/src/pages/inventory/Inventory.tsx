@@ -37,12 +37,12 @@ const CPU = [
 const SCREEN = ['13', '14', '15', '16', '18', '19', '21', '22', '24', '27', '32', '34', '38', '40', '49'].map((s) => ({ value: s, label: `${s}-inch` }));
 const COMPUTE: string[] = ['ALL', AssetCategory.LAPTOP, AssetCategory.PC, AssetCategory.IMAC];
 const LEGEND = [
-  ['bg-rose-400', '< 90 Days'],
-  ['bg-amber-400', '< 1 Year'],
-  ['bg-emerald-400', '< 2 Years'],
-  ['bg-blue-400', '< 3 Years'],
-  ['bg-purple-400', '< 4 Years'],
-  ['bg-slate-400', '4+ Years'],
+  ['bg-age-1', 'Under 90 days'],
+  ['bg-age-2', 'Under 1 year'],
+  ['bg-age-3', 'Under 2 years'],
+  ['bg-age-4', 'Under 3 years'],
+  ['bg-age-5', 'Under 4 years'],
+  ['bg-age-6', '4 years or more'],
 ] as const;
 
 const INITIAL = { q: '', category: 'ALL', brand: 'ALL', status: 'IN_SERVICE', ram: 'ALL', storage: 'ALL', cpu: 'ALL', screen: 'ALL', from: '', to: '', sort: 'newest' };
@@ -197,7 +197,7 @@ export default function Inventory({ assigning, onAssigned, onCancelAssign }: { a
     }
   }
 
-  const iconBtn = 'p-2.5 rounded-xl border transition-colors disabled:opacity-40';
+  const iconBtn = 'inline-flex items-center justify-center w-9 h-9 rounded-lg border border-line bg-surface text-ink-3 transition-colors duration-150 disabled:opacity-40';
 
   return (
     <div className="space-y-6 animate-fadeIn">
@@ -227,14 +227,14 @@ export default function Inventory({ assigning, onAssigned, onCancelAssign }: { a
       />
 
       {assigning && (
-        <div className="p-5 rounded-[24px] bg-emerald-50 border border-emerald-200 flex flex-col md:flex-row md:items-center justify-between gap-4" role="status" data-testid="assign-banner">
-          <div>
-            <p className="text-xs font-semibold text-emerald-700">Assigning a device</p>
-            <p className="text-sm font-bold text-emerald-900">
+        <div className="p-4 rounded-xl bg-accent-soft border border-accent/30 flex flex-col md:flex-row md:items-center justify-between gap-3" role="status" data-testid="assign-banner">
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-accent-text">Assigning a device</p>
+            <p className="text-sm text-ink">
               {assigning.employee_name} ({assigning.employee_id}) · {assigning.id} · {typeLabel(assigning.type)}
               {assigning.category ? ` · ${assigning.category}` : ''}
             </p>
-            {assigning.replacement_service_id && <p className="text-xs font-bold text-emerald-700">Replaces {assigning.replacement_service_id}</p>}
+            {assigning.replacement_service_id && <p className="text-sm text-ink-2">Replaces {assigning.replacement_service_id}</p>}
           </div>
           <button type="button" className={secondaryButton} onClick={onCancelAssign}>
             Cancel
@@ -283,7 +283,7 @@ export default function Inventory({ assigning, onAssigned, onCancelAssign }: { a
           <option value="purchase_asc">Oldest purchase</option>
         </select>
       </FilterBar>
-      {badRange && <p className="text-xs font-bold text-rose-600 px-2">The start date is after the end date, so the date filter is off.</p>}
+      {badRange && <p className="text-sm text-rose-600 px-1">The start date is after the end date, so the date filter is off.</p>}
       <BulkBar count={sel.ids.length} onClear={sel.clear}>
         <button type="button" className={bulkButton} onClick={() => void scrapSelected()}>
           Scrap selected
@@ -292,13 +292,13 @@ export default function Inventory({ assigning, onAssigned, onCancelAssign }: { a
       <LoadingBar show={loading} />
       {error && <ListError message={error} onRetry={reload} />}
 
-      <div className="bg-white rounded-[32px] border border-[#EAE3D5] overflow-hidden shadow-sm">
-        <div className="bg-[#FDFBF7] border-b border-[#EAE3D5] px-8 py-3 flex flex-col md:flex-row gap-3 items-center justify-between">
-          <span className="text-xs font-semibold text-slate-400">Age (left edge)</span>
-          <div className="flex flex-wrap justify-center gap-4 text-xs font-semibold text-slate-500">
+      <div className="bg-surface rounded-2xl border border-line overflow-hidden shadow-sm">
+        <div className="border-b border-line px-4 sm:px-6 py-3 flex flex-col md:flex-row gap-2 md:items-center md:justify-between">
+          <span className="text-sm text-ink-2">Age, shown on the left edge</span>
+          <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-ink-3">
             {LEGEND.map(([c, l]) => (
-              <span key={l} className="flex items-center gap-1.5">
-                <span className={`w-2.5 h-2.5 rounded ${c}`} /> {l}
+              <span key={l} className="inline-flex items-center gap-1.5">
+                <span className={`w-2.5 h-2.5 rounded-sm ${c}`} aria-hidden="true" /> {l}
               </span>
             ))}
           </div>
@@ -307,69 +307,68 @@ export default function Inventory({ assigning, onAssigned, onCancelAssign }: { a
           <table className="w-full text-left border-collapse mobile-stack-table asset-mobile-table">
             <thead className={theadClass}>
               <tr>
-                <th className="px-6 py-4">Device</th>
-                <th className="px-6 py-4">Serial and tag</th>
-                <th className="px-6 py-4">Specs</th>
-                <th className="px-6 py-4">Status</th>
-                <th className="px-6 py-4 text-right">Actions</th>
+                <th className="px-4 sm:px-6 py-3">Device</th>
+                <th className="px-4 sm:px-6 py-3">Serial and tag</th>
+                <th className="px-4 sm:px-6 py-3">Specs</th>
+                <th className="px-4 sm:px-6 py-3">Status</th>
+                <th className="px-4 sm:px-6 py-3 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#EAE3D5]">
+            <tbody className="divide-y divide-line">
               {data && data.items.length === 0 ? (
                 <EmptyRow colSpan={5} text={assigning ? 'No available devices of this type' : 'No devices match'} />
               ) : (
                 data?.items.map((a) => (
-                  <tr key={a.id} className="transition-colors hover:bg-slate-50/80" data-testid="asset-row">
-                    <td data-label="Device" className={`px-6 py-4 border-l-[6px] ${ageTone(a.purchase_date)}`} title={a.purchase_date ? `Purchased ${formatDay(a.purchase_date)}` : 'Purchase date not recorded'}>
+                  <tr key={a.id} className="transition-colors hover:bg-subtle/60" data-testid="asset-row">
+                    <td data-label="Device" className={`px-4 sm:px-6 py-3 border-l-[3px] ${ageTone(a.purchase_date)}`} title={a.purchase_date ? `Purchased ${formatDay(a.purchase_date)}` : 'Purchase date not recorded'}>
                       {scrappable.includes(a.id) && (
                         <span className="mr-2 align-middle">
                           <SelectBox label={`Select ${a.service_id}`} checked={sel.picked.has(a.id)} onChange={() => sel.toggle(a.id)} />
                         </span>
                       )}
-                      <span className="bg-white border border-slate-200 text-slate-500 px-2 py-0.5 rounded text-xs font-semibold mb-1 inline-block shadow-sm">{a.category}</span>
-                      <p className="font-black text-slate-700">
+                      <span className="text-xs text-ink-3">{a.category}</span>
+                      <p className="text-sm font-medium text-ink">
                         {a.brand} {a.model}
                       </p>
                     </td>
-                    <td data-label="Serial & Tag" className="px-6 py-4 font-mono text-xs text-slate-500">
-                      {a.serial_number}
-                      <br />
-                      {a.service_id}
+                    <td data-label="Serial & Tag" className="px-4 sm:px-6 py-3">
+                      <span className="block font-mono text-xs text-ink-2">{a.serial_number}</span>
+                      <span className="tag mt-1">{a.service_id}</span>
                     </td>
-                    <td data-label="Specifications" className="px-6 py-4">
-                      <p className="text-xs font-bold text-slate-500 max-w-[240px] truncate" title={a.specs}>
+                    <td data-label="Specifications" className="px-4 sm:px-6 py-3">
+                      <p className="text-sm text-ink-2 max-w-[260px] truncate" title={a.specs}>
                         {a.specs || '—'}
                       </p>
                     </td>
-                    <td data-label="Status" className="px-6 py-4">
+                    <td data-label="Status" className="px-4 sm:px-6 py-3">
                       <StatusBadge status={a.status} />
-                      {a.status === AssetStatus.ASSIGNED && a.last_assigned_to && <p className="text-xs font-bold text-slate-400 mt-1">{a.last_assigned_to}</p>}
+                      {a.status === AssetStatus.ASSIGNED && a.last_assigned_to && <p className="text-xs text-ink-3 mt-1">{a.last_assigned_to}</p>}
                     </td>
-                    <td data-label="Actions" className="px-6 py-4 text-left md:text-right">
+                    <td data-label="Actions" className="px-4 sm:px-6 py-3 text-left md:text-right">
                       {assigning ? (
-                        <button type="button" disabled={busy === a.id} onClick={() => void assign(a)} className="px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-semibold hover:bg-emerald-700 disabled:opacity-40">
+                        <button type="button" disabled={busy === a.id} onClick={() => void assign(a)} className={`${primaryButton} !min-h-9`}>
                           Assign
                         </button>
                       ) : (
                         <div className="flex justify-start md:justify-end gap-2 flex-wrap">
-                          <button type="button" onClick={() => setViewing(a)} className={`${iconBtn} border-slate-200 bg-slate-50 text-slate-500 hover:text-indigo-500`} aria-label={`Details of ${a.service_id}`} title="Device details">
+                          <button type="button" onClick={() => setViewing(a)} className={`${iconBtn} hover:text-ink hover:bg-subtle`} aria-label={`Details of ${a.service_id}`} title="Device details">
                             <Icons.Eye className="w-4 h-4" />
                           </button>
-                          <button type="button" onClick={() => setEditing(a)} className={`${iconBtn} border-slate-200 bg-slate-50 text-slate-500 hover:text-slate-900`} aria-label={`Edit ${a.service_id}`} title="Propose an edit">
+                          <button type="button" onClick={() => setEditing(a)} className={`${iconBtn} hover:text-ink hover:bg-subtle`} aria-label={`Edit ${a.service_id}`} title="Propose an edit">
                             <Icons.Edit className="w-4 h-4" />
                           </button>
                           {a.status === AssetStatus.AVAILABLE && (
-                            <button type="button" disabled={busy === a.id} onClick={() => void act(a, () => actions.sendToRepair(a))} className={`${iconBtn} border-amber-100 bg-amber-50 text-amber-500 hover:text-amber-700`} aria-label={`Send ${a.service_id} to repair`} title="Send to repair">
+                            <button type="button" disabled={busy === a.id} onClick={() => void act(a, () => actions.sendToRepair(a))} className={`${iconBtn} hover:text-amber-700 hover:border-amber-200 hover:bg-amber-50`} aria-label={`Send ${a.service_id} to repair`} title="Send to repair">
                               <Icons.Wrench className="w-4 h-4" />
                             </button>
                           )}
                           {a.status === AssetStatus.MAINTENANCE && (
-                            <button type="button" disabled={busy === a.id} onClick={() => void act(a, () => actions.finishRepair(a))} className={`${iconBtn} border-emerald-100 bg-emerald-50 text-emerald-600`} aria-label={`Finish repair of ${a.service_id}`} title="Repair finished">
+                            <button type="button" disabled={busy === a.id} onClick={() => void act(a, () => actions.finishRepair(a))} className={`${iconBtn} text-emerald-600 hover:border-emerald-200 hover:bg-emerald-50`} aria-label={`Finish repair of ${a.service_id}`} title="Repair finished">
                               <Icons.Check className="w-4 h-4" />
                             </button>
                           )}
                           {isRoot && (
-                            <button type="button" disabled={busy === a.id} onClick={() => void act(a, () => actions.scrap(a))} className={`${iconBtn} border-rose-100 bg-rose-50 text-rose-400 hover:text-rose-600`} aria-label={`Scrap ${a.service_id}`} title="Scrap">
+                            <button type="button" disabled={busy === a.id} onClick={() => void act(a, () => actions.scrap(a))} className={`${iconBtn} hover:text-rose-600 hover:border-rose-200 hover:bg-rose-50`} aria-label={`Scrap ${a.service_id}`} title="Scrap">
                               <Icons.Trash className="w-4 h-4" />
                             </button>
                           )}

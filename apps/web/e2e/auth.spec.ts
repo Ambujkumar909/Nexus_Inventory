@@ -3,7 +3,8 @@ import { Api, ROOT_EMAIL, ROOT_PASSWORD, STATE, openTab, confirmDialog, uid } fr
 
 async function openSignIn(page: import('@playwright/test').Page) {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Staff sign in' }).click();
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.getByRole('tab', { name: 'Staff' }).click();
 }
 
 test.describe('sign-in and accounts', () => {
@@ -73,7 +74,7 @@ test.describe('sign-in and accounts', () => {
     await Promise.all([anon.dispose(), root.dispose()]);
   });
 
-  test('sign out returns to the request portal and ends the session', async ({ browser }) => {
+  test('sign out returns to the home page and ends the session', async ({ browser }) => {
     // Its own session: signing out the shared Root session would sign out every other test.
     const api = await Api.signedIn(ROOT_EMAIL, ROOT_PASSWORD);
     const ctx = await browser.newContext({ storageState: await api.ctx.storageState() });
@@ -82,7 +83,7 @@ test.describe('sign-in and accounts', () => {
     // The sidebar opens on hover (or keyboard focus) to show the account controls.
     await page.getByRole('complementary').hover();
     await page.getByRole('button', { name: 'Sign out' }).click();
-    await expect(page.getByRole('button', { name: 'Staff sign in' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
     const me = await page.request.get('/api/auth/me');
     expect(me.status()).toBe(401);
     await ctx.close();

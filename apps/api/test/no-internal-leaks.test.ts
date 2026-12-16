@@ -186,7 +186,7 @@ describe('the database going away', () => {
     try {
       const calls = [
         await app.inject({ method: 'POST', url: '/api/auth/sign-in', headers: { 'x-requested-with': 'nexus' }, payload: { email: 'root@nexus.test', password: 'root-password-123' } }),
-        await app.inject({ method: 'POST', url: '/api/public/requests', headers: { 'x-requested-with': 'nexus' }, payload: { employeeId: 'E1', name: 'A B', email: 'a@b.test', type: 'PERMANENT', category: 'Laptop', reason: 'x' } }),
+        await app.inject({ method: 'POST', url: '/api/public/requests', headers: { 'x-requested-with': 'nexus' }, payload: { employeeId: 'E1', name: 'A B', email: 'a@b.test', type: 'PERMANENT', category: 'Laptop', reason: 'Need a laptop for the new project' } }),
         await app.inject({ method: 'POST', url: '/api/public/track', headers: { 'x-requested-with': 'nexus' }, payload: { requestId: 'REQ-000001', employeeId: 'E1' } }),
       ];
       for (const res of calls) {

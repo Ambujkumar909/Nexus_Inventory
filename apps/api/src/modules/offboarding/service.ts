@@ -1,3 +1,4 @@
+import { sql } from 'kysely';
 import { AssetStatus, OffboardingStatus, RequestStatus, type AssetDto, type OffboardingStartInput } from '@nexus/shared';
 import type { Db, Executor } from '../../db/database';
 import type { Actor } from '../../platform/actor';
@@ -169,7 +170,7 @@ export async function completeOffboarding(db: Db, actor: Actor, id: string) {
     if (open.length) throw conflict(`${open.length} device${open.length === 1 ? ' is' : 's are'} still out. Take the return or mark ${open.length === 1 ? 'it' : 'them'} as lost first.`);
     await trx
       .updateTable('offboardings')
-      .set({ status: OffboardingStatus.COMPLETED, closed_by_id: actor.id, closed_by_name: actor.name, closed_at: new Date().toISOString() })
+      .set({ status: OffboardingStatus.COMPLETED, closed_by_id: actor.id, closed_by_name: actor.name, closed_at: sql<string>`now()` })
       .where('id', '=', id)
       .execute();
     const markedLeft = await employees.markLeftByEmployeeId(trx, o.employee_id);
@@ -183,7 +184,7 @@ export async function cancelOffboarding(db: Db, actor: Actor, id: string) {
     await lockOpen(trx, id);
     await trx
       .updateTable('offboardings')
-      .set({ status: OffboardingStatus.CANCELLED, closed_by_id: actor.id, closed_by_name: actor.name, closed_at: new Date().toISOString() })
+      .set({ status: OffboardingStatus.CANCELLED, closed_by_id: actor.id, closed_by_name: actor.name, closed_at: sql<string>`now()` })
       .where('id', '=', id)
       .execute();
     return { offboarding: (await getOne(trx, id))! };
