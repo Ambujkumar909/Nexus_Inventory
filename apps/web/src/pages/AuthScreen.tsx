@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { ApiError } from '../api/client';
-import { auth } from '../api/endpoints';
+import { auth, employeePortal } from '../api/endpoints';
+import { goHash } from '../state/useHash';
 import { useSession } from '../state/session';
 import { Icons } from '../ui/icons';
 import { inputClass, labelClass, primaryButton } from '../ui/styles';
@@ -24,7 +25,10 @@ function PasswordInput({ id, value, onChange, autoComplete }: { id: string; valu
   );
 }
 
-export function AuthScreen({ onClose }: { onClose: () => void }) {
+export type SignInTab = 'employee' | 'staff';
+
+/** One sign-in page with two tabs: Employee (everyone in the directory, Admins and Roots too) and Staff (Admin and Root, to run the inventory). */
+export function AuthScreen({ onClose, initialTab = 'employee' }: { onClose: () => void; initialTab?: SignInTab }) {
   const { signIn, notice, setNotice } = useSession();
   const [mode, setMode] = useState<Mode>('signin');
   const [busy, setBusy] = useState(false);
@@ -32,6 +36,24 @@ export function AuthScreen({ onClose }: { onClose: () => void }) {
   const [success, setSuccess] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [login, setLogin] = useState({ email: '', password: '' });
+  const [tab, setTab] = useState<SignInTab>(notice ? 'staff' : initialTab);
+  const [emp, setEmp] = useState({ email: '', password: '' });
+  const [empBusy, setEmpBusy] = useState(false);
+  const [empError, setEmpError] = useState<string | null>(null);
+
+  async function doEmployeeSignIn(e: FormEvent) {
+    e.preventDefault();
+    if (empBusy) return;
+    setEmpBusy(true);
+    setEmpError(null);
+    try {
+      await employeePortal.signIn(emp.email, emp.password);
+      goHash('/employee', true);
+    } catch (err) {
+      setEmpError(err instanceof ApiError ? err.message : 'Could not sign in. Please try again.');
+      setEmpBusy(false);
+    }
+  }
   const [form, setForm] = useState({ name: '', employeeId: '', email: '', mobileNumber: '', password: '', confirmPassword: '' });
 
   const switchMode = (m: Mode) => {
@@ -50,6 +72,7 @@ export function AuthScreen({ onClose }: { onClose: () => void }) {
     setNotice(null);
     try {
       await signIn(login.email, login.password);
+      goHash('', true);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not sign in. Please try again.');
     } finally {
@@ -114,14 +137,17 @@ export function AuthScreen({ onClose }: { onClose: () => void }) {
         <div className="pointer-events-none absolute -right-8 -bottom-8 w-48 h-48 rounded-full border border-white/10" aria-hidden="true" />
         <button
           type="button"
-          onClick={onClose}
-          aria-label="Back to the request portal"
+          onClick={() => {
+            setNotice(null);
+            onClose();
+          }}
+          aria-label="Back to the home page"
           className="self-start inline-flex items-center gap-2 min-h-10 -ml-2 px-2 rounded-lg text-sm text-white/80 hover:text-white hover:bg-white/10 transition-colors duration-150"
         >
           <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M15 18l-6-6 6-6" />
           </svg>
-          Request portal
+          Home
         </button>
         <div className="mt-6 lg:mt-auto lg:mb-auto max-w-sm">
           <div className="flex items-center gap-3">
@@ -140,13 +166,73 @@ export function AuthScreen({ onClose }: { onClose: () => void }) {
         </div>
       </aside>
       <main className="flex items-start lg:items-center justify-center px-4 py-8 sm:py-12">
-      <div className={`w-full ${mode === 'signup' ? 'max-w-[560px]' : 'max-w-[400px]'} bg-surface p-6 sm:p-8 rounded-2xl border border-line shadow-lg`}>
+      <div className={`w-full ${tab === 'staff' && mode === 'signup' ? 'max-w-[560px]' : 'max-w-[420px]'} bg-surface p-6 sm:p-8 rounded-2xl border border-line shadow-lg`}>
+        {(tab === 'employee' || mode === 'signin') && (
+          <div role="tablist" aria-label="Sign in as" className="grid grid-cols-2 gap-1 p-1 mb-6 rounded-xl bg-subtle border border-line">
+            {(
+              [
+                ['employee', 'Employee'],
+                ['staff', 'Staff'],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                id={`tab-${id}`}
+                aria-selected={tab === id}
+                aria-controls={`panel-${id}`}
+                onClick={() => {
+                  setTab(id);
+                  switchMode('signin');
+                  setEmpError(null);
+                }}
+                className={`min-h-10 rounded-lg text-sm font-medium transition-colors duration-150 ${
+                  tab === id ? 'bg-surface text-ink shadow-sm ring-1 ring-line' : 'text-ink-3 hover:text-ink'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="mb-6">
-          <h2 className="text-[22px] leading-7 font-semibold text-ink">{mode === 'signin' ? 'Staff sign in' : mode === 'forgot' ? 'Reset password' : 'Request staff access'}</h2>
+          <h2 className="text-[22px] leading-7 font-semibold text-ink">
+            {tab === 'employee' ? 'Sign in' : mode === 'signin' ? 'Staff sign in' : mode === 'forgot' ? 'Reset password' : 'Request staff access'}
+          </h2>
           <p className="mt-1 text-sm text-ink-3">
-            {mode === 'signin' ? 'For the IT team running Nexus Inventory.' : mode === 'forgot' ? 'We email you a link to set a new password.' : 'A Root admin approves new accounts.'}
+            {tab === 'employee'
+              ? 'Request devices and follow your requests. Admins and Roots use their staff password here too.'
+              : mode === 'signin'
+                ? 'Admins and Roots, to run the inventory.'
+                : mode === 'forgot'
+                  ? 'We email you a link to set a new password.'
+                  : 'A Root admin approves new accounts.'}
           </p>
         </div>
+
+        {tab === 'employee' ? (
+          <form id="panel-employee" role="tabpanel" aria-labelledby="tab-employee" onSubmit={(e) => void doEmployeeSignIn(e)} className="space-y-4" data-testid="employee-sign-in">
+            {empError && (
+              <div className={`${banner} bg-rose-50 border-rose-200 text-rose-700`} role="alert">
+                {empError}
+              </div>
+            )}
+            <div>
+              <label className={labelClass} htmlFor="es-email">Work email</label>
+              <input id="es-email" type="email" required autoComplete="username" maxLength={254} className={inputClass} value={emp.email} onChange={(e) => setEmp({ ...emp, email: e.target.value })} />
+            </div>
+            <div>
+              <label className={labelClass} htmlFor="es-pass">Password</label>
+              <PasswordInput id="es-pass" autoComplete="current-password" value={emp.password} onChange={(v) => setEmp({ ...emp, password: v })} />
+            </div>
+            <button type="submit" disabled={empBusy} className={`${primaryButton} w-full`}>
+              {empBusy ? 'Signing in…' : 'Sign in'}
+            </button>
+            <p className="text-center text-sm text-ink-3">Forgot your password? Your IT team can set a new one.</p>
+          </form>
+        ) : (
+        <div id="panel-staff" role="tabpanel" aria-labelledby="tab-staff">
 
         {notice && mode === 'signin' && (
           <div className={`${banner} bg-amber-50 border-amber-200 text-amber-800`} role="status">
@@ -266,6 +352,8 @@ export function AuthScreen({ onClose }: { onClose: () => void }) {
               </button>
             </p>
           </form>
+        )}
+        </div>
         )}
       </div>
       </main>

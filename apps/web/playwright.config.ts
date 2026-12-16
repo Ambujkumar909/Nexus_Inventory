@@ -21,6 +21,8 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     timezoneId: 'Asia/Kolkata',
+    // E2E_CHANNEL=chrome runs on the installed Chrome instead of Playwright's own build.
+    channel: process.env.E2E_CHANNEL,
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
 });

@@ -6,7 +6,8 @@ import { formatDay, typeLabel } from '../lib/format';
 import { goHash } from '../state/useHash';
 import { StatusBadge } from '../ui/bits';
 import { useConfirm } from '../ui/Confirm';
-import { BrandMark } from '../layout/Layout';
+import { ChangePassword } from './ChangePassword';
+import { Icons } from '../ui/icons';
 import { inputClass, labelClass, primaryButton, secondaryButton, selectClass } from '../ui/styles';
 import { useToast } from '../ui/Toast';
 
@@ -66,7 +67,7 @@ function RequestForm({ initial, editingId, onDone, onCancel }: { initial: Draft;
   const fe = (k: string) => errors[k] && <p className="mt-1.5 text-sm text-rose-600">{errors[k]}</p>;
   return (
     <form onSubmit={(e) => void submit(e)} className="space-y-5" noValidate data-testid={editingId ? 'edit-request-form' : 'new-request-form'}>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+      <div className="grid grid-cols-1 gap-5">
         <div>
           <label className={labelClass} htmlFor={`ep-cat-${editingId ?? 'new'}`}>Device type</label>
           <select id={`ep-cat-${editingId ?? 'new'}`} className={`${selectClass} w-full`} value={d.category} onChange={(e) => set('category', e.target.value as AssetCategory)}>
@@ -76,7 +77,7 @@ function RequestForm({ initial, editingId, onDone, onCancel }: { initial: Draft;
           </select>
           {fe('category')}
         </div>
-        <div className="grid grid-cols-3 gap-1 p-1 self-end rounded-lg bg-subtle border border-line" role="radiogroup" aria-label="Request type">
+        <div className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-subtle border border-line" role="radiogroup" aria-label="Request type">
           {[RequestType.PERMANENT, RequestType.TEMPORARY, RequestType.REPLACEMENT].map((t) => (
             <button
               key={t}
@@ -129,6 +130,31 @@ function RequestForm({ initial, editingId, onDone, onCancel }: { initial: Draft;
   );
 }
 
+/** Where a request is on its way to the desk. A stopped request (declined, cancelled) shows where it stopped. */
+function Track({ r }: { r: EmployeeRequestView }) {
+  const stopped = r.status === RequestStatus.REJECTED || r.status === RequestStatus.CANCELLED;
+  const steps = stopped
+    ? ['Sent', r.status === RequestStatus.REJECTED ? 'Declined' : 'Cancelled']
+    : ['Sent', 'Approved', 'On your desk', ...(r.type === RequestType.TEMPORARY ? ['Returned'] : [])];
+  const reached = { PENDING: 0, APPROVED: 1, ASSIGNED: 2, RETURNED: 3, REJECTED: 1, CANCELLED: 1 }[r.status];
+  return (
+    <ol className="mt-4 grid gap-2" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }} aria-label="Progress">
+      {steps.map((label, i) => {
+        const done = i <= reached;
+        const bar = !done ? 'bg-line' : stopped && i === 1 ? (r.status === RequestStatus.REJECTED ? 'bg-rose-400' : 'bg-line-strong') : 'bg-accent';
+        return (
+          <li key={label} className="min-w-0">
+            <span className={`block h-1.5 rounded-full ${bar}`} />
+            <span className={`mt-2 block text-xs leading-4 ${done ? 'text-ink font-medium' : 'text-ink-3'}`} aria-current={i === reached ? 'step' : undefined}>
+              {label}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 function RequestCard({ r, onChanged }: { r: EmployeeRequestView; onChanged: () => void }) {
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -153,23 +179,24 @@ function RequestCard({ r, onChanged }: { r: EmployeeRequestView; onChanged: () =
   };
 
   return (
-    <li className="p-4 sm:p-5 rounded-xl border border-line bg-surface shadow-sm" data-testid="my-request">
+    <li className="p-5 sm:p-6 rounded-2xl border border-line bg-surface shadow-sm" data-testid="my-request">
       <div className="flex flex-wrap justify-between items-start gap-3">
-        <div>
-          <p className="font-mono text-sm font-medium text-ink">{r.id}</p>
-          <p className="text-xs text-ink-3 mt-1">
-            {typeLabel(r.type)}
-            {r.category ? ` · ${r.category}` : ''} · sent {formatDay(r.requested_at.slice(0, 10))}
+        <div className="min-w-0">
+          <p className="text-[15px] font-semibold text-ink">
+            {r.unit ? `${r.unit.brand} ${r.unit.model}` : (r.category ?? 'Device')}
+          </p>
+          <p className="text-sm text-ink-3 mt-0.5">
+            {typeLabel(r.type)}, sent {formatDay(r.requested_at.slice(0, 10))}
+          </p>
+          <p className="mt-2 flex flex-wrap gap-1.5">
+            <span className="tag">{r.id}</span>
+            {r.unit && <span className="tag">{r.unit.service_id}</span>}
           </p>
         </div>
         <StatusBadge status={r.status} />
       </div>
-      <p className="text-sm text-ink-2 mt-3 whitespace-pre-wrap break-words">{r.reason}</p>
-      {r.unit && (
-        <p className="text-sm text-ink-2 mt-3">
-          Your unit: {r.unit.brand} {r.unit.model} <span className="tag">{r.unit.service_id}</span>
-        </p>
-      )}
+      <Track r={r} />
+      <p className="text-sm text-ink-2 mt-4 whitespace-pre-wrap break-words">{r.reason}</p>
       {r.return_date && <p className="text-sm text-ink-3 mt-1">Return by {formatDay(r.return_date)}</p>}
       {r.rejection_reason && <p className="text-sm text-rose-600 mt-1">{r.rejection_reason}</p>}
       {editing ? (
@@ -204,48 +231,7 @@ function RequestCard({ r, onChanged }: { r: EmployeeRequestView; onChanged: () =
   );
 }
 
-function AskForLink() {
-  const [email, setEmail] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    setError(null);
-    try {
-      setMessage((await employeePortal.askForLink(email)).message);
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Could not send the link. Please try again.');
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <form onSubmit={(e) => void submit(e)} className="space-y-5 max-w-md" data-testid="ask-for-link">
-      <p className="text-sm text-ink-2">Sign in with your work email to send requests and see the ones you have sent. We email you a link; there is no password.</p>
-      <div>
-        <label className={labelClass} htmlFor="ep-email">Work email</label>
-        <input id="ep-email" type="email" required autoComplete="email" maxLength={254} className={inputClass} value={email} onChange={(e) => setEmail(e.target.value)} />
-      </div>
-      {message && (
-        <p className="px-4 py-3 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-lg text-sm" role="status">
-          {message}
-        </p>
-      )}
-      {error && (
-        <p className="px-4 py-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-lg text-sm" role="alert">
-          {error}
-        </p>
-      )}
-      <button type="submit" disabled={busy} className={primaryButton}>
-        {busy ? 'Sending…' : 'Email me a sign-in link'}
-      </button>
-    </form>
-  );
-}
-
-/** Where employees sign in with an emailed link and manage their own requests. */
+/** Where employees (Admins and Roots too) send requests and follow them. Sign-in is on the sign-in page. */
 export function EmployeePortal({ token }: { token: string | null }) {
   const [me, setMe] = useState<EmployeeMe | null>(null);
   const [state, setState] = useState<'loading' | 'signed-out' | 'ready'>('loading');
@@ -253,6 +239,9 @@ export function EmployeePortal({ token }: { token: string | null }) {
   const [attempt, setAttempt] = useState(0);
   const toast = useToast();
   const loadedOnce = useRef(false);
+  // A spent or wrong link keeps its message here instead of jumping to the sign-in page.
+  const linkFailed = useRef(false);
+  const [changing, setChanging] = useState(false);
 
   const reload = useCallback(() => setAttempt((n) => n + 1), []);
 
@@ -264,7 +253,8 @@ export function EmployeePortal({ token }: { token: string | null }) {
         try {
           await employeePortal.useLink(token);
         } catch (err) {
-          if (!cancelled) setLinkError(err instanceof ApiError ? err.message : 'That link did not work. Ask for a new one.');
+          linkFailed.current = true;
+          if (!cancelled) setLinkError(err instanceof ApiError ? err.message : 'That link did not work. Please sign in.');
         }
         // The token leaves the address bar and the history once it is used.
         goHash('/employee', true);
@@ -279,9 +269,10 @@ export function EmployeePortal({ token }: { token: string | null }) {
       } catch (err) {
         if (cancelled) return;
         if (err instanceof ApiError && err.status === 401) {
-          if (loadedOnce.current) toast.info('Your sign-in has ended. Ask for a new link.');
+          if (loadedOnce.current) toast.info('Your sign-in has ended. Please sign in again.');
           setMe(null);
           setState('signed-out');
+          if (!linkFailed.current) goHash('/sign-in', true);
         } else {
           setLinkError(err instanceof ApiError ? err.message : 'Could not load your requests.');
           setState('signed-out');
@@ -295,76 +286,95 @@ export function EmployeePortal({ token }: { token: string | null }) {
 
   const signOut = async () => {
     await employeePortal.signOut().catch(() => undefined);
-    setMe(null);
-    setState('signed-out');
+    goHash('', true);
   };
 
-  const open = me?.requests.filter((r) => r.status === RequestStatus.PENDING || r.status === RequestStatus.APPROVED).length ?? 0;
+  const count = (...st: RequestStatus[]) => me?.requests.filter((r) => st.includes(r.status)).length ?? 0;
+  const open = count(RequestStatus.PENDING, RequestStatus.APPROVED);
+  const figures = [
+    { label: 'Open', value: open, note: `of ${me?.limits.maxOpen ?? 0} allowed` },
+    { label: 'On your desk', value: count(RequestStatus.ASSIGNED), note: 'handed over' },
+    { label: 'All time', value: me?.requests.length ?? 0, note: 'requests sent' },
+  ];
 
   return (
     <div className="min-h-dvh bg-canvas">
-      <header className="border-b border-line bg-surface">
-        <div className="mx-auto max-w-4xl h-16 px-3 sm:px-6 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-3 min-w-0">
-            <BrandMark />
-            <div className="min-w-0">
-              <p className="text-sm sm:text-[15px] font-semibold text-ink leading-5 whitespace-nowrap">Nexus Inventory</p>
-              <p className="hidden sm:block text-xs text-ink-3 leading-4">Employee portal</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-            {me && (
-              <button type="button" onClick={() => void signOut()} className="min-h-10 px-2 sm:px-3 rounded-lg text-sm font-medium text-ink-2 hover:bg-subtle hover:text-ink transition-colors duration-150">
+      <section className="bg-brand-deep text-white">
+        <header className="mx-auto max-w-6xl h-16 px-4 sm:px-6 flex items-center justify-between gap-2">
+          <button type="button" onClick={() => goHash('', true)} className="flex items-center gap-3 min-w-0 rounded-lg" aria-label="Nexus Inventory home">
+            <span className="w-9 h-9 rounded-lg bg-white/10 ring-1 ring-white/20 inline-flex items-center justify-center shrink-0">
+              <Icons.Laptop className="w-[18px] h-[18px] text-brand-glow" />
+            </span>
+            <span className="text-sm sm:text-[15px] font-semibold whitespace-nowrap">Nexus Inventory</span>
+          </button>
+          {me && (
+            <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+              <button type="button" onClick={() => setChanging(true)} className="min-h-10 px-2 sm:px-3 rounded-lg text-sm font-medium text-white/85 hover:text-white hover:bg-white/10 transition-colors duration-150">
+                <span className="sm:hidden">Password</span>
+                <span className="hidden sm:inline">Change password</span>
+              </button>
+              <button type="button" onClick={() => void signOut()} className="min-h-10 px-3 rounded-lg text-sm font-medium text-white ring-1 ring-white/30 hover:bg-white/10 transition-colors duration-150">
                 Sign out
               </button>
-            )}
-            <button type="button" onClick={() => goHash('', true)} className={`${secondaryButton} !min-h-10 !px-3`}>
-              Back
+            </div>
+          )}
+        </header>
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-6 pb-8 sm:pt-8 sm:pb-10">
+          <h1 className="text-[28px] leading-9 sm:text-[32px] sm:leading-10 font-semibold text-white">My requests</h1>
+          <p className="mt-1 text-[15px] text-white/75">{me ? `${me.employee.name}, ${me.employee.employeeId}` : 'Loading your requests'}</p>
+          {me && (
+            <dl className="mt-6 grid grid-cols-3 gap-2 sm:gap-4 max-w-2xl">
+              {figures.map((f) => (
+                <div key={f.label} className="rounded-xl bg-white/[0.07] ring-1 ring-white/10 px-3 py-3 sm:px-5 sm:py-4 min-w-0">
+                  <dt className="text-xs sm:text-sm text-white/70 truncate">{f.label}</dt>
+                  <dd className="mt-1 text-2xl sm:text-[28px] leading-8 font-semibold tabular-nums text-white">{f.value}</dd>
+                  <dd className="hidden sm:block text-xs text-white/60 mt-0.5">{f.note}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </div>
+      </section>
+
+      <main className="mx-auto max-w-6xl px-4 sm:px-6 py-8 sm:py-10">
+        {linkError && (
+          <div className="mb-6 px-4 py-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-lg text-sm flex flex-wrap items-center justify-between gap-3" role="alert">
+            <span>{linkError}</span>
+            <button type="button" className={`${secondaryButton} !min-h-9`} onClick={() => goHash('/sign-in', true)}>
+              Sign in
             </button>
           </div>
-        </div>
-      </header>
-      <main className="mx-auto max-w-4xl px-4 sm:px-6 py-8 sm:py-10 space-y-6">
-        <div>
-          <h1 className="text-[28px] leading-9 font-semibold text-ink">My requests</h1>
-          <p className="mt-1 text-[15px] text-ink-2">{me ? `${me.employee.name}, ${me.employee.employeeId}` : 'Employee sign-in'}</p>
-        </div>
-
-        {linkError && (
-          <p className="px-4 py-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-lg text-sm" role="alert">
-            {linkError}
-          </p>
         )}
         {state === 'loading' && <p className="text-sm text-ink-3">Loading…</p>}
-        {state === 'signed-out' && (
-          <div className="bg-surface rounded-2xl p-5 sm:p-8 border border-line shadow-sm">
-            <AskForLink />
-          </div>
-        )}
         {state === 'ready' && me && (
-          <>
-            <section className="bg-surface rounded-2xl p-5 sm:p-8 border border-line shadow-sm">
-              <h2 className="text-lg font-semibold text-ink">New request</h2>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+            <section className="lg:col-span-5 lg:order-2 lg:sticky lg:top-6 bg-surface rounded-2xl p-5 sm:p-6 border border-line shadow-sm" aria-labelledby="new-req">
+              <h2 id="new-req" className="text-lg font-semibold text-ink">New request</h2>
               <p className="text-sm text-ink-3 mt-1 mb-5">
-                You have {open} open of {me.limits.maxOpen} allowed.
+                {open >= me.limits.maxOpen ? `You have ${open} open, the most allowed. Cancel one or wait for it to close.` : `You have ${open} open of ${me.limits.maxOpen} allowed.`}
               </p>
               <RequestForm initial={EMPTY} onDone={reload} />
             </section>
-            <section>
-              <h2 className="text-lg font-semibold text-ink mb-3">Your requests</h2>
+            <section className="lg:col-span-7 lg:order-1 min-w-0" aria-labelledby="your-req">
+              <h2 id="your-req" className="text-lg font-semibold text-ink mb-4">Your requests</h2>
               {me.requests.length === 0 ? (
-                <p className="text-sm text-ink-3">Nothing sent yet</p>
+                <div className="rounded-2xl border border-dashed border-line-strong px-6 py-12 text-center">
+                  <Icons.Clipboard className="w-6 h-6 mx-auto text-ink-3" />
+                  <p className="mt-3 text-[15px] font-medium text-ink">Nothing sent yet</p>
+                  <p className="mt-1 text-sm text-ink-3">Your requests show here with their progress.</p>
+                </div>
               ) : (
-                <ul className="space-y-3">
+                <ul className="space-y-4">
                   {me.requests.map((r) => (
                     <RequestCard key={r.id} r={r} onChanged={reload} />
                   ))}
                 </ul>
               )}
             </section>
-          </>
+          </div>
         )}
       </main>
+      {changing && <ChangePassword onClose={() => setChanging(false)} save={employeePortal.changePassword} />}
     </div>
   );
 }

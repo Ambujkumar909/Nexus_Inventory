@@ -5,8 +5,8 @@ import { Modal } from '../ui/Modal';
 import { inputClass, labelClass, primaryButton, secondaryButton } from '../ui/styles';
 import { useToast } from '../ui/Toast';
 
-/** Change your own password. Other sessions of this account are signed out. */
-export function ChangePassword({ onClose }: { onClose: () => void }) {
+/** Change your own password. Other sessions of this account are signed out. Staff by default; the employee portal passes its own save. */
+export function ChangePassword({ onClose, save: change = auth.changePassword }: { onClose: () => void; save?: (current: string, next: string) => Promise<unknown> }) {
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [again, setAgain] = useState('');
@@ -24,7 +24,7 @@ export function ChangePassword({ onClose }: { onClose: () => void }) {
     setBusy(true);
     setError(null);
     try {
-      await auth.changePassword(current, next);
+      await change(current, next);
       toast.success('Password changed. Other devices were signed out.');
       onClose();
     } catch (err) {

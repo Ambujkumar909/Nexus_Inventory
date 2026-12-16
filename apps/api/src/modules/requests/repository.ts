@@ -168,7 +168,9 @@ export async function markAssigned(trx: Executor, id: string, assetId: string, a
       category: eb.fn.coalesce('category', eb.val(category)),
       status: RequestStatus.ASSIGNED,
       assigned_asset_id: assetId,
-      assigned_at: sql<string>`now()`,
+      // The statement's own time, not the transaction's: the offboarding gate runs in this
+      // statement, so a loan stamped here can't look older than an offboarding it got past.
+      assigned_at: sql<string>`statement_timestamp()`,
       assigned_by_id: actor.id,
       assigned_by_name: actor.name,
     }))

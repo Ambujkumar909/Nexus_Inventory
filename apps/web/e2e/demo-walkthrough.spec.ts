@@ -17,12 +17,10 @@ const SHOTS = process.env.DEMO_SHOTS ?? 'test-results/demo-screens';
 
 /** Screen text and buttons the walkthrough uses, kept in one place. */
 const UI = {
-  staffEntry: /Admin Gateway|Staff sign in|Staff/,
+  staffEntry: /^Sign in$/,
   email: /User Email|Work email|Email/,
   signIn: /Authorize Access|Sign in/,
-  employeeEntry: /My Requests|My requests/,
-  employeeEmail: 'Work email',
-  sendLink: /Email me a sign-in link/,
+  employeeEntry: /^Sign in$/,
   forgot: /Forgot password\?/,
   sendReset: /Email me a link/,
 };
@@ -50,6 +48,7 @@ function watch(page: Page) {
 async function staffSignIn(page: Page, email: string) {
   await page.goto('/');
   await page.getByRole('button', { name: UI.staffEntry }).first().click();
+  await page.getByRole('tab', { name: 'Staff' }).click();
   await expect(page.getByRole('heading', { name: 'Staff sign in' })).toBeVisible();
   await page.getByLabel(UI.email).first().fill(email);
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
@@ -130,8 +129,9 @@ test('Employee: signs in with the emailed link and sends a request', async ({ pa
   const problems = watch(page);
   await page.goto('/');
   await page.getByRole('button', { name: UI.employeeEntry }).first().click();
-  await page.getByTestId('ask-for-link').getByLabel(UI.employeeEmail).fill(EMPLOYEE.email);
-  await page.getByRole('button', { name: UI.sendLink }).click();
+  await expect(page.getByTestId('employee-sign-in')).toBeVisible();
+  // The demo people have no password yet, so ask for a link the way an older email would carry one.
+  expect((await page.request.post('/api/public/employee/sign-in-link', { data: { email: EMPLOYEE.email }, headers: { 'x-requested-with': 'nexus' } })).status()).toBe(202);
   const mail = await waitForEmail(EMPLOYEE.email, 'sign-in link');
   expect(LEAK.test(mail.text.replace(/https?:\/\/\S+/g, '')), mail.text).toBe(false);
   await page.goto(linkIn(mail.text, '/#/employee'));
@@ -150,6 +150,7 @@ test('Anyone: password reset by email works and the email reads cleanly', async 
   const problems = watch(page);
   await page.goto('/');
   await page.getByRole('button', { name: UI.staffEntry }).first().click();
+  await page.getByRole('tab', { name: 'Staff' }).click();
   await page.getByRole('button', { name: UI.forgot }).click();
   await expect(page.getByRole('heading', { name: 'Reset password' })).toBeVisible();
   await page.getByLabel(UI.email).first().fill('sneha.iyer@kestrel.test');

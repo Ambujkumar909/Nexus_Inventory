@@ -193,7 +193,12 @@ describe('employee requests', () => {
       const res = await client(e2.app)('POST', '/api/public/requests', { employeeId: 'X1', name: 'X', email: 'x@corp.test', ...laptop });
       expect(res.statusCode).toBe(403);
       const emp = await signInEmployee(e2, r2);
-      expect((await emp.call('POST', '/api/employee/requests', laptop)).statusCode).toBe(201);
+      const sent = await emp.call('POST', '/api/employee/requests', laptop);
+      expect(sent.statusCode).toBe(201);
+      // Tracking without signing in is closed too; the employee sees status in My requests.
+      const track = await client(e2.app)('POST', '/api/public/track', { requestId: sent.json().id, employeeId: emp.employeeId });
+      expect(track.statusCode).toBe(403);
+      expect((await emp.call('GET', '/api/employee/me')).json().requests.map((r: { id: string }) => r.id)).toContain(sent.json().id);
     } finally {
       await e2.close();
     }
@@ -206,7 +211,8 @@ describe('the employee directory', () => {
     expect(add.statusCode).toBe(201);
     expect(add.json().employee.email).toBe('dee@corp.test');
     expect((await root('POST', '/api/employees', { employeeId: 'dir-1', name: 'Dup', email: 'dup@corp.test' })).statusCode).toBe(409);
-    expect((await admin('POST', '/api/employees', { employeeId: 'DIR-2', name: 'No', email: 'no@corp.test' })).statusCode).toBe(403);
+    // Admins add people (and may give a first password); editing, import and leaving stay with Roots.
+    expect((await admin('POST', '/api/employees', { employeeId: 'DIR-2', name: 'Also Added', email: 'also@corp.test' })).statusCode).toBe(201);
     const found = await admin('GET', '/api/employees?q=dee');
     expect(found.json().items.map((p: { employee_id: string }) => p.employee_id)).toContain('DIR-1');
     const id = add.json().employee.id;

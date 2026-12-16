@@ -6,17 +6,22 @@ import {
   employeeSignInLinkSchema,
   importSchema,
   listQueryParts,
+  passwordChangeSchema,
+  passwordSchema,
+  signInSchema,
   tokenSchema,
 } from '@nexus/shared';
 import type { ModuleDeps } from '../../platform/deps';
 import { parse } from '../../platform/validate';
 import { routeLimit } from '../../platform/rate-limit';
 import * as assets from '../assets';
-import type { Guards } from '../identity';
+import { actorOf, staffRolesByEmail, type Guards } from '../identity';
 import * as requests from '../requests';
 import * as directory from './directory';
 import { clearEmployeeCookie } from './guard';
 import { deleteEmployeeSession, employeeCookieName, EMPLOYEE_SESSION_HOURS, findEmployeeSession, type EmployeeSession } from './sessions';
+import { changeAccess, deleteEmployee, firstPasswordHash } from './access';
+import { changeEmployeePassword, setEmployeePassword, signInEmployee, withAccess } from './password';
 import { requestSignInLink, useSignInLink } from './sign-in';
 
 const idParams = z.object({ id: z.string().uuid() });
@@ -37,10 +42,7 @@ export function registerEmployeeRoutes(app: FastifyInstance, { db, config }: Mod
     return reply.status(202).send({ message: 'If that email is in the employee directory, a sign-in link is on its way. It works for 15 minutes.' });
   });
 
-  app.post('/api/public/employee/session', { config: limit(20, 15) }, async (request, reply) => {
-    const { token } = parse(tokenSchema, request.body);
-    const sessionToken = await useSignInLink(db, token, { ip: request.ip, userAgent: request.headers['user-agent'] });
-    request.log.info({ event: 'employee.signed_in', ip: request.ip }, 'employee signed in with a link');
+  const startSession = (reply: import('fastify').FastifyReply, sessionToken: string) =>
     reply.setCookie(employeeCookieName(config), sessionToken, {
       path: '/',
       httpOnly: true,
@@ -48,6 +50,27 @@ export function registerEmployeeRoutes(app: FastifyInstance, { db, config }: Mod
       secure: config.COOKIE_SECURE,
       maxAge: EMPLOYEE_SESSION_HOURS * 3600,
     });
+
+  app.post('/api/public/employee/session', { config: limit(20, 15) }, async (request, reply) => {
+    const { token } = parse(tokenSchema, request.body);
+    const sessionToken = await useSignInLink(db, token, { ip: request.ip, userAgent: request.headers['user-agent'] });
+    request.log.info({ event: 'employee.signed_in', ip: request.ip }, 'employee signed in with a link');
+    startSession(reply, sessionToken);
+    return reply.status(204).send();
+  });
+
+  // Password sign-in for everyone in the directory (Admins and Roots use their staff password).
+  app.post('/api/public/employee/sign-in', { config: limit(20, 15) }, async (request, reply) => {
+    const { email, password } = parse(signInSchema, request.body);
+    const sessionToken = await signInEmployee(db, config, email, password, { ip: request.ip, userAgent: request.headers['user-agent'] });
+    request.log.info({ event: 'employee.signed_in', ip: request.ip }, 'employee signed in with a password');
+    startSession(reply, sessionToken);
+    return reply.status(204).send();
+  });
+
+  app.post('/api/employee/password', { preHandler: requireEmployee, config: limit(10, 15) }, async (request, reply) => {
+    const input = parse(passwordChangeSchema, request.body);
+    await changeEmployeePassword(db, employeeOf(request), input.currentPassword, input.newPassword);
     return reply.status(204).send();
   });
 
@@ -116,11 +139,42 @@ export function registerEmployeeRoutes(app: FastifyInstance, { db, config }: Mod
     status: z.enum(['ACTIVE', 'LEFT']).optional(),
   });
 
-  app.get('/api/employees', { preHandler: guards.requireUser }, async (request) => directory.listEmployees(db, parse(listQuery, request.query)));
+  app.get('/api/employees', { preHandler: guards.requireUser }, async (request) => {
+    const page = await directory.listEmployees(db, parse(listQuery, request.query));
+    const roles = await staffRolesByEmail(db, page.items.map((e) => e.email));
+    return { ...page, items: await withAccess(db, page.items, roles) };
+  });
 
-  app.post('/api/employees', { preHandler: guards.requireRoot }, async (request, reply) => {
-    const employee = await directory.createEmployee(db, parse(employeeInputSchema, request.body));
+  app.post('/api/employees/:id/password', { preHandler: guards.requireUser }, async (request, reply) => {
+    const { id } = parse(idParams, request.params);
+    const { password } = parse(z.object({ password: passwordSchema }), request.body);
+    await setEmployeePassword(db, id, password);
+    return reply.status(204).send();
+  });
+
+  // Admins and Roots add people, optionally with a first password so they can sign in at once.
+  app.post('/api/employees', { preHandler: guards.requireUser }, async (request, reply) => {
+    const input = parse(employeeInputSchema, request.body);
+    const { password } = parse(z.object({ password: passwordSchema.optional().or(z.literal('').transform(() => undefined)) }), request.body);
+    const passwordHash = await firstPasswordHash(db, input.email, password);
+    const employee = await directory.createEmployee(db, input, passwordHash);
     return reply.status(201).send({ employee });
+  });
+
+  // Employee, Admin or Root. The identity module decides who may grant what.
+  app.post('/api/employees/:id/access', { preHandler: guards.requireUser }, async (request) => {
+    const { id } = parse(idParams, request.params);
+    const { access } = parse(z.object({ access: z.enum(['EMPLOYEE', 'ADMIN', 'ROOT']) }), request.body);
+    await changeAccess(db, actorOf(request), id, access);
+    request.log.info({ event: 'employee.access_changed', by: actorOf(request).id, employee: id, access }, 'access changed');
+    return { ok: true };
+  });
+
+  app.delete('/api/employees/:id', { preHandler: guards.requireUser }, async (request, reply) => {
+    const { id } = parse(idParams, request.params);
+    await deleteEmployee(db, id);
+    request.log.info({ event: 'employee.deleted', by: actorOf(request).id, employee: id }, 'employee deleted');
+    return reply.status(204).send();
   });
 
   app.patch('/api/employees/:id', { preHandler: guards.requireRoot }, async (request) => {

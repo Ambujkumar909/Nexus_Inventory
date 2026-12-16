@@ -17,6 +17,7 @@ import { useRunner } from './useActions';
 const PAGE_SIZE = 50;
 
 interface Values {
+  password?: string;
   employeeId: string;
   name: string;
   email: string;
@@ -37,7 +38,7 @@ function EmployeeForm({ editing, onClose, onSaved }: { editing: EmployeeDto | nu
     setSaving(true);
     setErrors({});
     try {
-      const body = { ...v, department: v.department.trim() || null };
+      const body = { ...v, department: v.department.trim() || null, password: editing ? undefined : v.password || undefined };
       if (editing) await employees.update(editing.id, body);
       else await employees.create(body);
       toast.success(editing ? `${v.name} was updated.` : `${v.name} was added.`);
@@ -83,6 +84,14 @@ function EmployeeForm({ editing, onClose, onSaved }: { editing: EmployeeDto | nu
         {field('name', 'Full name')}
         {field('email', 'Work email', 'email')}
         {field('department', 'Department (optional)', 'text', false)}
+        {!editing && (
+          <div className="sm:col-span-2">
+            <label className={labelClass} htmlFor="emp-password">First password (optional)</label>
+            <input id="emp-password" type="text" minLength={12} autoComplete="off" spellCheck={false} className={`${inputClass} font-mono`} value={v.password ?? ''} onChange={(e) => set('password', e.target.value)} />
+            <p className="mt-1.5 text-sm text-ink-3">At least 12 characters. Share it with them privately; they can change it after signing in. Leave empty to set it later.</p>
+            {errors.password && <p className="mt-2 px-1 text-xs font-medium text-rose-600">{errors.password}</p>}
+          </div>
+        )}
       </form>
     </Modal>
   );
@@ -108,8 +117,57 @@ function ImportReportView({ report, onClose }: { report: EmployeeImportReport; o
 }
 
 /** Who works here: used to check sign-ins, fill in names, and close accounts when someone leaves. */
+type Access = 'EMPLOYEE' | 'ADMIN' | 'ROOT';
+const ACCESS_LABEL: Record<Access, string> = { EMPLOYEE: 'Employee', ADMIN: 'Admin', ROOT: 'Root' };
+const rowButton = 'px-3 py-1.5 bg-surface border border-line text-ink-2 rounded-lg text-xs font-medium';
+
+const ROLE_CHIP: Record<string, string> = {
+  ROOT: 'bg-accent-soft text-accent-text border-accent/30',
+  ADMIN: 'bg-blue-50 text-blue-700 border-blue-200',
+  EMPLOYEE: 'bg-subtle text-ink-2 border-line',
+};
+
+/** A Root sets someone's password for their first sign-in, or when they forget it. */
+function SetPassword({ person, onClose }: { person: EmployeeDto; onClose: () => void }) {
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await employees.setPassword(person.id, password);
+      toast.success(`${person.name} can sign in with the new password. Share it with them privately.`);
+      onClose();
+    } catch (err) {
+      setError(err instanceof ApiError ? (Object.values(err.fieldErrors())[0] ?? err.message) : 'Could not set the password.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Modal title="Set password" subtitle={`${person.name}, ${person.email}`} onClose={onClose}>
+      <form onSubmit={(e) => void save(e)} className="space-y-5">
+        <div>
+          <label className={labelClass} htmlFor="sp-pass">New password</label>
+          <input id="sp-pass" type="text" required minLength={12} autoComplete="off" spellCheck={false} className={`${inputClass} font-mono`} value={password} onChange={(e) => setPassword(e.target.value)} />
+          <p className="mt-1.5 text-sm text-ink-3">At least 12 characters. They can change it after signing in. Signs them out everywhere.</p>
+        </div>
+        {error && <p className="text-sm text-rose-600" role="alert">{error}</p>}
+        <div className="flex gap-3 justify-end">
+          <button type="button" className={secondaryButton} onClick={onClose}>Cancel</button>
+          <button type="submit" className={primaryButton} disabled={busy}>{busy ? 'Saving…' : 'Set password'}</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
 export default function Employees() {
-  const { isRoot } = useSession();
+  const { isRoot, user } = useSession();
   const version = useLiveVersion('employees');
   const { filters, set, page, setPage } = useFilters({ q: '', status: 'ACTIVE' });
   const q = useDebounced(filters.q);
@@ -119,6 +177,7 @@ export default function Employees() {
   const [report, setReport] = useState<EmployeeImportReport | null>(null);
   const [importing, setImporting] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  const [settingPassword, setSettingPassword] = useState<EmployeeDto | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const confirm = useConfirm();
   const run = useRunner();
@@ -137,6 +196,45 @@ export default function Employees() {
       toast.error(err instanceof ApiError ? err.message : 'Could not import that file.');
     } finally {
       setImporting(false);
+    }
+  };
+
+  const me = user?.email.toLowerCase();
+  /** The moves this viewer may make: Admins make Admins of employees; Roots move anyone but themselves. */
+  const accessChoices = (p: EmployeeDto): Access[] => {
+    const now = p.role ?? 'EMPLOYEE';
+    if (p.email.toLowerCase() === me || p.status !== 'ACTIVE' && now === 'EMPLOYEE') return [];
+    if (isRoot) return (['EMPLOYEE', 'ADMIN', 'ROOT'] as Access[]).filter((a) => a !== now);
+    return now === 'EMPLOYEE' ? ['ADMIN'] : [];
+  };
+
+  const changeAccess = async (p: EmployeeDto, access: Access) => {
+    const ok = await confirm({
+      title: `Make ${ACCESS_LABEL[access]}`,
+      confirmLabel: `Make ${ACCESS_LABEL[access]}`,
+      danger: access === 'EMPLOYEE',
+      message:
+        access === 'EMPLOYEE'
+          ? `${p.name} loses staff access and is signed out of the admin console. They keep signing in as an employee with the same password.`
+          : `${p.name} becomes ${access === 'ROOT' ? 'a Root' : 'an Admin'} and signs in under Staff with the password they use now.`,
+    });
+    if (!ok) return;
+    setBusy(p.id);
+    try {
+      if (await run(() => employees.setAccess(p.id, access), `${p.name} is now ${access === 'EMPLOYEE' ? 'an Employee' : access === 'ROOT' ? 'a Root' : 'an Admin'}.`)) reload();
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const remove = async (p: EmployeeDto) => {
+    const ok = await confirm({ title: 'Delete employee', danger: true, confirmLabel: 'Delete', message: `Delete ${p.name} (${p.employee_id}) from the directory? They can no longer sign in. Their past requests stay in the records.` });
+    if (!ok) return;
+    setBusy(p.id);
+    try {
+      if (await run(() => employees.remove(p.id), `${p.name} was deleted.`)) reload();
+    } finally {
+      setBusy(null);
     }
   };
 
@@ -161,17 +259,19 @@ export default function Employees() {
         title="Employees"
         subtitle="The directory used for sign-in and offboarding"
         actions={
-          isRoot && (
+          <>
+            {isRoot && (
             <>
               <input ref={fileInput} type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => void onFile(e)} data-testid="employee-csv-input" />
               <button type="button" className={secondaryButton} disabled={importing} onClick={() => fileInput.current?.click()} title="Columns: Employee ID, Name, Email, Department">
                 <Icons.Upload className="w-4 h-4" /> {importing ? 'Importing…' : 'Import CSV'}
               </button>
-              <button type="button" className={primaryButton} onClick={() => setForm({ editing: null })}>
-                <Icons.Plus className="w-4 h-4" /> Add employee
-              </button>
             </>
-          )
+            )}
+            <button type="button" className={primaryButton} onClick={() => setForm({ editing: null })}>
+              <Icons.Plus className="w-4 h-4" /> Add employee
+            </button>
+          </>
         }
       />
       <FilterBar>
@@ -187,13 +287,14 @@ export default function Employees() {
               <th className="px-4 sm:px-6 py-3">Person</th>
               <th className="px-4 sm:px-6 py-3">Email</th>
               <th className="px-4 sm:px-6 py-3">Department</th>
+              <th className="px-4 sm:px-6 py-3">Role</th>
               <th className="px-4 sm:px-6 py-3">Status</th>
-              {isRoot && <th className="px-4 sm:px-6 py-3 text-right">Actions</th>}
+              <th className="px-4 sm:px-6 py-3 text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
             {data && data.items.length === 0 ? (
-              <EmptyRow colSpan={isRoot ? 5 : 4} text="No employees match" />
+              <EmptyRow colSpan={6} text="No employees match" />
             ) : (
               data?.items.map((p) => (
                 <tr key={p.id} className="hover:bg-subtle" data-testid="employee-row">
@@ -203,18 +304,49 @@ export default function Employees() {
                   </td>
                   <td data-label="Email" className="px-4 sm:px-6 py-3 text-xs text-ink-3 break-all">{p.email}</td>
                   <td data-label="Department" className="px-4 sm:px-6 py-3 text-sm text-ink-2">{p.department ?? '—'}</td>
+                  <td data-label="Role" className="px-4 sm:px-6 py-3">
+                    <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-medium border ${ROLE_CHIP[p.role ?? 'EMPLOYEE']}`}>
+                      {p.role === 'ROOT' ? 'Root' : p.role === 'ADMIN' ? 'Admin' : 'Employee'}
+                    </span>
+                    {!p.has_password && <p className="text-xs text-ink-3 mt-1">No password yet</p>}
+                  </td>
                   <td data-label="Status" className="px-4 sm:px-6 py-3">
                     <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-medium border ${p.status === 'ACTIVE' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-ink-3 border-line'}`}>
                       {p.status === 'ACTIVE' ? 'Working here' : 'Left'}
                     </span>
                     {p.left_at && <p className="text-xs text-ink-3 mt-1">{formatDateTime(p.left_at)}</p>}
                   </td>
-                  {isRoot && (
-                    <td data-label="Actions" className="px-4 sm:px-6 py-3 text-left md:text-right">
-                      <div className="flex md:justify-end gap-2 flex-wrap">
-                        <button type="button" onClick={() => setForm({ editing: p })} className="px-3 py-1.5 bg-surface border border-line text-ink-2 rounded-lg text-xs font-medium">
+                  <td data-label="Actions" className="px-4 sm:px-6 py-3 text-left md:text-right">
+                    <div className="flex md:justify-end items-center gap-2 flex-wrap">
+                      {accessChoices(p).length > 0 && (
+                        <select
+                          aria-label={`Change access for ${p.name}`}
+                          className="h-8 pl-2 pr-7 bg-surface border border-line text-ink-2 rounded-lg text-xs font-medium"
+                          value=""
+                          disabled={busy === p.id}
+                          onChange={(e) => void changeAccess(p, e.target.value as Access)}
+                        >
+                          <option value="" disabled>
+                            Change access
+                          </option>
+                          {accessChoices(p).map((a) => (
+                            <option key={a} value={a}>
+                              Make {ACCESS_LABEL[a]}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                      {p.role === 'EMPLOYEE' && (
+                        <button type="button" onClick={() => setSettingPassword(p)} className={rowButton}>
+                          {p.has_password ? 'Reset password' : 'Set password'}
+                        </button>
+                      )}
+                      {isRoot && (
+                        <button type="button" onClick={() => setForm({ editing: p })} className={rowButton}>
                           Edit
                         </button>
+                      )}
+                      {isRoot && (
                         <button
                           type="button"
                           disabled={busy === p.id}
@@ -223,9 +355,14 @@ export default function Employees() {
                         >
                           {p.status === 'ACTIVE' ? 'Mark as left' : 'Mark as active'}
                         </button>
-                      </div>
-                    </td>
-                  )}
+                      )}
+                      {p.role === 'EMPLOYEE' && (
+                        <button type="button" disabled={busy === p.id} onClick={() => void remove(p)} className="px-3 py-1.5 bg-surface border border-rose-200 text-rose-700 rounded-lg text-xs font-medium disabled:opacity-40">
+                          Delete
+                        </button>
+                      )}
+                    </div>
+                  </td>
                 </tr>
               ))
             )}
@@ -233,6 +370,15 @@ export default function Employees() {
         </table>
       </div>
       {data && <Pagination page={page} pageSize={PAGE_SIZE} total={data.total} capped={data.capped} onPage={setPage} />}
+      {settingPassword && (
+        <SetPassword
+          person={settingPassword}
+          onClose={() => {
+            setSettingPassword(null);
+            reload();
+          }}
+        />
+      )}
       {form && (
         <EmployeeForm
           editing={form.editing}

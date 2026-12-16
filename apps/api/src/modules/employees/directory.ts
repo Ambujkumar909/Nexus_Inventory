@@ -46,10 +46,10 @@ export async function findByEmployeeId(db: Executor, employeeId: string): Promis
     .executeTakeFirst() as Promise<EmployeeDto | undefined>;
 }
 
-export async function createEmployee(db: Executor, input: EmployeeInput): Promise<EmployeeDto> {
+export async function createEmployee(db: Executor, input: EmployeeInput, passwordHash: string | null = null): Promise<EmployeeDto> {
   return db
     .insertInto('employees')
-    .values({ employee_id: input.employeeId, name: input.name, email: input.email, department: input.department || null })
+    .values({ employee_id: input.employeeId, name: input.name, email: input.email, department: input.department || null, password_hash: passwordHash })
     .returning(COLUMNS)
     .executeTakeFirstOrThrow() as Promise<EmployeeDto>;
 }

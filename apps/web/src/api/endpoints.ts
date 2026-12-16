@@ -17,7 +17,6 @@ import type {
   Page,
   RequestRow,
   RevisionRow,
-  TrackResult,
   UserDto,
   UserRole,
 } from '@nexus/shared/browser';
@@ -36,8 +35,10 @@ export const auth = {
   confirmPasswordReset: (token: string, password: string) => api.publicPost<void>('/api/auth/password-reset/confirm', { token, newPassword: password }),
 };
 
-/** The employee portal: sign in with an emailed link, then see and manage your own requests. */
+/** The employee portal: sign in with a password (or an older emailed link), then see and manage your own requests. */
 export const employeePortal = {
+  signIn: (email: string, password: string) => api.publicPost<void>('/api/public/employee/sign-in', { email, password }),
+  changePassword: (currentPassword: string, newPassword: string) => api.publicPost<void>('/api/employee/password', { currentPassword, newPassword }),
   askForLink: (email: string) => api.publicPost<{ message: string }>('/api/public/employee/sign-in-link', { email }),
   useLink: (token: string) => api.publicPost<void>('/api/public/employee/session', { token }),
   me: () => request<EmployeeMe>('GET', '/api/employee/me', { public: true }),
@@ -46,11 +47,6 @@ export const employeePortal = {
   edit: (id: string, body: Record<string, unknown>) =>
     request<{ request: { id: string; status: string } }>('PATCH', `/api/employee/requests/${encodeURIComponent(id)}`, { body, public: true }),
   cancel: (id: string) => api.publicPost<{ request: { id: string; status: string } }>(`/api/employee/requests/${encodeURIComponent(id)}/cancel`, {}),
-};
-
-export const publicApi = {
-  submitRequest: (body: Record<string, unknown>) => api.publicPost<{ id: string; status: string }>('/api/public/requests', body),
-  track: (requestId: string, employeeId: string) => api.publicPost<{ request: TrackResult }>('/api/public/track', { requestId, employeeId }),
 };
 
 export const assets = {
@@ -111,6 +107,9 @@ export const employees = {
   update: (id: string, body: Record<string, unknown>) => api.patch<{ employee: EmployeeDto }>(`/api/employees/${id}`, body),
   setStatus: (id: string, status: 'ACTIVE' | 'LEFT') => api.post<{ employee: EmployeeDto }>(`/api/employees/${id}/status`, { status }),
   import: (csv: string) => api.post<{ report: EmployeeImportReport }>('/api/employees/import', { csv }),
+  setPassword: (id: string, password: string) => api.post<void>(`/api/employees/${id}/password`, { password }),
+  setAccess: (id: string, access: 'EMPLOYEE' | 'ADMIN' | 'ROOT') => api.post<{ ok: true }>(`/api/employees/${id}/access`, { access }),
+  remove: (id: string) => api.delete<void>(`/api/employees/${id}`),
 };
 
 export const offboardings = {

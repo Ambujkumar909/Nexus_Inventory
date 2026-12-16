@@ -209,6 +209,8 @@ describe('random sequences of real actions', () => {
   it('never a 500, and every data rule holds after every sequence (some steps run at the same time)', async () => {
     for (let i = 0; i < 6; i++) await addAsset(root, 'Laptop');
     const failures: string[] = [];
+    // What broke is printed even when fast-check throws first; MODEL_SEED replays a failing run.
+    try {
     await fc.assert(
       fc.asyncProperty(fc.array(fc.array(op, { minLength: 1, maxLength: 3 }), { minLength: 5, maxLength: 25 }), async (steps) => {
         for (const batch of steps) {
@@ -224,8 +226,11 @@ describe('random sequences of real actions', () => {
         if (broken.length) failures.push(`${JSON.stringify(steps)} broke ${JSON.stringify(broken)}`);
         return broken.length === 0;
       }),
-      { numRuns: Number(process.env.MODEL_RUNS ?? 150), endOnFailure: true },
+      { numRuns: Number(process.env.MODEL_RUNS ?? 150), endOnFailure: true, ...(process.env.MODEL_SEED ? { seed: Number(process.env.MODEL_SEED) } : {}) },
     );
+    } finally {
+      if (failures.length) console.error(`model failures:\n${failures.join('\n')}`);
+    }
     if (process.env.MODEL_TALLY) (await import("node:fs")).writeFileSync(process.env.MODEL_TALLY, Object.entries(tally).sort().map((e) => e.join(" ")).join("\n"));
     expect(failures).toEqual([]);
   }, 600_000);

@@ -4,9 +4,9 @@ import Layout, { BrandMark, type Tab } from './layout/Layout';
 import { AuthScreen } from './pages/AuthScreen';
 import { ChangePassword } from './pages/ChangePassword';
 import { EmployeePortal } from './pages/EmployeePortal';
-import { PublicPortal } from './pages/PublicPortal';
+import { Home } from './pages/Home';
 import { ResetPassword } from './pages/ResetPassword';
-import { useHashRoute } from './state/useHash';
+import { goHash, useHashRoute } from './state/useHash';
 import { LiveProvider } from './state/live';
 import { useSession } from './state/session';
 import { LoadingBar } from './ui/bits';
@@ -90,7 +90,6 @@ function SignedIn() {
 
 export default function App() {
   const { user, checking, bootError, retry, notice } = useSession();
-  const [showAuth, setShowAuth] = useState(false);
   const route = useHashRoute();
 
   // Links from emails open these screens whoever is signed in; the secret is in the fragment.
@@ -119,8 +118,15 @@ export default function App() {
       </FullScreen>
     );
   }
+  // The sign-in page opens for signed-in staff too (the Employee tab); after a session ends it shows the notice (issue M8).
+  if (route.path === '/sign-in' || (!user && notice)) {
+    return (
+      <AuthScreen
+        initialTab={route.params.get('as') === 'staff' ? 'staff' : 'employee'}
+        onClose={() => goHash('')}
+      />
+    );
+  }
   if (user) return <SignedIn />;
-  // After a session ends, go straight to the sign-in screen with the notice (issue M8).
-  if (showAuth || notice) return <AuthScreen onClose={() => setShowAuth(false)} />;
-  return <PublicPortal onAdmin={() => setShowAuth(true)} />;
+  return <Home />;
 }

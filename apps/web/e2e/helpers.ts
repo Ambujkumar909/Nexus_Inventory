@@ -134,6 +134,25 @@ export async function addEmployee(api: Api, over: Partial<{ name: string; depart
   return employee;
 }
 
+export const EMPLOYEE_PASSWORD = 'Employee-Pass-2026';
+
+/** Adds a person to the directory and gives them a password, as a Root does from the Employees page. */
+export async function employeeWithPassword(root: Api, over: Partial<{ name: string; department: string }> = {}) {
+  const person = await addEmployee(root, over);
+  await root.ok('post', `/api/employees/${person.id}/password`, { password: EMPLOYEE_PASSWORD });
+  return person;
+}
+
+/** Signs in on the Employee tab of the sign-in page and waits for My requests. */
+export async function employeeSignIn(page: Page, email: string, password = EMPLOYEE_PASSWORD) {
+  await page.goto('/#/sign-in');
+  const form = page.getByTestId('employee-sign-in');
+  await form.getByLabel('Work email').fill(email);
+  await form.getByLabel('Password', { exact: true }).fill(password);
+  await form.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'My requests' })).toBeVisible();
+}
+
 /**
  * Mailpit catches every email the stack sends in the browser tests (docker-compose.e2e.yml).
  * The API sends queued email every 5 seconds, so this waits up to 30 seconds.

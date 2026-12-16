@@ -1,6 +1,6 @@
 # Nexus Inventory
 
-IT asset management: a register of laptops and other units, a public form where employees request one, and the workflow to approve, assign, return, repair and scrap units. Every change is kept in an append-only audit log, employees get email about their requests, and offboarding collects every unit before someone leaves.
+IT asset management: a register of laptops and other units, a signed-in page where employees request one, and the workflow to approve, assign, return, repair and scrap units. Every change is kept in an append-only audit log, employees get email about their requests, and offboarding collects every unit before someone leaves.
 
 It runs as three containers on any machine with Docker: the web app (nginx), the API (Node.js) and PostgreSQL. Nothing depends on Supabase or any other hosted service.
 
@@ -15,7 +15,7 @@ docker compose run --rm api node dist/cli/seed-root.js \
 
 The seed command asks for a password (or set `ROOT_PASSWORD`). Open http://localhost:8080 and sign in.
 
-To start from real-looking starter data instead (on an empty stack, in place of seed-root): `docker compose run --rm -e SEED_PASSWORD api node dist/cli/seed-starter.js`. It adds three people (a Root, an Admin and an employee, all three in the employee directory so the Root and the Admin can also sign in as employees) and 10 to 15 units in each category, with loans, a return, repairs and write-offs. The Root and the Admin share `SEED_PASSWORD` (or a generated one, printed once).
+To start from real-looking starter data instead (on an empty stack, in place of seed-root): `docker compose run --rm -e SEED_PASSWORD api node dist/cli/seed-starter.js`. It adds a Root, an Admin and six employees, all in the employee directory (so the Root and the Admin can also sign in as employees), and 10 to 15 units in each category, with loans, a return, repairs and write-offs. Everyone shares `SEED_PASSWORD` (or a generated one, printed once).
 
 To add the one Super Admin (the platform owner), run `docker compose run --rm api node dist/cli/seed-super-admin.js --email owner@company.com --name "Owner" --employee-id E000` (password from `SUPER_ADMIN_PASSWORD`, a prompt, or generated).
 
@@ -27,13 +27,13 @@ The database is not published to the host. Migrations run in the `migrate` servi
 
 | Who | Can do |
 | --- | --- |
-| Anyone (no sign-in) | Submit a request. Track it with the request ID **and** their employee ID. |
-| Employee (emailed link) | Sign in with a one-time link sent to their work email (no password). See their own requests, send new ones, edit a pending one and cancel one before a unit is handed over. Only people in the employee directory get a link. |
+| Anyone (no sign-in) | The home page, with **Sign in** and **Staff sign in**. With `REQUIRE_EMPLOYEE_SIGN_IN=false` the API also takes anonymous requests and tracking by request ID **and** employee ID; the web app no longer offers them. |
+| Employee (password) | Sign in on the Employee tab with their work email and the password a Root set (they can change it). Admins and Roots in the directory use their staff password there. See their own requests with their progress, send new ones, edit a pending one and cancel one before a unit is handed over. An older emailed sign-in link still works once. |
 | Admin | See inventory, requests, loans, the employee directory and offboarding checklists. Approve or reject requests (also in bulk), assign units, accept returns (one at a time or in bulk), send units for repair and finish repairs. Propose edits to a unit. |
 | Root | Everything an Admin can, plus: add, import and scrap units (also in bulk), link accessories to units, review proposed edits, manage the employee directory, run offboarding, read the audit log and the email list, and manage users and roles. |
-| Super Admin | The platform owner: one account, made only by the `seed-super-admin` command. Everything a Root can. Roots and Admins cannot see, change, suspend or remove it, and its actions and its account changes are left out of the users list, audit log, email list and unit timelines they see. The entries are kept and shown to the Super Admin. Staff accounts (Admin, Root, Super Admin) do not send requests. |
+| Super Admin | The platform owner: one account, made only by the `seed-super-admin` command. Everything a Root can. Roots and Admins cannot see, change, suspend or remove it, and its actions and its account changes are left out of the users list, audit log, email list and unit timelines they see. The entries are kept and shown to the Super Admin. Staff send their own requests from My requests, as employees, when they are in the directory. |
 
-With `REQUIRE_EMPLOYEE_SIGN_IN=true` the anonymous form is closed and every request comes from a signed-in employee. Requests from a signed-in employee are marked **Verified** in the queue.
+With `REQUIRE_EMPLOYEE_SIGN_IN=true` anonymous requests and tracking are closed, and every request comes from a signed-in employee. The Employees page shows each person's role (Employee, Admin, Root) and lets a Root set or reset an employee's password. Requests from a signed-in employee are marked **Verified** in the queue.
 
 ## Features added for day-to-day work
 

@@ -28,6 +28,7 @@ const raw = (method: string, url: string, headers: Record<string, string> = {}, 
 // guarded and not on this list fails the first test.
 const PUBLIC = new Set([
   'GET /api/health',
+  'POST /api/public/employee/sign-in',
   'POST /api/auth/sign-up',
   'POST /api/auth/sign-in',
   'POST /api/auth/sign-out',

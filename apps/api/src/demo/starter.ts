@@ -23,6 +23,15 @@ export const STARTER_PEOPLE = {
   employee: { email: `ananya.iyer@${STARTER_DOMAIN}`, name: 'Ananya Iyer', employeeId: 'NX-1043', department: 'Engineering', role: 'Employee' },
 } as const;
 
+/** More employees: in the directory with the same starter password, no staff access, no requests yet. */
+export const STARTER_TEAM = [
+  { email: `karan.mehta@${STARTER_DOMAIN}`, name: 'Karan Mehta', employeeId: 'NX-1051', department: 'Sales' },
+  { email: `sneha.reddy@${STARTER_DOMAIN}`, name: 'Sneha Reddy', employeeId: 'NX-1058', department: 'Finance' },
+  { email: `arjun.nair@${STARTER_DOMAIN}`, name: 'Arjun Nair', employeeId: 'NX-1064', department: 'Engineering' },
+  { email: `meera.joshi@${STARTER_DOMAIN}`, name: 'Meera Joshi', employeeId: 'NX-1072', department: 'Design' },
+  { email: `vikram.singh@${STARTER_DOMAIN}`, name: 'Vikram Singh', employeeId: 'NX-1080', department: 'Operations' },
+] as const;
+
 // Deterministic, so every install gets the same serials.
 function rng(seed: number) {
   return () => {
@@ -133,6 +142,11 @@ export async function seedStarter(
   }
   const dir: Record<string, string> = {};
   for (const r of await db.selectFrom('employees').select(['id', 'employee_id']).execute()) dir[r.employee_id] = r.id;
+  // The employee signs in with the same starter password; the Root and the Admin use their staff one.
+  await ok(root('POST', `/api/employees/${dir[E.employeeId]}/password`, { password }), `Setting ${E.name}'s password`, [204]);
+  for (const p of STARTER_TEAM) {
+    await ok(root('POST', '/api/employees', { employeeId: p.employeeId, name: p.name, email: p.email, department: p.department, password }), `Adding ${p.name}`);
+  }
   const asEmployee = async (p: { employeeId: string }) =>
     caller(app, `${employeeCookieName(config)}=${await createEmployeeSession(db, dir[p.employeeId], { userAgent: 'starter seed' })}`);
 

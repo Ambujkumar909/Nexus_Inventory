@@ -164,6 +164,7 @@ export interface EmployeesTable {
   department: string | null;
   status: ColumnType<EmployeeStatus, EmployeeStatus | undefined, EmployeeStatus>;
   left_at: NullableTimestamp;
+  password_hash: ColumnType<string | null, string | null | undefined, string | null>;
   created_at: Timestamp;
   updated_at: Timestamp;
 }

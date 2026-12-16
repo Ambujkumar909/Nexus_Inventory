@@ -150,6 +150,10 @@ export interface EmployeeDto {
   left_at: string | null;
   created_at: string;
   updated_at: string;
+  /** In the directory list: their access, from staff accounts. */
+  role?: 'EMPLOYEE' | 'ADMIN' | 'ROOT';
+  /** In the directory list: whether they can sign in (a password, or a staff account). */
+  has_password?: boolean;
 }
 
 export interface EmployeeImportReport {

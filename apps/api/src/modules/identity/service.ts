@@ -1,7 +1,7 @@
 import { hasRootPowers, UserRole, type SignUpInput, type UserDto } from '@nexus/shared';
 import { sql } from 'kysely';
 import type { Config } from '../../config';
-import type { Executor } from '../../db/database';
+import { PG, type Executor } from '../../db/database';
 import type { Actor } from '../../platform/actor';
 import { AppError, badRequest, conflict, forbidden, notFound, unauthorized } from '../../platform/errors';
 import { refill, take, waitText, type Bucket } from '../../platform/rate-limit';
@@ -86,7 +86,12 @@ export async function signIn(
   if (check.needsRehash) {
     await db.updateTable('users').set({ password_hash: await hashPassword(password) }).where('id', '=', row.id).execute();
   }
-  const token = await createSession(db, config, row.id, meta);
+  // The account can be removed while the password is being checked (a Root demoting
+  // someone): then there is no account to sign in to, the same answer as a wrong password.
+  const token = await createSession(db, config, row.id, meta).catch((err: { code?: string }) => {
+    if (err.code === PG.FOREIGN_KEY_VIOLATION) throw unauthorized('Email or password is wrong.');
+    throw err;
+  });
   const { password_hash: _ignored, updated_at: _u, ...user } = row;
   return { token, user };
 }
@@ -150,6 +155,49 @@ export async function setApproval(db: Executor, actor: Actor, id: string, approv
   });
 }
 
+/**
+ * Gives someone from the employee directory a staff account, or changes the one they have.
+ * Admins may make Admins of people with no staff account; only a Root makes Roots or changes
+ * an existing account. A new account takes the person's employee password, so they keep one password.
+ */
+export async function grantStaff(
+  trx: Executor,
+  actor: Actor,
+  person: { name: string; employeeId: string; email: string },
+  role: typeof UserRole.ADMIN | typeof UserRole.ROOT,
+  employeePasswordHash: string | null,
+): Promise<void> {
+  const me = await trx.selectFrom('users').select(['role', 'is_approved']).where('id', '=', actor.id).forUpdate().executeTakeFirst();
+  if (!me || !me.is_approved || !(hasRootPowers(me.role) || me.role === UserRole.ADMIN)) throw forbidden('Only staff can do that.');
+  const isRoot = hasRootPowers(me.role);
+  if (role === UserRole.ROOT && !isRoot) throw forbidden('Only a Root admin can make someone a Root.');
+  const email = person.email.trim().toLowerCase();
+  const existing = await trx.selectFrom('users').select(['id', 'role']).where('email', '=', email).forUpdate().executeTakeFirst();
+  if (existing) {
+    if (existing.id === actor.id) throw forbidden('You cannot change your own access. Ask another Root admin.');
+    if (existing.role === UserRole.SUPER_ADMIN) throw conflict('That email belongs to another account.');
+    if (!isRoot) throw forbidden('Only a Root admin can change an existing staff account.');
+    await trx.updateTable('users').set({ role, is_approved: true }).where('id', '=', existing.id).execute();
+    return;
+  }
+  if (!employeePasswordHash) throw badRequest('Set a password for them first, then give them staff access.');
+  await trx
+    .insertInto('users')
+    .values({ email, name: person.name, employee_id: person.employeeId, mobile_number: null, role, is_approved: true, password_hash: employeePasswordHash })
+    .execute();
+}
+
+/** A Root takes someone's staff account away. Returns its password, so they keep signing in as an employee with it. */
+export async function revokeStaff(trx: Executor, actor: Actor, email: string): Promise<string | null> {
+  const target = await trx.selectFrom('users').select('id').where('email', '=', email.trim().toLowerCase()).executeTakeFirst();
+  if (!target) return null;
+  const t = await loadTarget(trx, actor, target.id);
+  const { password_hash } = await trx.selectFrom('users').select('password_hash').where('id', '=', t.id).executeTakeFirstOrThrow();
+  await deleteUserSessions(trx, t.id);
+  await trx.deleteFrom('users').where('id', '=', t.id).execute();
+  return password_hash;
+}
+
 /** Removes the account and its sign-ins. Audit history keeps the person's name. */
 export async function removeUser(db: Executor, actor: Actor, id: string): Promise<void> {
   await db.transaction().execute(async (trx) => {
@@ -200,6 +248,30 @@ export async function setPassword(db: Executor, email: string, password: string)
     .executeTakeFirst();
   if (res) await deleteUserSessions(db, res.id);
   return !!res;
+}
+
+/** An approved staff account for this email, if any: staff in the employee directory sign in there with the same password. */
+export async function staffLogin(db: Executor, email: string): Promise<{ role: UserRole; passwordHash: string } | null> {
+  const row = await db
+    .selectFrom('users')
+    .select(['role', 'password_hash'])
+    .where('email', '=', email.trim().toLowerCase())
+    .where('is_approved', '=', true)
+    .executeTakeFirst();
+  return row ? { role: row.role as UserRole, passwordHash: row.password_hash } : null;
+}
+
+/** Staff roles by email, for the employee directory. The Super Admin is left out, as everywhere Roots and Admins look. */
+export async function staffRolesByEmail(db: Executor, emails: string[]): Promise<Map<string, UserRole>> {
+  if (emails.length === 0) return new Map();
+  const rows = await db
+    .selectFrom('users')
+    .select(['email', 'role'])
+    .where('email', 'in', emails)
+    .where('is_approved', '=', true)
+    .where('role', '<>', UserRole.SUPER_ADMIN)
+    .execute();
+  return new Map(rows.map((r) => [r.email, r.role as UserRole]));
 }
 
 export async function countRoots(db: Executor): Promise<number> {
