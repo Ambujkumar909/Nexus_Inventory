@@ -1,7 +1,7 @@
 // Bugs found on main after the redesign merge (Dec 17 bug round). Each test failed before its fix.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { upsertSuperAdmin } from '../src/modules/identity';
-import { addAsset, client, employeeCookie, sessionCookie, setup, signInAdmin, signInRoot, type Call, type TestEnv } from './helpers';
+import { addAsset, brokenRules, client, employeeCookie, sessionCookie, setup, signInAdmin, signInRoot, submitRequest, type Call, type TestEnv } from './helpers';
 
 let env: TestEnv;
 let root: Call;
@@ -213,5 +213,57 @@ describe('staff entries in the directory', () => {
     expect(res.statusCode).toBe(409);
     // Other fields still change.
     expect((await root('PATCH', `/api/employees/${p.id}`, { employeeId: p.employee_id, name: 'Renamed Person', email: p.email, department: 'Ops' })).statusCode).toBe(200);
+  });
+});
+
+describe('edit approvals', () => {
+  const edit = (unit: { serial_number: string; service_id: string }, changes: Record<string, unknown>) => ({
+    brand: 'Dell',
+    model: 'Latitude 5440',
+    category: 'Laptop',
+    serial_number: unit.serial_number,
+    service_id: unit.service_id,
+    specs: 'i5 / 16GB',
+    purchase_date: '2024-03-31',
+    ...changes,
+  });
+  const loanOut = async (unit: { id: string }) => {
+    const r = await submitRequest(env);
+    expect((await root('POST', `/api/requests/${r.id}/approve`, {})).statusCode).toBe(200);
+    expect((await root('POST', `/api/requests/${r.id}/assign`, { assetId: unit.id })).statusCode).toBe(200);
+  };
+
+  it('a device out on loan keeps its category: the edit is refused when proposed and when applied', async () => {
+    const unit = await addAsset(root);
+    const early = (await admin('POST', `/api/assets/${unit.id}/revisions`, edit(unit, { category: 'Monitor' }))).json().revision;
+    await loanOut(unit);
+    const late = await admin('POST', `/api/assets/${unit.id}/revisions`, edit(unit, { category: 'Monitor' }));
+    expect(late.statusCode).toBe(409);
+    expect(late.json().message).toMatch(/out on loan as a Laptop/);
+    const apply = await root('POST', `/api/revisions/${early.id}/approve`);
+    expect(apply.statusCode).toBe(409);
+    expect((await root('GET', `/api/assets/${unit.id}`)).json().asset.category).toBe('Laptop');
+    // Other fields still change while it is out.
+    const specs = (await admin('POST', `/api/assets/${unit.id}/revisions`, edit(unit, { specs: 'i7 / 32GB' }))).json().revision;
+    expect((await root('POST', `/api/revisions/${specs.id}/approve`)).statusCode).toBe(200);
+    expect(await brokenRules(env)).toEqual([]);
+  });
+
+  it('scrapping a device, alone or in bulk, closes the edits still waiting on it', async () => {
+    const one = await addAsset(root);
+    const two = await addAsset(root);
+    const waiting = await Promise.all([
+      root('POST', `/api/assets/${one.id}/revisions`, edit(one, { specs: 'Root edit' })),
+      admin('POST', `/api/assets/${one.id}/revisions`, edit(one, { specs: 'Admin edit' })),
+      admin('POST', `/api/assets/${two.id}/revisions`, edit(two, { specs: 'Admin edit' })),
+    ]);
+    expect((await root('POST', `/api/assets/${one.id}/scrap`, { reason: 'Broken screen' })).statusCode).toBe(200);
+    expect((await root('POST', '/api/bulk/scrap', { assetIds: [two.id], reason: 'Water damage' })).statusCode).toBe(200);
+    for (const w of waiting) {
+      const again = await root('POST', `/api/revisions/${w.json().revision.id}/approve`);
+      expect(again.statusCode).toBe(409);
+      expect(again.json().message).toMatch(/already stale/);
+    }
+    expect(await brokenRules(env)).toEqual([]);
   });
 });
