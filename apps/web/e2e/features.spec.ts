@@ -224,11 +224,14 @@ test.describe('Admin role on the new pages', () => {
     for (const [method, url] of [
       ['get', '/api/audit'],
       ['get', '/api/emails'],
-      ['post', '/api/employees'],
+      // Admins add people (POST /api/employees); import, edit and leaving stay with Roots.
+      ['post', '/api/employees/import'],
+      ['patch', '/api/employees/00000000-0000-4000-8000-000000000000'],
+      ['post', '/api/employees/00000000-0000-4000-8000-000000000000/status'],
       ['post', '/api/offboardings'],
       ['post', '/api/bulk/scrap'],
     ] as const) {
-      const res = await page.request[method](url, { data: method === 'post' ? {} : undefined, headers: { 'x-requested-with': 'nexus' } });
+      const res = await page.request[method](url, { data: method === 'get' ? undefined : {}, headers: { 'x-requested-with': 'nexus' } });
       expect(res.status(), `${method} ${url}`).toBe(403);
     }
   });
