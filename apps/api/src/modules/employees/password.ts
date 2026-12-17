@@ -3,7 +3,7 @@ import type { Config } from '../../config';
 import { PG, type Executor } from '../../db/database';
 import { AppError, badRequest, notFound, unauthorized } from '../../platform/errors';
 import { refill, take, waitText } from '../../platform/rate-limit';
-import { ACCOUNT_BUCKET, burnVerifyTime, hashPassword, passwordProblem, staffLogin, verifyPassword } from '../identity';
+import { ACCOUNT_BUCKET, burnVerifyTime, hashPassword, passwordProblem, staffLogin, verifyPassword, visibleStaffLogin } from '../identity';
 import { createEmployeeSession } from './sessions';
 
 const WRONG = 'Email or password is wrong.';
@@ -22,7 +22,9 @@ export async function signInEmployee(
   meta: { ip?: string; userAgent?: string },
 ): Promise<string> {
   const address = email.trim().toLowerCase();
-  const key = `employee-account ${address}`;
+  // The same bucket as staff sign-in: staff in the directory use one password in both
+  // places, so two buckets would double the guesses anyone gets at it.
+  const key = `account ${address}`;
   if (config.RATE_LIMIT_ENABLED) {
     const { allowed, retryMs } = await take(db, key, ACCOUNT_BUCKET);
     if (!allowed) throw new AppError(429, 'TOO_MANY_ATTEMPTS', `Too many sign-in attempts for this account. Please try again in ${waitText(retryMs)}.`);
@@ -42,32 +44,43 @@ export async function signInEmployee(
   });
 }
 
-/** A Root sets a person's password, for their first sign-in or when they forget it. Ends their employee sessions. */
+/**
+ * An Admin or Root sets a person's password, for their first sign-in or when they forget it.
+ * Ends their employee sessions. The staff check runs again under the row lock that giving
+ * staff access takes, so a grant at the same moment can't leave a stray password behind.
+ */
 export async function setEmployeePassword(db: Executor, id: string, password: string): Promise<void> {
   const person = await db.selectFrom('employees').select(['id', 'email']).where('id', '=', id).executeTakeFirst();
   if (!person) throw notFound('Employee not found.');
-  if (await staffLogin(db, person.email)) {
-    throw badRequest('This person is staff and signs in with their staff password. They can change it under Change password.');
-  }
+  const isStaff = () => badRequest('This person is staff and signs in with their staff password. They can change it under Change password.');
+  if (await visibleStaffLogin(db, person.email)) throw isStaff();
   const weak = passwordProblem(password, { email: person.email });
   if (weak) throw badRequest(weak);
+  const hash = await hashPassword(password);
   await db.transaction().execute(async (trx) => {
-    await trx.updateTable('employees').set({ password_hash: await hashPassword(password) }).where('id', '=', id).execute();
+    const locked = await trx.selectFrom('employees').select(['id', 'email']).where('id', '=', id).forUpdate().executeTakeFirst();
+    if (!locked) throw notFound('Employee not found.');
+    if (await visibleStaffLogin(trx, locked.email)) throw isStaff();
+    await trx.updateTable('employees').set({ password_hash: hash }).where('id', '=', id).execute();
     await trx.deleteFrom('employee_sessions').where('employee_id', '=', id).execute();
   });
 }
 
 /** An employee changes their own password. Other sessions end; this one stays. */
 export async function changeEmployeePassword(db: Executor, who: { id: string; email: string; sessionId: string }, current: string, next: string): Promise<void> {
-  if (await staffLogin(db, who.email)) {
-    throw badRequest('You sign in with your staff password. Change it from Staff sign in, under Change password.');
-  }
+  const isStaff = () => badRequest('You sign in with your staff password. Change it from Staff sign in, under Change password.');
+  if (await staffLogin(db, who.email)) throw isStaff();
   const row = await db.selectFrom('employees').select('password_hash').where('id', '=', who.id).executeTakeFirstOrThrow();
   if (!row.password_hash || !(await verifyPassword(row.password_hash, current)).ok) throw badRequest('Your current password is wrong.');
   const weak = passwordProblem(next, { email: who.email });
   if (weak) throw badRequest(weak);
+  const hash = await hashPassword(next);
   await db.transaction().execute(async (trx) => {
-    await trx.updateTable('employees').set({ password_hash: await hashPassword(next) }).where('id', '=', who.id).execute();
+    const locked = await trx.selectFrom('employees').select('password_hash').where('id', '=', who.id).forUpdate().executeTakeFirstOrThrow();
+    // Given staff access, or the password changed elsewhere, while this one was being checked.
+    if (await staffLogin(trx, who.email)) throw isStaff();
+    if (locked.password_hash !== row.password_hash) throw badRequest('Your current password is wrong.');
+    await trx.updateTable('employees').set({ password_hash: hash }).where('id', '=', who.id).execute();
     await trx.deleteFrom('employee_sessions').where('employee_id', '=', who.id).where('id', '<>', who.sessionId).execute();
   });
 }

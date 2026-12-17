@@ -13,9 +13,10 @@ import {
 } from '@nexus/shared';
 import type { ModuleDeps } from '../../platform/deps';
 import { parse } from '../../platform/validate';
+import { conflict, notFound } from '../../platform/errors';
 import { routeLimit } from '../../platform/rate-limit';
 import * as assets from '../assets';
-import { actorOf, staffRolesByEmail, type Guards } from '../identity';
+import { actorOf, staffRolesByEmail, visibleStaffLogin, type Guards } from '../identity';
 import * as requests from '../requests';
 import * as directory from './directory';
 import { clearEmployeeCookie } from './guard';
@@ -177,14 +178,29 @@ export function registerEmployeeRoutes(app: FastifyInstance, { db, config }: Mod
     return reply.status(204).send();
   });
 
+  // Staff sign in with the email on their staff account, so their directory email can't move
+  // away from it, and someone with staff access can't be marked as left while keeping the console.
+  const staffGuard = async (id: string, message: string) => {
+    const person = await directory.getEmployee(db, id);
+    if (!person) throw notFound('That person is no longer in the directory.');
+    if (await visibleStaffLogin(db, person.email)) throw conflict(message);
+    return person;
+  };
+
   app.patch('/api/employees/:id', { preHandler: guards.requireRoot }, async (request) => {
     const { id } = parse(idParams, request.params);
-    return { employee: await directory.updateEmployee(db, id, parse(employeeInputSchema, request.body)) };
+    const input = parse(employeeInputSchema, request.body);
+    const person = await directory.getEmployee(db, id);
+    if (person && person.email !== input.email.trim().toLowerCase()) {
+      await staffGuard(id, 'This person has staff access, and their email is how they sign in. Make them an Employee first, then change it.');
+    }
+    return { employee: await directory.updateEmployee(db, id, input) };
   });
 
   app.post('/api/employees/:id/status', { preHandler: guards.requireRoot }, async (request) => {
     const { id } = parse(idParams, request.params);
     const { status } = parse(z.object({ status: z.enum(['ACTIVE', 'LEFT']) }), request.body);
+    if (status === 'LEFT') await staffGuard(id, 'This person has staff access. Make them an Employee first, then mark them as left.');
     return { employee: await directory.setEmployeeStatus(db, id, status) };
   });
 

@@ -8,7 +8,7 @@ import { registerIdentityRoutes } from './routes';
 export type { Guards } from './guards';
 export { actorOf } from './routes';
 export { sessionCookieName, findSession, purgeExpiredSessions } from './sessions';
-export { ACCOUNT_BUCKET, countRoots, grantStaff, revokeStaff, setPassword, staffLogin, staffRolesByEmail, upsertRoot, upsertSuperAdmin, superAdminEmail, listUsers } from './service';
+export { ACCOUNT_BUCKET, countRoots, grantStaff, revokeStaff, setPassword, staffLogin, staffRolesByEmail, visibleStaffLogin, upsertRoot, upsertSuperAdmin, superAdminEmail, listUsers } from './service';
 export { burnVerifyTime, hashPassword, passwordProblem, verifyPassword } from './passwords';
 export { purgeExpiredResetTokens } from './password-reset';
 
