@@ -122,7 +122,8 @@ export default function App() {
   if (route.path === '/sign-in' || (!user && notice)) {
     return (
       <AuthScreen
-        initialTab={route.params.get('as') === 'staff' ? 'staff' : 'employee'}
+        // A staff session that ended opens on the Staff tab, where they signed in.
+        initialTab={route.params.get('as') === 'staff' || route.path !== '/sign-in' ? 'staff' : 'employee'}
         onClose={() => goHash('')}
       />
     );

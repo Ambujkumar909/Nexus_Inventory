@@ -69,7 +69,8 @@ export function AuthScreen({ onClose, initialTab = 'employee' }: { onClose: () =
     setBusy(true);
     setError(null);
     setSuccess(null);
-    setNotice(null);
+    // The notice stays until sign-in succeeds (signIn clears it): when this screen is open only
+    // because a session ended, clearing it here would swap to the home page and lose any error.
     try {
       await signIn(login.email, login.password);
       goHash('', true);
@@ -197,9 +198,9 @@ export function AuthScreen({ onClose, initialTab = 'employee' }: { onClose: () =
           </div>
         )}
         <div className="mb-6">
-          <h2 className="text-[22px] leading-7 font-semibold text-ink">
+          <h1 className="text-[22px] leading-7 font-semibold text-ink">
             {tab === 'employee' ? 'Sign in' : mode === 'signin' ? 'Staff sign in' : mode === 'forgot' ? 'Reset password' : 'Request staff access'}
-          </h2>
+          </h1>
           <p className="mt-1 text-sm text-ink-3">
             {tab === 'employee'
               ? 'Request devices and follow your requests. Admins and Roots use their staff password here too.'

@@ -39,7 +39,7 @@ export function ResetPassword({ token }: { token: string }) {
       <div className="w-full max-w-[400px] bg-surface p-6 sm:p-8 rounded-2xl border border-line shadow-lg">
         <div className="mb-6">
           <BrandMark />
-          <h2 className="mt-5 text-[22px] leading-7 font-semibold text-ink">Set a new password</h2>
+          <h1 className="mt-5 text-[22px] leading-7 font-semibold text-ink">Set a new password</h1>
           <p className="mt-1 text-sm text-ink-3">Every other session signs out when you save.</p>
         </div>
         {done ? (
@@ -47,7 +47,7 @@ export function ResetPassword({ token }: { token: string }) {
             <p className="px-4 py-3 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-lg text-sm" role="status">
               Your password is set. Every other session was signed out.
             </p>
-            <button type="button" onClick={() => goHash('', true)} className={`${primaryButton} w-full`}>
+            <button type="button" onClick={() => goHash('/sign-in?as=staff', true)} className={`${primaryButton} w-full`}>
               Go to sign in
             </button>
           </div>
@@ -71,7 +71,7 @@ export function ResetPassword({ token }: { token: string }) {
               {busy ? 'Saving…' : 'Set password'}
             </button>
             <p className="text-center">
-              <button type="button" onClick={() => goHash('', true)} className="min-h-10 px-2 text-sm font-medium text-accent-text underline-offset-4 hover:underline">
+              <button type="button" onClick={() => goHash('/sign-in?as=staff', true)} className="min-h-10 px-2 text-sm font-medium text-accent-text underline-offset-4 hover:underline">
                 Back
               </button>
             </p>

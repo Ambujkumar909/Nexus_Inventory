@@ -181,7 +181,7 @@ export default function Activity() {
       role="tab"
       aria-selected={view === v}
       onClick={() => setView(v)}
-      className={`px-5 py-3 rounded-2xl text-xs font-medium ${view === v ? 'bg-accent text-white' : 'bg-surface border border-line text-ink-2'}`}
+      className={`px-5 py-3 rounded-2xl text-xs font-medium ${view === v ? 'bg-accent-fill text-white' : 'bg-surface border border-line text-ink-2'}`}
     >
       {label}
     </button>

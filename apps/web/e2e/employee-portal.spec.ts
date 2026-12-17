@@ -100,7 +100,10 @@ test.describe('Employee sign-in with a password', () => {
     ]) {
       await form.getByLabel('Work email').fill(email!);
       await form.getByLabel('Password', { exact: true }).fill(password!);
+      // Wait for this attempt's answer, so the alert read below is not the one left from the last try.
+      const answered = page.waitForResponse((r) => r.url().endsWith('/api/public/employee/sign-in'));
       await form.getByRole('button', { name: 'Sign in', exact: true }).click();
+      await answered;
       await expect(form.getByRole('alert')).toBeVisible();
       messages.push((await form.getByRole('alert').textContent())!);
     }

@@ -110,7 +110,7 @@ export default function Loans() {
                             setBusy(null);
                           }
                         }}
-                        className="px-4 py-2 bg-accent text-white rounded-xl text-xs font-medium hover:bg-accent-hover disabled:opacity-40"
+                        className="px-4 py-2 bg-accent-fill text-white rounded-xl text-xs font-medium hover:bg-accent-fill-hover disabled:opacity-40"
                       >
                         Accept return
                       </button>

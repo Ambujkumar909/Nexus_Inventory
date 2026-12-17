@@ -33,7 +33,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const toneClass: Record<Tone, string> = {
     success: 'bg-emerald-500',
     error: 'bg-rose-500',
-    info: 'bg-accent',
+    info: 'bg-accent-fill',
   };
 
   return (

@@ -28,7 +28,7 @@ export default {
         ink: { DEFAULT: v('ink'), 2: v('ink-2'), 3: v('ink-3') },
         brand: { deep: v('brand-deep'), 'deep-2': v('brand-deep-2'), glow: v('brand-glow') },
         age: { 1: v('age-1'), 2: v('age-2'), 3: v('age-3'), 4: v('age-4'), 5: v('age-5'), 6: v('age-6'), none: v('age-none') },
-        accent: { DEFAULT: v('accent'), hover: v('accent-hover'), soft: v('accent-soft'), text: v('accent-text') },
+        accent: { DEFAULT: v('accent'), hover: v('accent-hover'), fill: v('accent-fill'), 'fill-hover': v('accent-fill-hover'), soft: v('accent-soft'), text: v('accent-text') },
         slate: neutral,
         gray: neutral,
         emerald: state('ok'),

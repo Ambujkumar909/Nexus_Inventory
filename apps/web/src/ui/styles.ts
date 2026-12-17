@@ -9,7 +9,7 @@ export const smallSelectClass = `w-full sm:w-auto min-h-9 pl-3 pr-8 py-1.5 curso
 
 const button =
   'inline-flex items-center justify-center gap-2 min-h-11 sm:min-h-10 px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors duration-150 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100';
-export const primaryButton = `${button} bg-accent text-white shadow-sm hover:bg-accent-hover`;
+export const primaryButton = `${button} bg-accent-fill text-white shadow-sm hover:bg-accent-fill-hover`;
 export const secondaryButton = `${button} border border-line bg-surface text-ink hover:bg-subtle hover:border-line-strong`;
 export const dangerButton = `${button} bg-rose-solid text-white shadow-sm hover:bg-rose-solid/90`;
 

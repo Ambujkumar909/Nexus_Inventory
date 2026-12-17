@@ -154,7 +154,7 @@ export default function Queue({ onAssign }: { onAssign: (r: RequestRow) => void 
                         </>
                       )}
                       {r.status === RequestStatus.APPROVED && (
-                        <button type="button" onClick={() => onAssign(r)} className="px-3 py-1.5 bg-accent text-white rounded-lg text-xs font-medium hover:bg-accent-hover">
+                        <button type="button" onClick={() => onAssign(r)} className="px-3 py-1.5 bg-accent-fill text-white rounded-lg text-xs font-medium hover:bg-accent-fill-hover">
                           Assign
                         </button>
                       )}
