@@ -95,8 +95,11 @@ export async function openTab(page: Page, tab: string) {
   await page.goto('/');
   // On narrow screens the nav sits behind the menu button.
   const menu = page.getByRole('button', { name: 'Open menu' });
-  if (await menu.isVisible()) await menu.click();
-  await page.getByTestId(`nav-${tab}`).filter({ visible: true }).first().click();
+  const link = page.getByTestId(`nav-${tab}`).filter({ visible: true }).first();
+  // Wait for the page to draw first: checking for the menu button too early finds neither.
+  await expect(link.or(menu).first()).toBeVisible();
+  if (!(await link.isVisible())) await menu.click();
+  await link.click();
   // The desktop sidebar widens while it has focus or the pointer, and then covers the left of the page.
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await page.mouse.move(1000, 650);

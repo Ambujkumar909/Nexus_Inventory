@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { Api, addEmployee, openTab } from './helpers';
+import { Api, ROOT_EMAIL, ROOT_PASSWORD, STATE, addEmployee, openTab } from './helpers';
 
 /** Contrast between two CSS colours, as WCAG works it out. */
 function contrast(a: string, b: string) {
@@ -25,6 +25,7 @@ async function buttonContrast(page: Page, name: string) {
 }
 
 test.describe('Screen fixes from the main bug round', () => {
+  test.use({ storageState: STATE.root });
   test('white text on the main buttons is readable in both themes', async ({ page }) => {
     for (const theme of ['light', 'dark']) {
       await page.addInitScript((t) => localStorage.setItem('nexus-theme', t), theme);
@@ -56,11 +57,29 @@ test.describe('Screen fixes from the main bug round', () => {
     await expect(adminRow).toBeVisible();
     await expect(adminRow.getByRole('button', { name: 'Mark as left' })).toHaveCount(0);
 
+    await page.getByLabel('Status').selectOption('LEFT');
     await page.getByLabel('Search employees').fill(left.employee_id);
     const leftRow = page.getByRole('row').filter({ hasText: left.employee_id });
     await expect(leftRow.getByRole('button', { name: 'Mark as active' })).toBeVisible();
     await expect(leftRow.getByLabel(`Change access for ${left.name}`)).toHaveCount(0);
     await root.dispose();
+  });
+
+  test('on a phone, bulk pages keep their select-all box and the menu signs out', async ({ browser }) => {
+    // Its own session, so signing out does not end the one the other tests share.
+    const api = await Api.signedIn(ROOT_EMAIL, ROOT_PASSWORD);
+    const ctx = await browser.newContext({ storageState: await api.ctx.storageState(), viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true });
+    const page = await ctx.newPage();
+    await openTab(page, 'requests');
+    await expect(page.getByRole('checkbox', { name: 'Select all pending on this page' })).toBeVisible();
+    await openTab(page, 'loans');
+    await expect(page.getByRole('checkbox', { name: 'Select all loans on this page' })).toBeVisible();
+    await page.getByRole('button', { name: 'Open menu' }).click();
+    await page.getByRole('button', { name: 'Sign out' }).filter({ visible: true }).click();
+    await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
+    expect((await page.request.get('/api/auth/me')).status()).toBe(401);
+    await ctx.close();
+    await api.dispose();
   });
 
   test.describe('signed out', () => {

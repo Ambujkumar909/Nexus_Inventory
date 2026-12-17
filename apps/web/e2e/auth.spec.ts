@@ -74,7 +74,8 @@ test.describe('sign-in and accounts', () => {
     await Promise.all([anon.dispose(), root.dispose()]);
   });
 
-  test('sign out returns to the home page and ends the session', async ({ browser }) => {
+  test('sign out returns to the home page and ends the session', async ({ browser }, testInfo) => {
+    test.skip((testInfo.project.use.viewport?.width ?? 1280) < 1024, 'The sidebar shows from desktop width; screen-fixes.spec checks signing out from the phone menu.');
     // Its own session: signing out the shared Root session would sign out every other test.
     const api = await Api.signedIn(ROOT_EMAIL, ROOT_PASSWORD);
     const ctx = await browser.newContext({ storageState: await api.ctx.storageState() });
@@ -91,7 +92,8 @@ test.describe('sign-in and accounts', () => {
   });
 });
 
-test('keyboard users can reach the sign-out button in the sidebar', async ({ browser }) => {
+test('keyboard users can reach the sign-out button in the sidebar', async ({ browser }, testInfo) => {
+  test.skip((testInfo.project.use.viewport?.width ?? 1280) < 1024, 'The sidebar shows from desktop width; screen-fixes.spec checks signing out from the phone menu.');
   const api = await Api.root();
   const ctx = await browser.newContext({ storageState: await api.ctx.storageState() });
   const page = await ctx.newPage();
