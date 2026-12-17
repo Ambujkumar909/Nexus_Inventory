@@ -249,6 +249,21 @@ describe('edit approvals', () => {
     expect(await brokenRules(env)).toEqual([]);
   });
 
+  it('a device on the shelf still changes category, and a rejected edit keeps its reason and changes nothing', async () => {
+    const unit = await addAsset(root);
+    const move = (await admin('POST', `/api/assets/${unit.id}/revisions`, edit(unit, { category: 'Monitor' }))).json().revision;
+    expect((await root('POST', `/api/revisions/${move.id}/approve`)).statusCode).toBe(200);
+    expect((await root('GET', `/api/assets/${unit.id}`)).json().asset.category).toBe('Monitor');
+
+    const wrong = (await admin('POST', `/api/assets/${unit.id}/revisions`, edit(unit, { category: 'Monitor', specs: 'Made up' }))).json().revision;
+    const rejected = await root('POST', `/api/revisions/${wrong.id}/reject`, { reason: 'Specs not checked' });
+    expect(rejected.statusCode).toBe(200);
+    expect(rejected.json().revision).toMatchObject({ status: 'REJECTED', rejection_reason: 'Specs not checked', reviewed_by_name: expect.any(String) });
+    expect((await root('POST', `/api/revisions/${wrong.id}/reject`, { reason: 'Again' })).statusCode).toBe(409);
+    expect((await root('POST', `/api/revisions/${wrong.id}/approve`)).statusCode).toBe(409);
+    expect((await root('GET', `/api/assets/${unit.id}`)).json().asset.specs).not.toBe('Made up');
+  });
+
   it('scrapping a device, alone or in bulk, closes the edits still waiting on it', async () => {
     const one = await addAsset(root);
     const two = await addAsset(root);
