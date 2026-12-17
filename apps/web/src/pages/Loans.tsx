@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ASSET_CATEGORIES } from '@nexus/shared/browser';
 import { bulk, requests } from '../api/endpoints';
-import { BulkBar, SelectBox } from '../ui/bulk';
+import { BulkBar, PhoneSelectAll, SelectBox } from '../ui/bulk';
 import { useBulkRunner, useSelection } from '../state/useSelection';
 import { useConfirm } from '../ui/Confirm';
 import { dueState, formatDay } from '../lib/format';
@@ -54,6 +54,7 @@ export default function Loans() {
       </BulkBar>
       <LoadingBar show={loading} />
       {error && <ListError message={error} onRetry={reload} />}
+      <PhoneSelectAll label="Select all loans on this page" checked={sel.allOn} disabled={ids.length === 0} onChange={sel.toggleAll} />
       <div className={tableWrap}>
         <table className="w-full text-left mobile-stack-table">
           <thead className={theadClass}>
@@ -110,7 +111,7 @@ export default function Loans() {
                             setBusy(null);
                           }
                         }}
-                        className="px-4 py-2 bg-accent text-white rounded-xl text-xs font-medium hover:bg-accent-hover disabled:opacity-40"
+                        className="px-4 py-2 bg-accent-fill text-white rounded-xl text-xs font-medium hover:bg-accent-fill-hover disabled:opacity-40"
                       >
                         Accept return
                       </button>

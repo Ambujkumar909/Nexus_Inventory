@@ -80,7 +80,7 @@ export default function Revisions() {
               setView(v);
               setPage(1);
             }}
-            className={`px-5 py-2.5 rounded-xl text-xs font-medium border ${view === v ? 'bg-accent text-white border-accent' : 'bg-surface text-ink-3 border-line'}`}
+            className={`px-5 py-2.5 rounded-xl text-xs font-medium border ${view === v ? 'bg-accent-fill text-white border-accent' : 'bg-surface text-ink-3 border-line'}`}
           >
             {v === 'pending' ? 'Pending' : 'Reviewed'}
           </button>

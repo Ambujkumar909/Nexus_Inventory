@@ -82,7 +82,7 @@ describe('employee passwords', () => {
     for (let i = 0; i < 11; i++) codes.push((await signIn('maya.rao@nexus.test', `guess-${i}-wrong`)).statusCode);
     expect(codes.slice(0, 10)).toEqual(Array(10).fill(401));
     expect(codes[10]).toBe(429);
-    await env.pool.query("UPDATE rate_limit_buckets SET updated_at = updated_at - interval '91 seconds' WHERE key LIKE 'employee-account %'");
+    await env.pool.query("UPDATE rate_limit_buckets SET updated_at = updated_at - interval '91 seconds' WHERE key = 'account maya.rao@nexus.test'");
     expect((await signIn('maya.rao@nexus.test', 'Silver-Lantern-Moss-9')).statusCode).toBe(204);
   });
 });

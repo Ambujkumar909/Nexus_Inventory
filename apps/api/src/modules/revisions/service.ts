@@ -43,6 +43,9 @@ function pickEditable(asset: AssetDto): AssetEditableValues {
 
 const same = (a: unknown, b: unknown) => (a ?? null) === (b ?? null);
 
+const onLoanMessage = (category: string) =>
+  `This device is out on loan as a ${category}. Change its category after it comes back.`;
+
 /**
  * Any admin can propose an edit; a Root admin reviews it. Only changed fields
  * are stored, with their values at the time (old_values), so review can tell
@@ -64,6 +67,7 @@ export async function propose(db: Db, actor: Actor, assetId: string, input: Revi
     }
   }
   if (Object.keys(newValues).length === 0) throw badRequest('Nothing was changed.');
+  if ('category' in newValues && asset.status === AssetStatus.ASSIGNED) throw conflict(onLoanMessage(asset.category));
 
   const row = await db
     .insertInto('asset_revisions')
@@ -104,6 +108,8 @@ export async function approve(db: Db, actor: Actor, revisionId: string): Promise
 
     const newCategory = (rev.new_values as Partial<Editable>).category;
     if (newCategory && newCategory !== asset.category) {
+      // Its loan was made for this category; changing it now would leave someone holding the wrong kind of device.
+      if (asset.status === AssetStatus.ASSIGNED) throw conflict(onLoanMessage(asset.category));
       if (asset.parent_asset_id && !ACCESSORY_CATEGORIES.includes(newCategory)) {
         throw conflict(`This device is linked as an accessory, and a ${newCategory} can't be one. Unlink it first.`);
       }

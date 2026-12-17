@@ -80,6 +80,7 @@ export async function confirmPasswordReset(db: Db, token: string, newPassword: s
       .returning('user_id')
       .executeTakeFirst();
     if (!used) throw invalid();
+    // Employee-portal sign-ins made with the old password end in the database (migration 0020).
     await trx.updateTable('users').set({ password_hash: hash }).where('id', '=', used.user_id).execute();
     await deleteUserSessions(trx, used.user_id);
   });

@@ -169,7 +169,7 @@ function SetPassword({ person, onClose }: { person: EmployeeDto; onClose: () => 
 
 export default function Employees() {
   const { isRoot, user } = useSession();
-  const version = useLiveVersion('employees');
+  const version = useLiveVersion('employees', 'users');
   const { filters, set, page, setPage } = useFilters({ q: '', status: 'ACTIVE' });
   const q = useDebounced(filters.q);
   const query = useMemo(() => ({ q, status: filters.status, page, pageSize: PAGE_SIZE }), [q, filters.status, page]);
@@ -204,7 +204,9 @@ export default function Employees() {
   /** The moves this viewer may make: Admins make Admins of employees; Roots move anyone but themselves. */
   const accessChoices = (p: EmployeeDto): Access[] => {
     const now = p.role ?? 'EMPLOYEE';
-    if (p.email.toLowerCase() === me || p.status !== 'ACTIVE' && now === 'EMPLOYEE') return [];
+    if (p.email.toLowerCase() === me) return [];
+    // Someone who has left can only lose staff access, never gain it.
+    if (p.status !== 'ACTIVE') return isRoot && now !== 'EMPLOYEE' ? ['EMPLOYEE'] : [];
     if (isRoot) return (['EMPLOYEE', 'ADMIN', 'ROOT'] as Access[]).filter((a) => a !== now);
     return now === 'EMPLOYEE' ? ['ADMIN'] : [];
   };
@@ -353,7 +355,8 @@ export default function Employees() {
                           Edit
                         </button>
                       )}
-                      {isRoot && (
+                      {/* Staff keep their console access until a Root makes them an Employee, so they can't be marked as left first. */}
+                      {isRoot && (p.status !== 'ACTIVE' || (p.role ?? 'EMPLOYEE') === 'EMPLOYEE') && (
                         <button
                           type="button"
                           disabled={busy === p.id}

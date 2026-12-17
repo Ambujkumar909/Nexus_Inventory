@@ -71,7 +71,7 @@ function Journey() {
               >
                 <Icon className="w-[18px] h-[18px]" />
               </span>
-              <span className={`mt-3 text-xs sm:text-sm font-medium transition-colors duration-500 ${reached ? 'text-white' : 'text-white/50'}`}>{s.label}</span>
+              <span className={`mt-3 text-xs sm:text-sm font-medium transition-colors duration-500 ${reached ? 'text-white' : 'text-white/70'}`}>{s.label}</span>
             </li>
           );
         })}

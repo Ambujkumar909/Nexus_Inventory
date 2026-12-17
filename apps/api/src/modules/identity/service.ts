@@ -103,7 +103,9 @@ export async function changeOwnPassword(db: Executor, actor: Actor, sessionId: s
   const me = await db.selectFrom('users').select(['email', 'name', 'employee_id']).where('id', '=', actor.id).executeTakeFirstOrThrow();
   const problem = passwordProblem(next, { email: me.email, name: me.name, employeeId: me.employee_id });
   if (problem) throw badRequest(problem);
-  await db.updateTable('users').set({ password_hash: await hashPassword(next) }).where('id', '=', actor.id).execute();
+  const hash = await hashPassword(next);
+  // Employee-portal sign-ins made with the old password end in the database (migration 0020).
+  await db.updateTable('users').set({ password_hash: hash }).where('id', '=', actor.id).execute();
   // Sign out everywhere else.
   await deleteUserSessions(db, actor.id, sessionId);
 }
@@ -150,7 +152,8 @@ export async function setApproval(db: Executor, actor: Actor, id: string, approv
       throw conflict('Change this Root admin to Admin before suspending them.');
     }
     await trx.updateTable('users').set({ is_approved: approved }).where('id', '=', id).execute();
-    // A suspended admin is signed out at once (issue M7).
+    // A suspended admin is signed out at once (issue M7); the database also ends their
+    // employee-portal sign-ins (migration 0020).
     if (!approved) await deleteUserSessions(trx, id);
   });
 }
@@ -159,6 +162,10 @@ export async function setApproval(db: Executor, actor: Actor, id: string, approv
  * Gives someone from the employee directory a staff account, or changes the one they have.
  * Admins may make Admins of people with no staff account; only a Root makes Roots or changes
  * an existing account. A new account takes the person's employee password, so they keep one password.
+ *
+ * An account that was never approved (a public sign-up, or a suspended one) can carry a
+ * password anyone chose, so granting access through it takes the employee password instead.
+ * The hidden Super Admin answers like any other person who can't be changed here.
  */
 export async function grantStaff(
   trx: Executor,
@@ -167,35 +174,74 @@ export async function grantStaff(
   role: typeof UserRole.ADMIN | typeof UserRole.ROOT,
   employeePasswordHash: string | null,
 ): Promise<void> {
-  const me = await trx.selectFrom('users').select(['role', 'is_approved']).where('id', '=', actor.id).forUpdate().executeTakeFirst();
+  const email = person.email.trim().toLowerCase();
+  // The actor and any account for this email, locked together in ID order, as loadTarget does,
+  // so two Roots changing each other's access wait for one another instead of deadlocking.
+  const rows = await trx
+    .selectFrom('users')
+    .select(['id', 'role', 'is_approved', 'email'])
+    .where((eb) => eb.or([eb('id', '=', actor.id), eb('email', '=', email)]))
+    .orderBy('id')
+    .forUpdate()
+    .execute();
+  const me = rows.find((r) => r.id === actor.id);
   if (!me || !me.is_approved || !(hasRootPowers(me.role) || me.role === UserRole.ADMIN)) throw forbidden('Only staff can do that.');
   const isRoot = hasRootPowers(me.role);
   if (role === UserRole.ROOT && !isRoot) throw forbidden('Only a Root admin can make someone a Root.');
-  const email = person.email.trim().toLowerCase();
-  const existing = await trx.selectFrom('users').select(['id', 'role']).where('email', '=', email).forUpdate().executeTakeFirst();
+  const existing = rows.find((r) => r.email === email);
   if (existing) {
     if (existing.id === actor.id) throw forbidden('You cannot change your own access. Ask another Root admin.');
-    if (existing.role === UserRole.SUPER_ADMIN) throw conflict('That email belongs to another account.');
+    if (existing.role === UserRole.SUPER_ADMIN) {
+      if (!employeePasswordHash) throw badRequest('Set a password for them first, then give them staff access.');
+      throw conflict(CANNOT_CHANGE_HERE);
+    }
     if (!isRoot) throw forbidden('Only a Root admin can change an existing staff account.');
-    await trx.updateTable('users').set({ role, is_approved: true }).where('id', '=', existing.id).execute();
+    if (existing.is_approved) {
+      await trx.updateTable('users').set({ role }).where('id', '=', existing.id).execute();
+      return;
+    }
+    if (!employeePasswordHash) throw badRequest('Set a password for them first, then give them staff access.');
+    await trx
+      .updateTable('users')
+      .set({ role, is_approved: true, password_hash: employeePasswordHash, name: person.name })
+      .where('id', '=', existing.id)
+      .execute();
+    await deleteUserSessions(trx, existing.id);
     return;
   }
   if (!employeePasswordHash) throw badRequest('Set a password for them first, then give them staff access.');
+  // A sign-up that was never approved may hold this person's employee ID; the directory decides whose it is.
+  await trx
+    .deleteFrom('users')
+    .where(sql<boolean>`lower(employee_id) = lower(${person.employeeId})`)
+    .where('is_approved', '=', false)
+    .where('role', '<>', UserRole.SUPER_ADMIN)
+    .execute();
   await trx
     .insertInto('users')
     .values({ email, name: person.name, employee_id: person.employeeId, mobile_number: null, role, is_approved: true, password_hash: employeePasswordHash })
-    .execute();
+    .execute()
+    .catch((err: { code?: string }) => {
+      if (err.code === PG.UNIQUE_VIOLATION) throw conflict('Another staff account already uses this employee ID.');
+      throw err;
+    });
 }
 
-/** A Root takes someone's staff account away. Returns its password, so they keep signing in as an employee with it. */
+const CANNOT_CHANGE_HERE = 'This person’s access can’t be changed here.';
+
+/**
+ * A Root takes someone's staff account away. Returns its password, so they keep signing in as an
+ * employee with it, but only from an approved account: an unapproved one may hold a password
+ * someone else chose. The hidden Super Admin is left alone, as for anyone without a staff account.
+ */
 export async function revokeStaff(trx: Executor, actor: Actor, email: string): Promise<string | null> {
-  const target = await trx.selectFrom('users').select('id').where('email', '=', email.trim().toLowerCase()).executeTakeFirst();
-  if (!target) return null;
+  const target = await trx.selectFrom('users').select(['id', 'role']).where('email', '=', email.trim().toLowerCase()).executeTakeFirst();
+  if (!target || target.role === UserRole.SUPER_ADMIN) return null;
   const t = await loadTarget(trx, actor, target.id);
   const { password_hash } = await trx.selectFrom('users').select('password_hash').where('id', '=', t.id).executeTakeFirstOrThrow();
   await deleteUserSessions(trx, t.id);
   await trx.deleteFrom('users').where('id', '=', t.id).execute();
-  return password_hash;
+  return t.is_approved ? password_hash : null;
 }
 
 /** Removes the account and its sign-ins. Audit history keeps the person's name. */
@@ -203,6 +249,8 @@ export async function removeUser(db: Executor, actor: Actor, id: string): Promis
   await db.transaction().execute(async (trx) => {
     const target = await loadTarget(trx, actor, id);
     if (target.role === UserRole.ROOT) throw conflict('Change this Root admin to Admin before removing them.');
+    // Someone in the employee directory keeps their one password: the database hands it back
+    // to their directory entry when an approved account goes (migration 0020).
     await trx.deleteFrom('users').where('id', '=', id).execute();
   });
 }
@@ -259,6 +307,15 @@ export async function staffLogin(db: Executor, email: string): Promise<{ role: U
     .where('is_approved', '=', true)
     .executeTakeFirst();
   return row ? { role: row.role as UserRole, passwordHash: row.password_hash } : null;
+}
+
+/**
+ * The same, as Roots and Admins may see it: the hidden Super Admin counts as no staff account,
+ * so the directory's answers about that email are the same as for anyone else.
+ */
+export async function visibleStaffLogin(db: Executor, email: string): Promise<{ role: UserRole; passwordHash: string } | null> {
+  const found = await staffLogin(db, email);
+  return found && found.role !== UserRole.SUPER_ADMIN ? found : null;
 }
 
 /** Staff roles by email, for the employee directory. The Super Admin is left out, as everywhere Roots and Admins look. */

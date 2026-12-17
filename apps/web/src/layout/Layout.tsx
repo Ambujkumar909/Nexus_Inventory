@@ -18,7 +18,7 @@ type NavItem = { id: Tab; label: string; icon: typeof Icons.Laptop; visible: boo
 
 export function BrandMark() {
   return (
-    <span className="w-9 h-9 rounded-[10px] shrink-0 inline-flex items-center justify-center bg-accent text-white shadow-sm" aria-hidden="true">
+    <span className="w-9 h-9 rounded-[10px] shrink-0 inline-flex items-center justify-center bg-accent-fill text-white shadow-sm" aria-hidden="true">
       <Icons.Laptop className="w-[18px] h-[18px]" />
     </span>
   );
@@ -120,7 +120,6 @@ const Layout = ({ user, onLogout, onChangePassword, children, activeTab, setActi
       <button
         type="button"
         onClick={() => setIsDark((d) => !d)}
-        aria-label="Toggle theme"
         className="w-full flex items-center gap-3 h-10 lg:h-9 px-3 rounded-lg text-sm text-ink-2 hover:bg-subtle hover:text-ink transition-colors duration-150"
       >
         <span className="w-[18px] flex justify-center text-ink-3">
@@ -201,7 +200,7 @@ const Layout = ({ user, onLogout, onChangePassword, children, activeTab, setActi
 
       {mobileMenuOpen && (
         <div className="lg:hidden fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label="Menu">
-          <div className="absolute inset-0 bg-ink/40 animate-[fadeIn_0.15s_ease-out]" onClick={() => setMobileMenuOpen(false)} />
+          <div className="absolute inset-0 bg-black/40 animate-[fadeIn_0.15s_ease-out]" onClick={() => setMobileMenuOpen(false)} />
           <div className="absolute inset-y-0 left-0 w-[86%] max-w-[320px] flex flex-col bg-surface border-r border-line shadow-xl animate-[slideIn_0.22s_cubic-bezier(0.22,1,0.36,1)]">
             <div className="h-14 shrink-0 flex items-center justify-between gap-3 px-4 border-b border-line">
               {brand}

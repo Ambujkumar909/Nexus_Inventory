@@ -68,7 +68,7 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
   return (
     <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-2">
       <div className="min-w-0">
-        <h2 className="text-2xl sm:text-[28px] sm:leading-9 font-semibold text-ink">{title}</h2>
+        <h1 className="text-2xl sm:text-[28px] sm:leading-9 font-semibold text-ink">{title}</h1>
         {subtitle && <p className="text-sm text-ink-3 mt-1">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2 [&>*]:flex-1 sm:[&>*]:flex-none">{actions}</div>}
@@ -178,7 +178,7 @@ export function Pagination({
               type="button"
               key={p}
               aria-current={p === page ? 'page' : undefined}
-              className={`${btn} ${p === page ? 'bg-accent text-white' : idle}`}
+              className={`${btn} ${p === page ? 'bg-accent-fill text-white' : idle}`}
               onClick={() => onPage(p)}
             >
               {p}

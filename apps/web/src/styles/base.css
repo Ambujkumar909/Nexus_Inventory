@@ -19,9 +19,12 @@
     --line-strong: 203 209 216;
     --ink: 17 24 32;
     --ink-2: 71 80 92;
-    --ink-3: 104 113 125;
+    --ink-3: 96 104 116;
     --accent: 15 118 110;
     --accent-hover: 17 94 89;
+    /* Filled buttons and chips with white text; at least 4.5:1 in both themes. */
+    --accent-fill: 15 118 110;
+    --accent-fill-hover: 17 94 89;
     --accent-soft: 230 244 242;
     --accent-text: 15 118 110;
     --shadow: 15 23 42;
@@ -47,6 +50,8 @@
     --ink-3: 140 149 161;
     --accent: 17 135 125;
     --accent-hover: 20 154 143;
+    --accent-fill: 13 105 98;
+    --accent-fill-hover: 15 120 112;
     --accent-soft: 18 52 50;
     --accent-text: 94 234 212;
     --shadow: 0 0 0;

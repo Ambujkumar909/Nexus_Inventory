@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { typeLabel } from '../lib/format';
 import { ASSET_CATEGORIES, RequestStatus, RequestType, type RequestRow } from '@nexus/shared/browser';
 import { bulk, requests } from '../api/endpoints';
-import { BulkBar, SelectBox } from '../ui/bulk';
+import { BulkBar, PhoneSelectAll, SelectBox } from '../ui/bulk';
 import { useBulkRunner, useSelection } from '../state/useSelection';
 import { useConfirm } from '../ui/Confirm';
 import { useLiveVersion } from '../state/live';
@@ -79,6 +79,7 @@ export default function Queue({ onAssign }: { onAssign: (r: RequestRow) => void 
       <LoadingBar show={loading} />
       {error && <ListError message={error} onRetry={reload} />}
 
+      <PhoneSelectAll label="Select all pending on this page" checked={sel.allOn} disabled={pendingIds.length === 0} onChange={sel.toggleAll} />
       <div className={tableWrap}>
         <table className="w-full text-left mobile-stack-table">
           <thead className={theadClass}>
@@ -154,7 +155,7 @@ export default function Queue({ onAssign }: { onAssign: (r: RequestRow) => void 
                         </>
                       )}
                       {r.status === RequestStatus.APPROVED && (
-                        <button type="button" onClick={() => onAssign(r)} className="px-3 py-1.5 bg-accent text-white rounded-lg text-xs font-medium hover:bg-accent-hover">
+                        <button type="button" onClick={() => onAssign(r)} className="px-3 py-1.5 bg-accent-fill text-white rounded-lg text-xs font-medium hover:bg-accent-fill-hover">
                           Assign
                         </button>
                       )}

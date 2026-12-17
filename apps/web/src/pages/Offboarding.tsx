@@ -223,7 +223,7 @@ function Detail({ id, onClose }: { id: string; onClose: () => void }) {
                   <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-medium border ${STATE_TONE[item.state]}`}>{STATE_LABEL[item.state]}</span>
                   {open && item.state === 'OUT' && (
                     <>
-                      <button type="button" disabled={busy} onClick={() => void takeReturn(item)} className="px-3 py-1.5 bg-accent text-white rounded-lg text-xs font-medium disabled:opacity-40">
+                      <button type="button" disabled={busy} onClick={() => void takeReturn(item)} className="px-3 py-1.5 bg-accent-fill text-white rounded-lg text-xs font-medium disabled:opacity-40">
                         Accept return
                       </button>
                       {isRoot && (

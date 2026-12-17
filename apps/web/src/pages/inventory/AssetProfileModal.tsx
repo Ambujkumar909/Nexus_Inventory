@@ -80,7 +80,7 @@ function Accessories({ unit, linked, onChanged }: { unit: AssetDto; linked: Asse
             }}
           >
             <input aria-label="Find an accessory to link" placeholder="Find a charger, dock, mouse… by tag or serial" className="flex-1 px-4 py-2 rounded-xl border border-line text-xs font-medium" value={q} onChange={(e) => setQ(e.target.value)} maxLength={120} />
-            <button type="submit" className="px-4 py-2 bg-accent text-white rounded-xl text-xs font-medium">
+            <button type="submit" className="px-4 py-2 bg-accent-fill text-white rounded-xl text-xs font-medium">
               Find
             </button>
           </form>
